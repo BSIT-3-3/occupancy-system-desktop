@@ -42,6 +42,9 @@
     <Reference Include="Microsoft.Bcl.AsyncInterfaces, Version=10.0.0.14, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>packages\Microsoft.Bcl.AsyncInterfaces.10.0.14\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll</HintPath>
     </Reference>
+    <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
+      <HintPath>packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll</HintPath>
+    </Reference>
     <Reference Include="System">
       <HintPath>..\..\..\..\..\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.6.1\System.dll</HintPath>
     </Reference>
@@ -121,11 +124,28 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Class1.cs" />
+    <Compile Include="Controls\UcActivityItem.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Controls\NotificationCenter.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Controls\PaginationBar.cs" />
+    <Compile Include="Controls\ClientGridSort.cs" />
+    <Compile Include="Controls\UcActivityItem.Designer.cs">
+      <DependentUpon>UcActivityItem.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\Dashboard.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Forms\Dashboard.Designer.cs">
       <DependentUpon>Dashboard.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\ucAssistanceRequest.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\ucAssistanceRequest.Designer.cs">
+      <DependentUpon>ucAssistanceRequest.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\frmLogin.cs">
       <SubType>Form</SubType>
@@ -139,6 +159,12 @@
     <Compile Include="Forms\frmRoomManagementDetails.Designer.cs">
       <DependentUpon>frmRoomManagementDetails.cs</DependentUpon>
     </Compile>
+    <Compile Include="Forms\ucDeviceMonitoring.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\ucDeviceMonitoring.Designer.cs">
+      <DependentUpon>ucDeviceMonitoring.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\UcRoom.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -151,9 +177,9 @@
     <Compile Include="Forms\ucUserProfile.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="Forms\UserManagementRow.cs" />
-    <Compile Include="Forms\RoomManagementRow.cs" />
-    <Compile Include="Forms\DeviceManagementRow.cs" />
+    <Compile Include="Helpers\UserManagementRow.cs" />
+    <Compile Include="Helpers\RoomManagementRow.cs" />
+    <Compile Include="Helpers\DeviceManagementRow.cs" />
     <Compile Include="Forms\ucUserProfile.Designer.cs">
       <DependentUpon>ucUserProfile.cs</DependentUpon>
     </Compile>
@@ -163,6 +189,9 @@
     <Compile Include="MainForm.Designer.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="Models\ActivityDto.cs" />
+    <Compile Include="Models\DashboardSummaryDto.cs" />
+    <Compile Include="Models\NotificationModels.cs" />
     <Compile Include="Models\LoginRequest.cs" />
     <Compile Include="Models\RoomModel.cs" />
     <Compile Include="Models\DeviceModels.cs" />
@@ -174,6 +203,7 @@
     <Compile Include="obj\Debug\TemporaryGeneratedFile_E7A71F73-0F8D-4B9B-B56E-8E70B10BC5D3.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Services\DashboardService.cs" />
     <Compile Include="Services\LoginService.cs" />
     <Compile Include="Services\ApiClient.cs" />
     <Compile Include="Services\UserService.cs" />
@@ -181,14 +211,22 @@
     <Compile Include="Services\DeviceService.cs" />
     <Compile Include="Services\DeviceMonitoringService.cs" />
     <Compile Include="Models\DeviceMonitoringSummary.cs" />
+    <Compile Include="Models\DeviceMonitoringStatusModel.cs" />
     <Compile Include="Styles\AppButtonStyle.cs" />
+    <Compile Include="Styles\AppUiPalette.cs" />
     <Compile Include="Styles\AppButtonType.cs" />
     <Compile Include="Styles\AppDataGridViewStyle.cs" />
     <Compile Include="Forms\RoomEditorForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <EmbeddedResource Include="Controls\UcActivityItem.resx">
+      <DependentUpon>UcActivityItem.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Forms\Dashboard.resx">
       <DependentUpon>Dashboard.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\ucAssistanceRequest.resx">
+      <DependentUpon>ucAssistanceRequest.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\frmLogin.resx">
       <DependentUpon>frmLogin.cs</DependentUpon>
@@ -198,6 +236,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\RoomEditorForm.resx">
       <DependentUpon>RoomEditorForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\ucDeviceMonitoring.resx">
+      <DependentUpon>ucDeviceMonitoring.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\UcRoom.resx">
       <DependentUpon>UcRoom.cs</DependentUpon>
@@ -241,6 +282,11 @@
   <ItemGroup />
   <ItemGroup>
     <Content Include=".gitignore" />
+    <None Include="Resources\OccupiedIcon.png" />
+    <None Include="Resources\OfflineIcon.png" />
+    <None Include="Resources\EmergencyIcon.png" />
+    <None Include="Resources\AvailableIcon.png" />
+    <None Include="Resources\AssistanceIcon.png" />
     <None Include="Resources\home-2-bold-duotone %281%29.png" />
     <None Include="Resources\home-2-bold-duotone.png" />
     <None Include="Resources\bell-bold-duotone %281%29.png" />

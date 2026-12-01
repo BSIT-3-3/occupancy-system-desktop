@@ -7,6 +7,7 @@ using System.Windows.Forms;
 using OccupancyMonitor.Models;
 using OccupancyMonitor.Services;
 using OccupancyMonitor.Styles;
+using OccupancyMonitor.Controls;
 
 namespace OccupancyMonitor.Forms
 {
@@ -18,6 +19,8 @@ namespace OccupancyMonitor.Forms
         private readonly List<DeviceModel> _devices = new List<DeviceModel>();
         private readonly List<RoomModel> _rooms = new List<RoomModel>();
         private readonly List<RoomModel> _availableRooms = new List<RoomModel>();
+        private readonly PaginationBar _pager;
+        private readonly ClientGridSort<DeviceManagementRow> _sort;
         private DeviceFormMode _mode = DeviceFormMode.View;
         private bool _isBusy;
 
@@ -26,6 +29,10 @@ namespace OccupancyMonitor.Forms
         public uccDeviceManagement(DeviceService deviceService, RoomService roomService, string accessToken)
         {
             InitializeComponent();
+            _pager = new PaginationBar();
+            _pager.AttachBelow(dgvDevices);
+            _pager.PageChanged += (sender, args) => ApplyFilters();
+            _sort = new ClientGridSort<DeviceManagementRow>(dgvDevices, () => ApplyFilters(resetPage: true));
             AppDataGridViewStyle.Apply(dgvDevices);
             AppButtonStyle.Apply(btnAdd, AppButtonType.Primary);
             AppButtonStyle.Apply(btnEdit, AppButtonType.Primary);
@@ -137,7 +144,7 @@ namespace OccupancyMonitor.Forms
             cbRoom.SelectedIndex = -1;
         }
 
-        private void ApplyFilters(string selectDeviceId = null)
+        private void ApplyFilters(string selectDeviceId = null, bool resetPage = false)
         {
             var search = txtSearch.Text.Trim();
             var statusFilter = cbStatusFilter.SelectedItem as string;
@@ -153,11 +160,23 @@ namespace OccupancyMonitor.Forms
                         string.Equals(device.registration_status, statusFilter, StringComparison.OrdinalIgnoreCase))))
                 .Select(ToGridRow)
                 .ToList();
+            rows = _sort.Sort(rows);
+
+            _pager.SetTotalItems(rows.Count, resetPage);
+            if (!string.IsNullOrWhiteSpace(selectDeviceId))
+            {
+                int selectedIndex = rows.FindIndex(row =>
+                    string.Equals(row.DeviceId, selectDeviceId, StringComparison.Ordinal));
+                _pager.ShowItemAt(selectedIndex);
+            }
+            rows = rows.Skip((_pager.CurrentPage - 1) * _pager.PageSize)
+                .Take(_pager.PageSize).ToList();
 
             dgvDevices.SelectionChanged -= dgvDevices_SelectionChanged;
             dgvDevices.DataSource = null;
             dgvDevices.DataSource = rows;
             ConfigureGridColumns();
+            _sort.ApplySortGlyph();
             dgvDevices.ClearSelection();
             dgvDevices.SelectionChanged += dgvDevices_SelectionChanged;
             ClearFields();
@@ -340,7 +359,7 @@ namespace OccupancyMonitor.Forms
 
         private void filterControls_Changed(object sender, EventArgs e)
         {
-            if (_mode == DeviceFormMode.View) ApplyFilters();
+            if (_mode == DeviceFormMode.View) ApplyFilters(resetPage: true);
         }
 
         private void UpdateControlStates()
@@ -351,6 +370,7 @@ namespace OccupancyMonitor.Forms
             dgvDevices.Enabled = !busy && !editing;
             txtSearch.Enabled = !busy && !editing;
             cbStatusFilter.Enabled = !busy && !editing;
+            _pager.Enabled = !busy && !editing;
             btnAdd.Enabled = !busy && !editing;
             btnEdit.Enabled = !busy && !editing && selected;
             btnDelete.Enabled = !busy && !editing && selected &&

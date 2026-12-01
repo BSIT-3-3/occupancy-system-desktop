@@ -9,15 +9,17 @@ using Krypton.Toolkit;
 using OccupancyMonitor.Models;
 using OccupancyMonitor.Services;
 using OccupancyMonitor.Styles;
+using OccupancyMonitor.Controls;
 
 namespace OccupancyMonitor.Forms
 {
     public partial class ucRoom : UserControl
     {
-        private KryptonDataGridView kdgvRooms;
-
         private readonly RoomService _service;
         private readonly string _accessToken;
+        #region -- components
+        private KryptonDataGridView kdgvRooms;
+
         private readonly Button _addButton;
         private readonly Button _editButton;
         private readonly Button _deactivateButton;
@@ -39,11 +41,18 @@ namespace OccupancyMonitor.Forms
         private Button btnAdd;
         private Label label9;
         private Label label10;
+        #endregion
         private List<RoomModel> _rooms = new List<RoomModel>();
+        private readonly PaginationBar _pager;
+        private readonly ClientGridSort<RoomManagementRow> _sort;
 
         public ucRoom(RoomService service, string accessToken)
         {
             InitializeComponent();
+            _pager = new PaginationBar();
+            _pager.AttachBelow(kdgvRooms);
+            _pager.PageChanged += (sender, args) => ApplyRoomFilters();
+            _sort = new ClientGridSort<RoomManagementRow>(kdgvRooms, () => ApplyRoomFilters(true));
             AppDataGridViewStyle.Apply(kdgvRooms);
             AppButtonStyle.Apply(btnAdd, AppButtonType.Primary);
             AppButtonStyle.Apply(btnEdit, AppButtonType.Primary);
@@ -128,7 +137,7 @@ namespace OccupancyMonitor.Forms
             this.label1.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label1.Location = new System.Drawing.Point(374, 36);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(40, 16);
+            this.label1.Size = new System.Drawing.Size(48, 16);
             this.label1.TabIndex = 6;
             this.label1.Text = "Status:";
             // 
@@ -307,7 +316,7 @@ namespace OccupancyMonitor.Forms
             this.Controls.Add(this.groupBox1);
             this.Controls.Add(this.kdgvRooms);
             this.Name = "ucRoom";
-            this.Size = new System.Drawing.Size(1054, 618);
+            this.Size = new System.Drawing.Size(1047, 618);
             this.Load += new System.EventHandler(this.ucRoom_Load);
             ((System.ComponentModel.ISupportInitialize)(this.kdgvRooms)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.cbStatusFilter)).EndInit();
@@ -329,7 +338,7 @@ namespace OccupancyMonitor.Forms
             catch (Exception ex) { ShowError(ex); }
         }
 
-        private void ApplyRoomFilters()
+        private void ApplyRoomFilters(bool resetPage = false)
         {
             var search = txtSearch.Text.Trim();
             var statusFilter = cbStatusFilter.SelectedItem as string;
@@ -354,11 +363,16 @@ namespace OccupancyMonitor.Forms
                 Occupancy = item.occupancy_status,
                 Status = item.is_active ? "Active" : "Inactive"
             }).ToList();
+            rows = _sort.Sort(rows);
+            _pager.SetTotalItems(rows.Count, resetPage);
+            rows = rows.Skip((_pager.CurrentPage - 1) * _pager.PageSize)
+                .Take(_pager.PageSize).ToList();
 
             kdgvRooms.SelectionChanged -= RoomsGrid_SelectionChanged;
             kdgvRooms.DataSource = null;
             kdgvRooms.DataSource = rows;
             ConfigureGridColumns();
+            _sort.ApplySortGlyph();
             kdgvRooms.ClearSelection();
             kdgvRooms.SelectionChanged += RoomsGrid_SelectionChanged;
             UpdateSelectionActions();
@@ -372,7 +386,7 @@ namespace OccupancyMonitor.Forms
 
         private void RoomFilter_Changed(object sender, EventArgs e)
         {
-            ApplyRoomFilters();
+            ApplyRoomFilters(true);
         }
 
         private void ConfigureGridColumns()

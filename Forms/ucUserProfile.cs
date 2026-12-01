@@ -8,6 +8,7 @@ using System.Windows.Forms;
 using OccupancyMonitor.Models;
 using OccupancyMonitor.Services;
 using OccupancyMonitor.Styles;
+using OccupancyMonitor.Controls;
 
 namespace OccupancyMonitor.Forms
 {
@@ -19,6 +20,8 @@ namespace OccupancyMonitor.Forms
         private readonly Dictionary<int, UserProfile> _profilesById = new Dictionary<int, UserProfile>();
         private List<UserManagementRow> _allRows = new List<UserManagementRow>();
         private List<UserRole> _adminRoles = new List<UserRole>();
+        private readonly PaginationBar _pager;
+        private readonly ClientGridSort<UserManagementRow> _sort;
         private int? _selectedUserId;
         private bool _isBusy;
         private bool _isSaving;
@@ -34,6 +37,10 @@ namespace OccupancyMonitor.Forms
         public ucUserProfile(UserService service, string accessToken)
         {
             InitializeComponent();
+            _pager = new PaginationBar();
+            _pager.AttachBelow(dgvUserManagement);
+            _pager.PageChanged += (sender, args) => ApplyFilters();
+            _sort = new ClientGridSort<UserManagementRow>(dgvUserManagement, () => ApplyFilters(true));
             AppDataGridViewStyle.Apply(dgvUserManagement);
             AppButtonStyle.Apply(btnAdd, AppButtonType.Primary);
             AppButtonStyle.Apply(btnEdit, AppButtonType.Primary);
@@ -158,7 +165,7 @@ namespace OccupancyMonitor.Forms
             }
         }
 
-        private void ApplyFilters()
+        private void ApplyFilters(bool resetPage = false)
         {
             var search = kryptonTextBox1.Text.Trim();
             var roleFilter = kryptonComboBox1.SelectedItem as string;
@@ -171,12 +178,21 @@ namespace OccupancyMonitor.Forms
                     string.Equals(row.Role, roleFilter, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 
+            rows = _sort.Sort(rows);
+
+            _pager.SetTotalItems(rows.Count, resetPage);
+            rows = rows.Skip((_pager.CurrentPage - 1) * _pager.PageSize)
+                .Take(_pager.PageSize).ToList();
+
             dgvUserManagement.SelectionChanged -= dgvUserManagement_SelectionChanged;
             dgvUserManagement.DataSource = null;
             dgvUserManagement.DataSource = rows;
             ConfigureGridColumns();
+            _sort.ApplySortGlyph();
             dgvUserManagement.ClearSelection();
             dgvUserManagement.SelectionChanged += dgvUserManagement_SelectionChanged;
+            _selectedUserId = null;
+            if (_formMode == UserFormMode.View) ClearEditorFields();
         }
 
         private void ConfigureGridColumns()
@@ -199,7 +215,7 @@ namespace OccupancyMonitor.Forms
 
         private void FilterControls_Changed(object sender, EventArgs e)
         {
-            ApplyFilters();
+            ApplyFilters(true);
         }
 
         private void dgvUserManagement_SelectionChanged(object sender, EventArgs e)
@@ -350,6 +366,7 @@ namespace OccupancyMonitor.Forms
             dgvUserManagement.Enabled = !busy && !editing;
             kryptonTextBox1.Enabled = !busy && !editing;
             kryptonComboBox1.Enabled = !busy && !editing;
+            _pager.Enabled = !busy && !editing;
 
             var inputEnabled = !busy && editing;
             txtUsername.Enabled = inputEnabled;

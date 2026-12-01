@@ -29,11 +29,15 @@
         private void InitializeComponent()
         {
             this.kplNavBar = new Krypton.Toolkit.KryptonPanel();
-            this.btnRoomManagement = new Krypton.Toolkit.KryptonButton();
-            this.btnDeviceManagement = new Krypton.Toolkit.KryptonButton();
-            this.kbtnUserManagement = new Krypton.Toolkit.KryptonButton();
-            this.kbtnEmergency = new Krypton.Toolkit.KryptonButton();
+            this.flpNavigation = new System.Windows.Forms.FlowLayoutPanel();
             this.kbtnAssistance = new Krypton.Toolkit.KryptonButton();
+            this.kbtnEmergency = new Krypton.Toolkit.KryptonButton();
+            this.btnDevice = new Krypton.Toolkit.KryptonButton();
+            this.pnlThingsSubmenu = new Krypton.Toolkit.KryptonPanel();
+            this.btnDeviceManagement = new Krypton.Toolkit.KryptonButton();
+            this.btnDeviceMonitoring = new Krypton.Toolkit.KryptonButton();
+            this.kbtnUserManagement = new Krypton.Toolkit.KryptonButton();
+            this.btnRoomManagement = new Krypton.Toolkit.KryptonButton();
             this.kpl = new Krypton.Toolkit.KryptonPanel();
             this.kbtnDashboard = new Krypton.Toolkit.KryptonButton();
             this.tsTop = new System.Windows.Forms.ToolStrip();
@@ -51,19 +55,17 @@
             this.lblInactive = new System.Windows.Forms.ToolStripLabel();
             ((System.ComponentModel.ISupportInitialize)(this.kplNavBar)).BeginInit();
             this.kplNavBar.SuspendLayout();
+            this.flpNavigation.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.pnlThingsSubmenu)).BeginInit();
+            this.pnlThingsSubmenu.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.kpl)).BeginInit();
-            this.kpl.SuspendLayout();
             this.plContent.SuspendLayout();
             this.toolStrip1.SuspendLayout();
             this.SuspendLayout();
             // 
             // kplNavBar
             // 
-            this.kplNavBar.Controls.Add(this.btnRoomManagement);
-            this.kplNavBar.Controls.Add(this.btnDeviceManagement);
-            this.kplNavBar.Controls.Add(this.kbtnUserManagement);
-            this.kplNavBar.Controls.Add(this.kbtnEmergency);
-            this.kplNavBar.Controls.Add(this.kbtnAssistance);
+            this.kplNavBar.Controls.Add(this.flpNavigation);
             this.kplNavBar.Controls.Add(this.kpl);
             this.kplNavBar.Dock = System.Windows.Forms.DockStyle.Left;
             this.kplNavBar.Location = new System.Drawing.Point(0, 0);
@@ -71,46 +73,150 @@
             this.kplNavBar.Size = new System.Drawing.Size(187, 647);
             this.kplNavBar.TabIndex = 4;
             // 
-            // btnRoomManagement
+            // flpNavigation
             // 
-            this.btnRoomManagement.CausesValidation = false;
-            this.btnRoomManagement.Location = new System.Drawing.Point(0, 315);
-            this.btnRoomManagement.Name = "btnRoomManagement";
-            this.btnRoomManagement.Size = new System.Drawing.Size(187, 45);
-            this.btnRoomManagement.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
+            this.flpNavigation.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.flpNavigation.Controls.Add(this.kbtnDashboard);
+            this.flpNavigation.Controls.Add(this.btnRoomManagement);
+            this.flpNavigation.Controls.Add(this.kbtnAssistance);
+            this.flpNavigation.Controls.Add(this.pnlThingsSubmenu);
+            this.flpNavigation.Controls.Add(this.btnDevice);
+            this.flpNavigation.Controls.Add(this.kbtnEmergency);
+            this.flpNavigation.Controls.Add(this.kbtnUserManagement);
+            this.flpNavigation.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
+            this.flpNavigation.Location = new System.Drawing.Point(0, 112);
+            this.flpNavigation.Margin = new System.Windows.Forms.Padding(0);
+            this.flpNavigation.Name = "flpNavigation";
+            this.flpNavigation.Size = new System.Drawing.Size(187, 523);
+            this.flpNavigation.TabIndex = 1;
+            this.flpNavigation.WrapContents = false;
+            // 
+            // kbtnAssistance
+            // 
+            this.kbtnAssistance.CausesValidation = false;
+            this.kbtnAssistance.Location = new System.Drawing.Point(0, 127);
+            this.kbtnAssistance.Margin = new System.Windows.Forms.Padding(0, 6, 0, 6);
+            this.kbtnAssistance.Name = "kbtnAssistance";
+            this.kbtnAssistance.Size = new System.Drawing.Size(187, 45);
+            this.kbtnAssistance.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
             | Krypton.Toolkit.PaletteDrawBorders.Left) 
             | Krypton.Toolkit.PaletteDrawBorders.Right)));
-            this.btnRoomManagement.StateCommon.Border.Rounding = 0F;
-            this.btnRoomManagement.StateCommon.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
-            this.btnRoomManagement.StateCommon.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.btnRoomManagement.StateCommon.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.btnRoomManagement.StateCommon.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
-            this.btnRoomManagement.StateCommon.Content.ShortText.Font = new System.Drawing.Font("Microsoft Tai Le", 13.75F);
-            this.btnRoomManagement.StateCommon.Content.ShortText.MultiLine = Krypton.Toolkit.InheritBool.True;
-            this.btnRoomManagement.StateCommon.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Near;
-            this.btnRoomManagement.StateCommon.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.btnRoomManagement.StateCommon.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.btnRoomManagement.StateTracking.Back.Color1 = System.Drawing.Color.CornflowerBlue;
-            this.btnRoomManagement.StateTracking.Back.Color2 = System.Drawing.Color.Transparent;
-            this.btnRoomManagement.StateTracking.Back.ColorAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
-            this.btnRoomManagement.StateTracking.Content.LongText.ImageAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
-            this.btnRoomManagement.StateTracking.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
-            this.btnRoomManagement.StateTracking.Content.LongText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.btnRoomManagement.StateTracking.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.btnRoomManagement.StateTracking.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.btnRoomManagement.StateTracking.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
-            this.btnRoomManagement.StateTracking.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.btnRoomManagement.StateTracking.Content.ShortText.Prefix = Krypton.Toolkit.PaletteTextHotkeyPrefix.None;
-            this.btnRoomManagement.StateTracking.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.btnRoomManagement.StateTracking.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.btnRoomManagement.TabIndex = 10;
-            this.btnRoomManagement.Values.Text = "Room Management";
-            this.btnRoomManagement.Click += new System.EventHandler(this.btnRoomManagement_Click);
+            this.kbtnAssistance.StateCommon.Border.Rounding = 0F;
+            this.kbtnAssistance.StateCommon.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
+            this.kbtnAssistance.StateCommon.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnAssistance.StateCommon.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnAssistance.StateCommon.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
+            this.kbtnAssistance.StateCommon.Content.ShortText.Font = new System.Drawing.Font("Microsoft Tai Le", 15.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.kbtnAssistance.StateCommon.Content.ShortText.MultiLine = Krypton.Toolkit.InheritBool.True;
+            this.kbtnAssistance.StateCommon.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Near;
+            this.kbtnAssistance.StateCommon.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnAssistance.StateCommon.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnAssistance.StateTracking.Back.Color1 = System.Drawing.Color.CornflowerBlue;
+            this.kbtnAssistance.StateTracking.Back.Color2 = System.Drawing.Color.Transparent;
+            this.kbtnAssistance.StateTracking.Back.ColorAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
+            this.kbtnAssistance.StateTracking.Content.LongText.ImageAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
+            this.kbtnAssistance.StateTracking.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
+            this.kbtnAssistance.StateTracking.Content.LongText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnAssistance.StateTracking.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnAssistance.StateTracking.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnAssistance.StateTracking.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
+            this.kbtnAssistance.StateTracking.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnAssistance.StateTracking.Content.ShortText.Prefix = Krypton.Toolkit.PaletteTextHotkeyPrefix.None;
+            this.kbtnAssistance.StateTracking.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnAssistance.StateTracking.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnAssistance.TabIndex = 7;
+            this.kbtnAssistance.Values.Text = "Assistance";
+            // 
+            // kbtnEmergency
+            // 
+            this.kbtnEmergency.CausesValidation = false;
+            this.kbtnEmergency.Location = new System.Drawing.Point(0, 223);
+            this.kbtnEmergency.Margin = new System.Windows.Forms.Padding(0);
+            this.kbtnEmergency.Name = "kbtnEmergency";
+            this.kbtnEmergency.Size = new System.Drawing.Size(187, 45);
+            this.kbtnEmergency.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
+            | Krypton.Toolkit.PaletteDrawBorders.Left) 
+            | Krypton.Toolkit.PaletteDrawBorders.Right)));
+            this.kbtnEmergency.StateCommon.Border.Rounding = 0F;
+            this.kbtnEmergency.StateCommon.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
+            this.kbtnEmergency.StateCommon.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnEmergency.StateCommon.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnEmergency.StateCommon.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
+            this.kbtnEmergency.StateCommon.Content.ShortText.Font = new System.Drawing.Font("Microsoft Tai Le", 13.75F);
+            this.kbtnEmergency.StateCommon.Content.ShortText.MultiLine = Krypton.Toolkit.InheritBool.True;
+            this.kbtnEmergency.StateCommon.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Near;
+            this.kbtnEmergency.StateCommon.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnEmergency.StateCommon.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnEmergency.StateTracking.Back.Color1 = System.Drawing.Color.CornflowerBlue;
+            this.kbtnEmergency.StateTracking.Back.Color2 = System.Drawing.Color.Transparent;
+            this.kbtnEmergency.StateTracking.Back.ColorAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
+            this.kbtnEmergency.StateTracking.Content.LongText.ImageAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
+            this.kbtnEmergency.StateTracking.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
+            this.kbtnEmergency.StateTracking.Content.LongText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnEmergency.StateTracking.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnEmergency.StateTracking.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnEmergency.StateTracking.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
+            this.kbtnEmergency.StateTracking.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnEmergency.StateTracking.Content.ShortText.Prefix = Krypton.Toolkit.PaletteTextHotkeyPrefix.None;
+            this.kbtnEmergency.StateTracking.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnEmergency.StateTracking.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.kbtnEmergency.TabIndex = 8;
+            this.kbtnEmergency.Values.Text = "Active Emergency";
+            // 
+            // btnDevice
+            // 
+            this.btnDevice.CausesValidation = false;
+            this.btnDevice.Location = new System.Drawing.Point(0, 178);
+            this.btnDevice.Margin = new System.Windows.Forms.Padding(0);
+            this.btnDevice.Name = "btnDevice";
+            this.btnDevice.Size = new System.Drawing.Size(187, 45);
+            this.btnDevice.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
+            | Krypton.Toolkit.PaletteDrawBorders.Left) 
+            | Krypton.Toolkit.PaletteDrawBorders.Right)));
+            this.btnDevice.StateCommon.Border.Rounding = 0F;
+            this.btnDevice.StateCommon.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
+            this.btnDevice.StateCommon.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnDevice.StateCommon.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnDevice.StateCommon.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
+            this.btnDevice.StateCommon.Content.ShortText.Font = new System.Drawing.Font("Microsoft Tai Le", 15.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btnDevice.StateCommon.Content.ShortText.MultiLine = Krypton.Toolkit.InheritBool.True;
+            this.btnDevice.StateCommon.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Near;
+            this.btnDevice.StateCommon.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnDevice.StateCommon.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnDevice.StateTracking.Back.Color1 = System.Drawing.Color.CornflowerBlue;
+            this.btnDevice.StateTracking.Back.Color2 = System.Drawing.Color.Transparent;
+            this.btnDevice.StateTracking.Back.ColorAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
+            this.btnDevice.StateTracking.Content.LongText.ImageAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
+            this.btnDevice.StateTracking.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
+            this.btnDevice.StateTracking.Content.LongText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnDevice.StateTracking.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnDevice.StateTracking.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnDevice.StateTracking.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
+            this.btnDevice.StateTracking.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnDevice.StateTracking.Content.ShortText.Prefix = Krypton.Toolkit.PaletteTextHotkeyPrefix.None;
+            this.btnDevice.StateTracking.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnDevice.StateTracking.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnDevice.TabIndex = 7;
+            this.btnDevice.Values.Text = "Device";
+            this.btnDevice.Click += new System.EventHandler(this.btnDevice_Click);
+            // 
+            // pnlThingsSubmenu
+            // 
+            this.pnlThingsSubmenu.Controls.Add(this.btnDeviceManagement);
+            this.pnlThingsSubmenu.Controls.Add(this.btnDeviceMonitoring);
+            this.pnlThingsSubmenu.Location = new System.Drawing.Point(0, 178);
+            this.pnlThingsSubmenu.Margin = new System.Windows.Forms.Padding(0);
+            this.pnlThingsSubmenu.Name = "pnlThingsSubmenu";
+            this.pnlThingsSubmenu.Size = new System.Drawing.Size(187, 0);
+            this.pnlThingsSubmenu.TabIndex = 1;
+            this.pnlThingsSubmenu.Visible = false;
             // 
             // btnDeviceManagement
             // 
             this.btnDeviceManagement.CausesValidation = false;
-            this.btnDeviceManagement.Location = new System.Drawing.Point(0, 366);
+            this.btnDeviceManagement.Location = new System.Drawing.Point(3, 3);
             this.btnDeviceManagement.Name = "btnDeviceManagement";
             this.btnDeviceManagement.Size = new System.Drawing.Size(187, 45);
             this.btnDeviceManagement.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
@@ -125,10 +231,29 @@
             this.btnDeviceManagement.Values.Text = "Device Management";
             this.btnDeviceManagement.Click += new System.EventHandler(this.btnDeviceManagement_Click);
             // 
+            // btnDeviceMonitoring
+            // 
+            this.btnDeviceMonitoring.CausesValidation = false;
+            this.btnDeviceMonitoring.Location = new System.Drawing.Point(3, 53);
+            this.btnDeviceMonitoring.Name = "btnDeviceMonitoring";
+            this.btnDeviceMonitoring.Size = new System.Drawing.Size(187, 45);
+            this.btnDeviceMonitoring.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
+            | Krypton.Toolkit.PaletteDrawBorders.Left) 
+            | Krypton.Toolkit.PaletteDrawBorders.Right)));
+            this.btnDeviceMonitoring.StateCommon.Border.Rounding = 0F;
+            this.btnDeviceMonitoring.StateCommon.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
+            this.btnDeviceMonitoring.StateCommon.Content.ShortText.Font = new System.Drawing.Font("Microsoft Tai Le", 13.75F);
+            this.btnDeviceMonitoring.StateCommon.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnDeviceMonitoring.StateCommon.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnDeviceMonitoring.TabIndex = 12;
+            this.btnDeviceMonitoring.Values.Text = "Device Monitoring";
+            this.btnDeviceMonitoring.Click += new System.EventHandler(this.btnDeviceMonitoring_Click);
+            // 
             // kbtnUserManagement
             // 
             this.kbtnUserManagement.CausesValidation = false;
-            this.kbtnUserManagement.Location = new System.Drawing.Point(0, 264);
+            this.kbtnUserManagement.Location = new System.Drawing.Point(0, 300);
+            this.kbtnUserManagement.Margin = new System.Windows.Forms.Padding(0, 32, 0, 0);
             this.kbtnUserManagement.Name = "kbtnUserManagement";
             this.kbtnUserManagement.Size = new System.Drawing.Size(187, 45);
             this.kbtnUserManagement.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
@@ -161,79 +286,45 @@
             this.kbtnUserManagement.Values.Text = "User Management";
             this.kbtnUserManagement.Click += new System.EventHandler(this.kbtnUserManagement_Click);
             // 
-            // kbtnEmergency
+            // btnRoomManagement
             // 
-            this.kbtnEmergency.CausesValidation = false;
-            this.kbtnEmergency.Location = new System.Drawing.Point(0, 181);
-            this.kbtnEmergency.Name = "kbtnEmergency";
-            this.kbtnEmergency.Size = new System.Drawing.Size(187, 45);
-            this.kbtnEmergency.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
+            this.btnRoomManagement.CausesValidation = false;
+            this.btnRoomManagement.Location = new System.Drawing.Point(0, 76);
+            this.btnRoomManagement.Margin = new System.Windows.Forms.Padding(0, 25, 0, 0);
+            this.btnRoomManagement.Name = "btnRoomManagement";
+            this.btnRoomManagement.Size = new System.Drawing.Size(187, 45);
+            this.btnRoomManagement.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
             | Krypton.Toolkit.PaletteDrawBorders.Left) 
             | Krypton.Toolkit.PaletteDrawBorders.Right)));
-            this.kbtnEmergency.StateCommon.Border.Rounding = 0F;
-            this.kbtnEmergency.StateCommon.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
-            this.kbtnEmergency.StateCommon.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnEmergency.StateCommon.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnEmergency.StateCommon.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
-            this.kbtnEmergency.StateCommon.Content.ShortText.Font = new System.Drawing.Font("Microsoft Tai Le", 13.75F);
-            this.kbtnEmergency.StateCommon.Content.ShortText.MultiLine = Krypton.Toolkit.InheritBool.True;
-            this.kbtnEmergency.StateCommon.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Near;
-            this.kbtnEmergency.StateCommon.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnEmergency.StateCommon.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnEmergency.StateTracking.Back.Color1 = System.Drawing.Color.CornflowerBlue;
-            this.kbtnEmergency.StateTracking.Back.Color2 = System.Drawing.Color.Transparent;
-            this.kbtnEmergency.StateTracking.Back.ColorAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
-            this.kbtnEmergency.StateTracking.Content.LongText.ImageAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
-            this.kbtnEmergency.StateTracking.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
-            this.kbtnEmergency.StateTracking.Content.LongText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnEmergency.StateTracking.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnEmergency.StateTracking.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnEmergency.StateTracking.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
-            this.kbtnEmergency.StateTracking.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnEmergency.StateTracking.Content.ShortText.Prefix = Krypton.Toolkit.PaletteTextHotkeyPrefix.None;
-            this.kbtnEmergency.StateTracking.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnEmergency.StateTracking.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnEmergency.TabIndex = 8;
-            this.kbtnEmergency.Values.Text = "Active Emergency";
-            // 
-            // kbtnAssistance
-            // 
-            this.kbtnAssistance.CausesValidation = false;
-            this.kbtnAssistance.Location = new System.Drawing.Point(0, 130);
-            this.kbtnAssistance.Name = "kbtnAssistance";
-            this.kbtnAssistance.Size = new System.Drawing.Size(187, 45);
-            this.kbtnAssistance.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
-            | Krypton.Toolkit.PaletteDrawBorders.Left) 
-            | Krypton.Toolkit.PaletteDrawBorders.Right)));
-            this.kbtnAssistance.StateCommon.Border.Rounding = 0F;
-            this.kbtnAssistance.StateCommon.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
-            this.kbtnAssistance.StateCommon.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnAssistance.StateCommon.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnAssistance.StateCommon.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
-            this.kbtnAssistance.StateCommon.Content.ShortText.Font = new System.Drawing.Font("Microsoft Tai Le", 15.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.kbtnAssistance.StateCommon.Content.ShortText.MultiLine = Krypton.Toolkit.InheritBool.True;
-            this.kbtnAssistance.StateCommon.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Near;
-            this.kbtnAssistance.StateCommon.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnAssistance.StateCommon.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnAssistance.StateTracking.Back.Color1 = System.Drawing.Color.CornflowerBlue;
-            this.kbtnAssistance.StateTracking.Back.Color2 = System.Drawing.Color.Transparent;
-            this.kbtnAssistance.StateTracking.Back.ColorAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
-            this.kbtnAssistance.StateTracking.Content.LongText.ImageAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
-            this.kbtnAssistance.StateTracking.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
-            this.kbtnAssistance.StateTracking.Content.LongText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnAssistance.StateTracking.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnAssistance.StateTracking.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnAssistance.StateTracking.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
-            this.kbtnAssistance.StateTracking.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnAssistance.StateTracking.Content.ShortText.Prefix = Krypton.Toolkit.PaletteTextHotkeyPrefix.None;
-            this.kbtnAssistance.StateTracking.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnAssistance.StateTracking.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
-            this.kbtnAssistance.TabIndex = 7;
-            this.kbtnAssistance.Values.Text = "Need Assistance";
+            this.btnRoomManagement.StateCommon.Border.Rounding = 0F;
+            this.btnRoomManagement.StateCommon.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
+            this.btnRoomManagement.StateCommon.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnRoomManagement.StateCommon.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnRoomManagement.StateCommon.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
+            this.btnRoomManagement.StateCommon.Content.ShortText.Font = new System.Drawing.Font("Microsoft Tai Le", 13.75F);
+            this.btnRoomManagement.StateCommon.Content.ShortText.MultiLine = Krypton.Toolkit.InheritBool.True;
+            this.btnRoomManagement.StateCommon.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Near;
+            this.btnRoomManagement.StateCommon.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnRoomManagement.StateCommon.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnRoomManagement.StateTracking.Back.Color1 = System.Drawing.Color.CornflowerBlue;
+            this.btnRoomManagement.StateTracking.Back.Color2 = System.Drawing.Color.Transparent;
+            this.btnRoomManagement.StateTracking.Back.ColorAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
+            this.btnRoomManagement.StateTracking.Content.LongText.ImageAlign = Krypton.Toolkit.PaletteRectangleAlign.Control;
+            this.btnRoomManagement.StateTracking.Content.LongText.MultiLine = Krypton.Toolkit.InheritBool.True;
+            this.btnRoomManagement.StateTracking.Content.LongText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnRoomManagement.StateTracking.Content.LongText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnRoomManagement.StateTracking.Content.LongText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnRoomManagement.StateTracking.Content.Padding = new System.Windows.Forms.Padding(10, 15, 10, 10);
+            this.btnRoomManagement.StateTracking.Content.ShortText.MultiLineH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnRoomManagement.StateTracking.Content.ShortText.Prefix = Krypton.Toolkit.PaletteTextHotkeyPrefix.None;
+            this.btnRoomManagement.StateTracking.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnRoomManagement.StateTracking.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
+            this.btnRoomManagement.TabIndex = 10;
+            this.btnRoomManagement.Values.Text = "Rooms";
+            this.btnRoomManagement.Click += new System.EventHandler(this.btnRoomManagement_Click);
             // 
             // kpl
             // 
-            this.kpl.Controls.Add(this.kbtnDashboard);
             this.kpl.Dock = System.Windows.Forms.DockStyle.Top;
             this.kpl.Location = new System.Drawing.Point(0, 0);
             this.kpl.Name = "kpl";
@@ -243,7 +334,7 @@
             // kbtnDashboard
             // 
             this.kbtnDashboard.CausesValidation = false;
-            this.kbtnDashboard.Location = new System.Drawing.Point(0, 79);
+            this.kbtnDashboard.Location = new System.Drawing.Point(3, 3);
             this.kbtnDashboard.Name = "kbtnDashboard";
             this.kbtnDashboard.Size = new System.Drawing.Size(187, 45);
             this.kbtnDashboard.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
@@ -318,7 +409,7 @@
             // lblConnection
             // 
             this.lblConnection.Name = "lblConnection";
-            this.lblConnection.Size = new System.Drawing.Size(100, 22);
+            this.lblConnection.Size = new System.Drawing.Size(119, 22);
             this.lblConnection.Text = "Device status loading";
             // 
             // toolStripSeparator1
@@ -336,7 +427,7 @@
             // lblTotal
             // 
             this.lblTotal.Name = "lblTotal";
-            this.lblTotal.Size = new System.Drawing.Size(13, 22);
+            this.lblTotal.Size = new System.Drawing.Size(17, 22);
             this.lblTotal.Text = "--";
             // 
             // toolStripSeparator2
@@ -353,7 +444,7 @@
             // toolStripLabel2
             // 
             this.toolStripLabel2.Name = "toolStripLabel2";
-            this.toolStripLabel2.Size = new System.Drawing.Size(13, 22);
+            this.toolStripLabel2.Size = new System.Drawing.Size(17, 22);
             this.toolStripLabel2.Text = "--";
             // 
             // toolStripSeparator3
@@ -371,7 +462,7 @@
             // lblInactive
             // 
             this.lblInactive.Name = "lblInactive";
-            this.lblInactive.Size = new System.Drawing.Size(13, 22);
+            this.lblInactive.Size = new System.Drawing.Size(17, 22);
             this.lblInactive.Text = "--";
             // 
             // MainForm
@@ -387,8 +478,10 @@
             this.Load += new System.EventHandler(this.MainForm_Load);
             ((System.ComponentModel.ISupportInitialize)(this.kplNavBar)).EndInit();
             this.kplNavBar.ResumeLayout(false);
+            this.flpNavigation.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.pnlThingsSubmenu)).EndInit();
+            this.pnlThingsSubmenu.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.kpl)).EndInit();
-            this.kpl.ResumeLayout(false);
             this.plContent.ResumeLayout(false);
             this.plContent.PerformLayout();
             this.toolStrip1.ResumeLayout(false);
@@ -420,6 +513,10 @@
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator3;
         private System.Windows.Forms.ToolStripLabel lbl;
         private System.Windows.Forms.ToolStripLabel lblInactive;
+        private Krypton.Toolkit.KryptonButton btnDeviceMonitoring;
+        private Krypton.Toolkit.KryptonButton btnDevice;
+        private Krypton.Toolkit.KryptonPanel pnlThingsSubmenu;
+        private System.Windows.Forms.FlowLayoutPanel flpNavigation;
     }
 }
 

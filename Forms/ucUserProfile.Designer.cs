@@ -427,7 +427,7 @@ namespace OccupancyMonitor.Forms
             this.Controls.Add(this.txtFullname);
             this.Controls.Add(this.label3);
             this.Name = "ucUserProfile";
-            this.Size = new System.Drawing.Size(1002, 643);
+            this.Size = new System.Drawing.Size(985, 626);
             this.Load += new System.EventHandler(this.ucUserProfile_Load);
             ((System.ComponentModel.ISupportInitialize)(this.dgvUserManagement)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.kryptonComboBox1)).EndInit();

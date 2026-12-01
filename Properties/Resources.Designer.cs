@@ -63,6 +63,26 @@ namespace OccupancyMonitor.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap AssistanceIcon {
+            get {
+                object obj = ResourceManager.GetObject("AssistanceIcon", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap AvailableIcon {
+            get {
+                object obj = ResourceManager.GetObject("AvailableIcon", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap bell_bold_duotone {
             get {
                 object obj = ResourceManager.GetObject("bell-bold-duotone", resourceCulture);
@@ -76,6 +96,16 @@ namespace OccupancyMonitor.Properties {
         internal static System.Drawing.Bitmap bell_bold_duotone__1_ {
             get {
                 object obj = ResourceManager.GetObject("bell-bold-duotone (1)", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap EmergencyIcon {
+            get {
+                object obj = ResourceManager.GetObject("EmergencyIcon", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
@@ -156,6 +186,26 @@ namespace OccupancyMonitor.Properties {
         internal static System.Drawing.Bitmap icons8_notification_50 {
             get {
                 object obj = ResourceManager.GetObject("icons8-notification-50", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap OccupiedIcon {
+            get {
+                object obj = ResourceManager.GetObject("OccupiedIcon", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap OfflineIcon {
+            get {
+                object obj = ResourceManager.GetObject("OfflineIcon", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }

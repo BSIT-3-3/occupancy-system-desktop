@@ -11,9 +11,11 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.RegularExpressions;
 using Krypton.Toolkit;
+using OccupancyMonitor.Controls;
 using OccupancyMonitor.Forms;
 using OccupancyMonitor.Models;
 using OccupancyMonitor.Services;
+using OccupancyMonitor.Styles;
 
 namespace OccupancyMonitor
 {
@@ -27,11 +29,25 @@ namespace OccupancyMonitor
         private readonly string _accessToken;
         private readonly Timer _deviceMonitoringTimer;
         private bool _isRefreshingDeviceMonitoring;
-
+        private ucDeviceMonitoring _roomMonitoring;
+        private ucAssistanceRequest _assistanceRequests;
+        private NotificationBellControl _notificationBell;
+        private NotificationCenter _notificationCenter;
+        private Panel _notificationPopup;
+        private ToolStripLabel _breadcrumb;
+        private const int DeviceSubmenuExpandedHeight = 100;
+        private readonly Timer _deviceSubmenuAnimationTimer;
+        private bool _deviceSubmenuExpanded;
         public MainForm(string accesstoken, ApiClient apiClient)
 
         {
             InitializeComponent();
+            InitializeSharedHeader();
+            _assistanceRequests = new ucAssistanceRequest();
+            kbtnAssistance.Click += kbtnAssistance_Click;
+            _deviceSubmenuAnimationTimer = new Timer { Interval = 15 };
+            _deviceSubmenuAnimationTimer.Tick += AnimateDeviceSubmenu;
+            FormClosed += (sender, args) => _deviceSubmenuAnimationTimer.Dispose();
             _accessToken = accesstoken;
             _deviceMonitoringService = new DeviceMonitoringService(apiClient);
             _deviceMonitoringTimer = new Timer { Interval = 30000 };
@@ -41,13 +57,18 @@ namespace OccupancyMonitor
             toolStripLabel2.Text = "--";
             lblInactive.Text = "--";
             lblConnection.Text = "Device status loading";
-            _dashboard = new Dashboard();
+            var dashboardService = new DashboardService(apiClient);
+            _dashboard = new Dashboard(dashboardService, accesstoken);
             var roomService = new RoomService(apiClient);
             _room = new ucRoom(roomService, accesstoken);
             _deviceManagement = new uccDeviceManagement(new DeviceService(apiClient), roomService, accesstoken);
             UserService _userService = new UserService(apiClient);
             _userManagement = new ucUserProfile(_userService, accesstoken);
             ShowScreen(_dashboard);
+            _roomMonitoring = new ucDeviceMonitoring(_deviceMonitoringService, accesstoken);
+            Visible = false;
+        AutoSize = false;
+
         }
 
         private async void MainForm_Load(object sender, EventArgs e)
@@ -188,6 +209,7 @@ namespace OccupancyMonitor
 
         private void ShowScreen(UserControl screen)
         {
+            if (_notificationPopup != null) _notificationPopup.Visible = false;
             foreach (UserControl currentScreen in plContent.Controls.OfType<UserControl>().ToList())
             {
                 plContent.Controls.Remove(currentScreen);
@@ -197,11 +219,80 @@ namespace OccupancyMonitor
 
             plContent.Controls.Add(screen);
             toolStrip1.BringToFront();
+            if (_breadcrumb != null)
+                _breadcrumb.Text = "Monitoring / " +
+                    (screen == _assistanceRequests ? "Assistance" :
+                     screen == _dashboard ? "Dashboard" :
+                     screen == _room ? "Rooms" :
+                     screen == _deviceManagement ? "Device Management" :
+                     screen == _roomMonitoring ? "Device Monitoring" :
+                     screen == _userManagement ? "Users" : "Overview");
         }
 
-        private void kbtnDashboard_Click(object sender, EventArgs e)
+        private void InitializeSharedHeader()
+        {
+            tsTop.AutoSize = false;
+            tsTop.Height = 48;
+            tsTop.GripStyle = ToolStripGripStyle.Hidden;
+            tsTop.BackColor = AppUiPalette.Surface;
+            tsTop.Padding = new Padding(14, 0, 14, 0);
+            _breadcrumb = new ToolStripLabel("Monitoring / Dashboard")
+            {
+                ForeColor = AppUiPalette.Muted,
+                Font = new Font("Segoe UI", 9F),
+                Alignment = ToolStripItemAlignment.Left
+            };
+            tsTop.Items.Add(_breadcrumb);
+
+            _notificationCenter = new NotificationCenter { Dock = DockStyle.Fill };
+            _notificationBell = new NotificationBellControl();
+            _notificationBell.SetUnreadCount(_notificationCenter.UnreadCount);
+            _notificationCenter.UnreadCountChanged += (sender, args) =>
+                _notificationBell.SetUnreadCount(_notificationCenter.UnreadCount);
+            _notificationBell.Click += (sender, args) =>
+            {
+                _notificationPopup.Visible = !_notificationPopup.Visible;
+                if (_notificationPopup.Visible) _notificationPopup.BringToFront();
+            };
+            var bellHost = new ToolStripControlHost(_notificationBell)
+            {
+                AutoSize = false,
+                Size = new Size(54, 40),
+                Alignment = ToolStripItemAlignment.Right,
+                Margin = new Padding(0, 0, 2, 0)
+            };
+            tsTop.Items.Add(bellHost);
+
+            _notificationPopup = new Panel
+            {
+                Size = new Size(350, 304),
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = AppUiPalette.Surface,
+                Visible = false
+            };
+            _notificationPopup.Controls.Add(_notificationCenter);
+            Controls.Add(_notificationPopup);
+            PositionNotificationPopup();
+            Resize += (sender, args) => PositionNotificationPopup();
+        }
+
+        private void PositionNotificationPopup()
+        {
+            if (_notificationPopup == null) return;
+            _notificationPopup.Location = new Point(
+                Math.Max(kplNavBar.Right + 8, ClientSize.Width - _notificationPopup.Width - 14),
+                tsTop.Bottom + 4);
+        }
+
+        private void kbtnAssistance_Click(object sender, EventArgs e)
+        {
+            ShowScreen(_assistanceRequests);
+        }
+
+        private async void kbtnDashboard_Click(object sender, EventArgs e)
         {
             ShowScreen(_dashboard);
+            await _dashboard.RefreshDataAsync();
         }
 
         private void kplNavBar_Paint(object sender, PaintEventArgs e)
@@ -228,6 +319,42 @@ namespace OccupancyMonitor
         {
             ShowScreen(_deviceManagement);
             await _deviceManagement.RefreshDataAsync();
+        }
+
+        private async void btnDeviceMonitoring_Click(object sender, EventArgs e)
+        {
+            ShowScreen(_roomMonitoring);
+            await _roomMonitoring.RefreshDataAsync();
+        }
+
+        private void btnDevice_Click(object sender, EventArgs e)
+        {
+            _deviceSubmenuExpanded = !_deviceSubmenuExpanded;
+            if (_deviceSubmenuExpanded)
+            {
+                pnlThingsSubmenu.Visible = true;
+            }
+
+            _deviceSubmenuAnimationTimer.Start();
+        }
+
+        private void AnimateDeviceSubmenu(object sender, EventArgs e)
+        {
+            const int step = 10;
+            int targetHeight = _deviceSubmenuExpanded ? DeviceSubmenuExpandedHeight : 0;
+            int currentHeight = pnlThingsSubmenu.Height;
+            pnlThingsSubmenu.Height = currentHeight < targetHeight
+                ? Math.Min(currentHeight + step, targetHeight)
+                : Math.Max(currentHeight - step, targetHeight);
+
+            if (pnlThingsSubmenu.Height == targetHeight)
+            {
+                _deviceSubmenuAnimationTimer.Stop();
+                if (!_deviceSubmenuExpanded)
+                {
+                    pnlThingsSubmenu.Visible = false;
+                }
+            }
         }
     }
 }

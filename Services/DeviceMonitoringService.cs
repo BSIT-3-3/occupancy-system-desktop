@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using OccupancyMonitor.Models;
 
@@ -17,6 +18,12 @@ namespace OccupancyMonitor.Services
         {
             return _apiClient.GetAsync<DeviceMonitoringSummary>(
                 "api/device-monitoring/summary", accessToken);
+        }
+
+        public Task<List<DeviceMonitoringStatusModel>> GetDeviceStatusesAsync(string accessToken)
+        {
+            return _apiClient.GetAsync<List<DeviceMonitoringStatusModel>>(
+                "api/device-monitoring/devices/status", accessToken);
         }
     }
 }

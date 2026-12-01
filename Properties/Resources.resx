@@ -148,4 +148,19 @@
   <data name="home-2-bold-duotone (1)" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\home-2-bold-duotone (1).png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="AssistanceIcon" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\AssistanceIcon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="AvailableIcon" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\AvailableIcon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="EmergencyIcon" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\EmergencyIcon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="OccupiedIcon" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\OccupiedIcon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="OfflineIcon" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\OfflineIcon.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
 </root>

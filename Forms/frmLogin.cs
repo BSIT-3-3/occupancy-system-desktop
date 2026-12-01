@@ -39,6 +39,7 @@ namespace WindowsFormsApp1
             {
                 var result = await _loginService.LoginAsync(request);
                 var mainForm = new MainForm(result.access_token, _apiClient);
+                this.Hide();
                 mainForm.Show();
             }
             catch (ApiException ex)
