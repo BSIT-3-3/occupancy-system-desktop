@@ -31,6 +31,7 @@ namespace OccupancyMonitor
         private bool _isRefreshingDeviceMonitoring;
         private ucDeviceMonitoring _roomMonitoring;
         private ucAssistanceRequest _assistanceRequests;
+        private ucEmergencyControl _emergencyControl;
         private NotificationBellControl _notificationBell;
         private NotificationCenter _notificationCenter;
         private Panel _notificationPopup;
@@ -61,6 +62,9 @@ namespace OccupancyMonitor
             _dashboard = new Dashboard(dashboardService, accesstoken);
             var roomService = new RoomService(apiClient);
             _room = new ucRoom(roomService, accesstoken);
+            _emergencyControl = new ucEmergencyControl(new EmergencyService(apiClient),
+                roomService, _deviceMonitoringService, accesstoken);
+            kbtnEmergency.Click += kBtnActiveEmergency_Click;
             _deviceManagement = new uccDeviceManagement(new DeviceService(apiClient), roomService, accesstoken);
             UserService _userService = new UserService(apiClient);
             _userManagement = new ucUserProfile(_userService, accesstoken);
@@ -222,6 +226,7 @@ namespace OccupancyMonitor
             if (_breadcrumb != null)
                 _breadcrumb.Text = "Monitoring / " +
                     (screen == _assistanceRequests ? "Assistance" :
+                     screen == _emergencyControl ? "Emergency" :
                      screen == _dashboard ? "Dashboard" :
                      screen == _room ? "Rooms" :
                      screen == _deviceManagement ? "Device Management" :
@@ -300,9 +305,10 @@ namespace OccupancyMonitor
 
         }
 
-        private void kBtnActiveEmergency_Click(object sender, EventArgs e)
+        private async void kBtnActiveEmergency_Click(object sender, EventArgs e)
         {
-
+            ShowScreen(_emergencyControl);
+            await _emergencyControl.ActivateAsync();
         }
 
         private void kbtnUserManagement_Click(object sender, EventArgs e)
