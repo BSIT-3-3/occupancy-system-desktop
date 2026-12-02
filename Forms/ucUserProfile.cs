@@ -20,7 +20,6 @@ namespace OccupancyMonitor.Forms
         private readonly Dictionary<int, UserProfile> _profilesById = new Dictionary<int, UserProfile>();
         private List<UserManagementRow> _allRows = new List<UserManagementRow>();
         private List<UserRole> _adminRoles = new List<UserRole>();
-        private readonly PaginationBar _pager;
         private readonly ClientGridSort<UserManagementRow> _sort;
         private int? _selectedUserId;
         private bool _isBusy;
@@ -34,19 +33,19 @@ namespace OccupancyMonitor.Forms
             Edit
         }
 
-        public ucUserProfile(UserService service, string accessToken)
+        public ucUserProfile()
         {
             InitializeComponent();
-            _pager = new PaginationBar();
-            _pager.AttachBelow(dgvUserManagement);
+        }
+
+        public ucUserProfile(UserService service, string accessToken) : this()
+        {
             _pager.PageChanged += (sender, args) => ApplyFilters();
             _sort = new ClientGridSort<UserManagementRow>(dgvUserManagement, () => ApplyFilters(true));
-            AppDataGridViewStyle.Apply(dgvUserManagement);
-            AppButtonStyle.Apply(btnAdd, AppButtonType.Primary);
-            AppButtonStyle.Apply(btnEdit, AppButtonType.Primary);
-            AppButtonStyle.Apply(btnDelete, AppButtonType.Danger);
-            AppButtonStyle.Apply(btnSave, AppButtonType.Primary);
-            AppButtonStyle.Apply(btnCancel, AppButtonType.Secondary);
+
+
+
+
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _accessToken = accessToken;
 
@@ -60,7 +59,6 @@ namespace OccupancyMonitor.Forms
             cbStatus.SelectedItem = "ACTIVE";
 
             dgvUserManagement.AutoGenerateColumns = true;
-            dgvUserManagement.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.DisplayedCells;
             dgvUserManagement.MultiSelect = false;
             dgvUserManagement.ReadOnly = true;
             dgvUserManagement.SelectionChanged += dgvUserManagement_SelectionChanged;
@@ -72,6 +70,7 @@ namespace OccupancyMonitor.Forms
 
         private async void ucUserProfile_Load(object sender, EventArgs e)
         {
+            if (_service == null) return;
             if (string.IsNullOrWhiteSpace(_accessToken))
             {
                 MessageBox.Show("Please log in first.");
@@ -150,19 +149,21 @@ namespace OccupancyMonitor.Forms
             var roleNames = roles.Select(role => role.role_name).Where(name => !string.IsNullOrWhiteSpace(name))
                 .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => name).ToList();
 
-            kryptonComboBox1.Items.Clear();
-            kryptonComboBox1.Items.Add("All Roles");
-            kryptonComboBox1.Items.AddRange(roleNames.Cast<object>().ToArray());
-            kryptonComboBox1.SelectedIndex = 0;
-
             cbRole.DataSource = null;
             cbRole.DisplayMember = "role_name";
             cbRole.ValueMember = "role_id";
             cbRole.DataSource = _adminRoles;
-            if (_adminRoles.Count > 0)
+            if (cbRole.Items.Count > 0)
             {
                 cbRole.SelectedIndex = 0;
             }
+
+            // Selecting the filter raises SelectedIndexChanged and clears the editor.
+            // Bind the editor's role list first so that handler can select a valid item.
+            kryptonComboBox1.Items.Clear();
+            kryptonComboBox1.Items.Add("All Roles");
+            kryptonComboBox1.Items.AddRange(roleNames.Cast<object>().ToArray());
+            kryptonComboBox1.SelectedIndex = 0;
         }
 
         private void ApplyFilters(bool resetPage = false)
@@ -327,7 +328,7 @@ namespace OccupancyMonitor.Forms
             txtMiddleName.Clear();
             txtLastName.Clear();
             txtContactNumber.Clear();
-            if (_adminRoles.Count > 0) cbRole.SelectedIndex = 0;
+            if (cbRole.Items.Count > 0) cbRole.SelectedIndex = 0;
             cbStatus.SelectedItem = "ACTIVE";
             dtpCreatedAt.Value = DateTime.Today;
         }

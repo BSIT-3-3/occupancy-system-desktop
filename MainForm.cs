@@ -32,19 +32,17 @@ namespace OccupancyMonitor
         private ucDeviceMonitoring _roomMonitoring;
         private ucAssistanceRequest _assistanceRequests;
         private ucEmergencyControl _emergencyControl;
-        private NotificationBellControl _notificationBell;
-        private NotificationCenter _notificationCenter;
-        private Panel _notificationPopup;
-        private ToolStripLabel _breadcrumb;
         private const int DeviceSubmenuExpandedHeight = 100;
         private readonly Timer _deviceSubmenuAnimationTimer;
         private bool _deviceSubmenuExpanded;
-        public MainForm(string accesstoken, ApiClient apiClient)
-
+        public MainForm()
         {
             InitializeComponent();
-            InitializeSharedHeader();
-            _assistanceRequests = new ucAssistanceRequest();
+        }
+
+        public MainForm(string accesstoken, ApiClient apiClient) : this()
+        {
+            InitializeSharedHeader(apiClient, accesstoken);
             kbtnAssistance.Click += kbtnAssistance_Click;
             _deviceSubmenuAnimationTimer = new Timer { Interval = 15 };
             _deviceSubmenuAnimationTimer.Tick += AnimateDeviceSubmenu;
@@ -59,8 +57,11 @@ namespace OccupancyMonitor
             lblInactive.Text = "--";
             lblConnection.Text = "Device status loading";
             var dashboardService = new DashboardService(apiClient);
-            _dashboard = new Dashboard(dashboardService, accesstoken);
+            _dashboard = dashboard1;
+            _dashboard.ConfigureRuntime(dashboardService, accesstoken);
             var roomService = new RoomService(apiClient);
+            _assistanceRequests = new ucAssistanceRequest(new AssistanceService(apiClient),
+                roomService, _deviceMonitoringService, accesstoken);
             _room = new ucRoom(roomService, accesstoken);
             _emergencyControl = new ucEmergencyControl(new EmergencyService(apiClient),
                 roomService, _deviceMonitoringService, accesstoken);
@@ -77,11 +78,13 @@ namespace OccupancyMonitor
 
         private async void MainForm_Load(object sender, EventArgs e)
         {
+            if (_deviceMonitoringService == null) return;
             kbtnDashboard.StateCommon.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
             kbtnDashboard.StateCommon.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
             kbtnDashboard.OverrideFocus.Border.Draw = InheritBool.False;
 
             await RefreshDeviceMonitoringAsync();
+            await _notificationCenter.RefreshAsync();
             _deviceMonitoringTimer.Start();
         }
 
@@ -234,51 +237,31 @@ namespace OccupancyMonitor
                      screen == _userManagement ? "Users" : "Overview");
         }
 
-        private void InitializeSharedHeader()
+        private void InitializeSharedHeader(ApiClient apiClient, string accessToken)
         {
-            tsTop.AutoSize = false;
-            tsTop.Height = 48;
-            tsTop.GripStyle = ToolStripGripStyle.Hidden;
-            tsTop.BackColor = AppUiPalette.Surface;
-            tsTop.Padding = new Padding(14, 0, 14, 0);
-            _breadcrumb = new ToolStripLabel("Monitoring / Dashboard")
-            {
-                ForeColor = AppUiPalette.Muted,
-                Font = new Font("Segoe UI", 9F),
-                Alignment = ToolStripItemAlignment.Left
-            };
-            tsTop.Items.Add(_breadcrumb);
-
-            _notificationCenter = new NotificationCenter { Dock = DockStyle.Fill };
-            _notificationBell = new NotificationBellControl();
-            _notificationBell.SetUnreadCount(_notificationCenter.UnreadCount);
+            _notificationPopup.Visible = false;
+            _notificationCenter.ConfigureRuntime(new NotificationService(apiClient), accessToken);
+            UpdateNotificationBadge(_notificationCenter.UnreadCount);
             _notificationCenter.UnreadCountChanged += (sender, args) =>
-                _notificationBell.SetUnreadCount(_notificationCenter.UnreadCount);
-            _notificationBell.Click += (sender, args) =>
+                UpdateNotificationBadge(_notificationCenter.UnreadCount);
+            _notificationBell.Click += async (sender, args) =>
             {
                 _notificationPopup.Visible = !_notificationPopup.Visible;
-                if (_notificationPopup.Visible) _notificationPopup.BringToFront();
+                if (_notificationPopup.Visible)
+                {
+                    _notificationPopup.BringToFront();
+                    await _notificationCenter.RefreshAsync();
+                }
             };
-            var bellHost = new ToolStripControlHost(_notificationBell)
-            {
-                AutoSize = false,
-                Size = new Size(54, 40),
-                Alignment = ToolStripItemAlignment.Right,
-                Margin = new Padding(0, 0, 2, 0)
-            };
-            tsTop.Items.Add(bellHost);
-
-            _notificationPopup = new Panel
-            {
-                Size = new Size(350, 304),
-                BorderStyle = BorderStyle.FixedSingle,
-                BackColor = AppUiPalette.Surface,
-                Visible = false
-            };
-            _notificationPopup.Controls.Add(_notificationCenter);
-            Controls.Add(_notificationPopup);
             PositionNotificationPopup();
             Resize += (sender, args) => PositionNotificationPopup();
+        }
+
+        private void UpdateNotificationBadge(int unreadCount)
+        {
+            _notificationCountLabel.Text = unreadCount > 9 ? "9+" : unreadCount.ToString();
+            _notificationCountLabel.Visible = unreadCount > 0;
+            _notificationBell.ToolTipText = unreadCount + " unread notifications";
         }
 
         private void PositionNotificationPopup()
@@ -289,9 +272,10 @@ namespace OccupancyMonitor
                 tsTop.Bottom + 4);
         }
 
-        private void kbtnAssistance_Click(object sender, EventArgs e)
+        private async void kbtnAssistance_Click(object sender, EventArgs e)
         {
             ShowScreen(_assistanceRequests);
+            await _assistanceRequests.RefreshDataAsync();
         }
 
         private async void kbtnDashboard_Click(object sender, EventArgs e)
@@ -361,6 +345,16 @@ namespace OccupancyMonitor
                     pnlThingsSubmenu.Visible = false;
                 }
             }
+        }
+
+        private void kbtnEmergency_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void _notificationBell_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }

@@ -1,28 +1,43 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Drawing;
+using System.ComponentModel;
 using System.Diagnostics;
-using System.Globalization;
+using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Krypton.Toolkit;
 using OccupancyMonitor.Controls;
 using OccupancyMonitor.Models;
 using OccupancyMonitor.Services;
+using OccupancyMonitor.Styles;
 
 namespace OccupancyMonitor.Forms
 {
     public partial class Dashboard : UserControl
     {
-        private readonly DashboardService _service;
-        private readonly string _accessToken;
-        private readonly Timer _refreshTimer;
+        private DashboardService _service;
+        private string _accessToken;
+        private Timer _refreshTimer;
         private bool _isRefreshing;
 
-        public Dashboard(DashboardService service, string accessToken)
+        public Dashboard()
         {
             InitializeComponent();
+        }
+
+        public Dashboard(DashboardService service, string accessToken) : this()
+        {
+            ConfigureRuntime(service, accessToken);
+        }
+
+        private bool IsInDesignMode => LicenseManager.UsageMode == LicenseUsageMode.Designtime ||
+            DesignMode || (Site != null && Site.DesignMode);
+
+        public void ConfigureRuntime(DashboardService service, string accessToken)
+        {
+            if (IsInDesignMode) return;
+            if (_refreshTimer != null)
+                throw new InvalidOperationException("Dashboard runtime services are already configured.");
             _accessToken = accessToken;
             _service = service ?? throw new ArgumentNullException(nameof(service));
             ShowSummaryUnavailable();
@@ -40,12 +55,13 @@ namespace OccupancyMonitor.Forms
 
         private async void Dashboard_Load(object sender, EventArgs e)
         {
+            if (IsInDesignMode || _service == null) return;
             await RefreshDataAsync();
         }
 
         public async Task RefreshDataAsync()
         {
-            if (_isRefreshing || IsDisposed || Disposing) return;
+            if (IsInDesignMode || _service == null || _isRefreshing || IsDisposed || Disposing) return;
             _isRefreshing = true;
             try
             {
@@ -59,16 +75,14 @@ namespace OccupancyMonitor.Forms
                         !summary.RoomCounts.AvailableCount.HasValue ||
                         !summary.RoomCounts.OccupiedCount.HasValue ||
                         !summary.AssistanceCounts.ActiveCount.HasValue)
-                    {
                         throw new InvalidOperationException("The dashboard summary response is incomplete.");
-                    }
 
-                    lblTotalRooms.Text = summary.RoomCounts.TotalCount.Value.ToString();
-                    lblAvailableRooms.Text = summary.RoomCounts.AvailableCount.Value.ToString();
-                    lblOccupiedRooms.Text = summary.RoomCounts.OccupiedCount.Value.ToString();
-                    lblAssistanceRooms.Text = summary.AssistanceCounts.ActiveCount.Value.ToString();
+                    cardTotal.MetricValue = summary.RoomCounts.TotalCount.Value.ToString();
+                    cardAvailable.MetricValue = summary.RoomCounts.AvailableCount.Value.ToString();
+                    cardOccupied.MetricValue = summary.RoomCounts.OccupiedCount.Value.ToString();
+                    cardAssistance.MetricValue = summary.AssistanceCounts.ActiveCount.Value.ToString();
                     RenderRooms(summary.Rooms);
-                    label5.Text = "Here is the current overview to all monitored rooms and system activities";
+                    lblPageDescription.Text = "Current room occupancy and system activity";
                 }
                 catch (Exception error)
                 {
@@ -76,7 +90,7 @@ namespace OccupancyMonitor.Forms
                     Trace.TraceError("Dashboard summary request failed: {0}", error);
                     ShowSummaryUnavailable();
                     ShowRoomMessage("Rooms unavailable");
-                    label5.Text = "Dashboard summary unavailable. Open this page again to retry.";
+                    lblPageDescription.Text = "Dashboard summary unavailable. Open this page again to retry.";
                 }
 
                 try
@@ -102,10 +116,34 @@ namespace OccupancyMonitor.Forms
 
         private void ShowSummaryUnavailable()
         {
-            lblTotalRooms.Text = "--";
-            lblAvailableRooms.Text = "--";
-            lblOccupiedRooms.Text = "--";
-            lblAssistanceRooms.Text = "--";
+            cardTotal.MetricValue = "--";
+            cardAvailable.MetricValue = "--";
+            cardOccupied.MetricValue = "--";
+            cardAssistance.MetricValue = "--";
+        }
+
+        private void RenderRooms(IEnumerable<RoomModel> rooms)
+        {
+            DashboardRoomCard[] cards = { roomCard1, roomCard2, roomCard3, roomCard4, roomCard5 };
+            RoomModel[] visibleRooms = rooms
+                .Where(room => room != null && room.is_active)
+                .OrderBy(room => room.room_number)
+                .Take(cards.Length)
+                .ToArray();
+            for (int index = 0; index < cards.Length; index++)
+            {
+                cards[index].Visible = index < visibleRooms.Length;
+                if (index < visibleRooms.Length) cards[index].SetRoom(visibleRooms[index]);
+            }
+            if (visibleRooms.Length == 0) ShowRoomMessage("No active rooms");
+        }
+
+        private void ShowRoomMessage(string message)
+        {
+            DashboardRoomCard[] cards = { roomCard1, roomCard2, roomCard3, roomCard4, roomCard5 };
+            foreach (DashboardRoomCard card in cards) card.Visible = false;
+            roomCard1.Visible = true;
+            roomCard1.ShowMessage(message);
         }
 
         private void RenderNotifications(IEnumerable<NotificationDto> notifications)
@@ -129,12 +167,14 @@ namespace OccupancyMonitor.Forms
                     time = DateTime.SpecifyKind(time, DateTimeKind.Utc);
                 if (time != DateTime.MinValue) time = time.ToLocalTime();
 
-                var item = new UcActivityItem();
-                item.SetData(
-                    GetActivityTitle(notification.Type),
-                    notification.Message ?? string.Empty,
-                    time,
-                    GetActivityIcon(notification.Type));
+                var item = new UcActivityItem
+                {
+                    Width = Math.Max(190, flpRecentActivity.ClientSize.Width -
+                        flpRecentActivity.Padding.Horizontal - 12),
+                    Margin = new Padding(0, 0, 0, 5)
+                };
+                item.SetData(GetActivityTitle(notification.Type), notification.Message ?? string.Empty,
+                    time, GetActivityIcon(notification.Type), ActivityColor(notification.Type));
                 flpRecentActivity.Controls.Add(item);
             }
         }
@@ -142,18 +182,29 @@ namespace OccupancyMonitor.Forms
         private void ShowActivityMessage(string message)
         {
             ClearActivityItems();
-            flpRecentActivity.Controls.Add(new Label
-            {
-                AutoSize = true,
-                MaximumSize = new Size(flpRecentActivity.ClientSize.Width - 20, 0),
-                Text = message
-            });
+            lblActivityMessage.Text = message;
+            lblActivityMessage.Visible = true;
+            flpRecentActivity.Controls.Add(lblActivityMessage);
         }
 
         private void ClearActivityItems()
         {
-            while (flpRecentActivity.Controls.Count > 0)
-                flpRecentActivity.Controls[0].Dispose();
+            foreach (Control item in flpRecentActivity.Controls.Cast<Control>().ToArray())
+            {
+                flpRecentActivity.Controls.Remove(item);
+                if (item != lblActivityMessage && item != activityPreview) item.Dispose();
+            }
+            activityPreview.Visible = false;
+            lblActivityMessage.Visible = false;
+        }
+
+        private void flpRecentActivity_SizeChanged(object sender, EventArgs e)
+        {
+            if (IsInDesignMode) return;
+            int width = Math.Max(190, flpRecentActivity.ClientSize.Width -
+                flpRecentActivity.Padding.Horizontal - 12);
+            foreach (UcActivityItem item in flpRecentActivity.Controls.OfType<UcActivityItem>())
+                item.Width = width;
         }
 
         private static string GetActivityTitle(string type)
@@ -174,52 +225,32 @@ namespace OccupancyMonitor.Forms
         {
             switch (type)
             {
-                case "ASSISTANCE_REQUESTED": return Properties.Resources.AssistanceIcon;
-                case "EMERGENCY_BROADCAST":
-                case "GATEWAY_COMMAND_FAILED": return Properties.Resources.EmergencyIcon;
-                case "DEVICE_OFFLINE": return Properties.Resources.OfflineIcon;
-                case "DEVICE_ONLINE": return Properties.Resources.AvailableIcon;
-                case "OCCUPANCY_CHANGED": return Properties.Resources.OccupiedIcon;
-                default: return Properties.Resources.home;
+                case "ASSISTANCE_REQUESTED":
+                case "EMERGENCY_BROADCAST": return DashboardIcons.Get(DashboardIconKind.Alert);
+                case "GATEWAY_COMMAND_FAILED":
+                case "DEVICE_OFFLINE": return DashboardIcons.Get(DashboardIconKind.Offline);
+                case "DEVICE_ONLINE": return DashboardIcons.Get(DashboardIconKind.Available);
+                case "OCCUPANCY_CHANGED": return DashboardIcons.Get(DashboardIconKind.Occupied);
+                default: return Properties.Resources.icons8_home_24;
             }
         }
 
-        private void RenderRooms(IEnumerable<RoomModel> rooms)
+        private static Color ActivityColor(string type)
         {
-            KryptonPanel[] panels = { pnlRoom1, pnlRoom2, pnlRoom3, pnlRoom4, pnlRoom5 };
-            Label[] names = { lblRoom1, lblRoom2, lblRoom3, lblRoom4, lblRoom5 };
-            Label[] statuses = { lblRoom1Status, lblRoom2Status, lblRoom3Status, lblRoom4Status, lblRoom5Status };
-            RoomModel[] visibleRooms = rooms
-                .Where(room => room != null && room.is_active)
-                .OrderBy(room => room.room_number)
-                .Take(panels.Length)
-                .ToArray();
-
-            for (int index = 0; index < panels.Length; index++)
+            switch (type)
             {
-                panels[index].Visible = index < visibleRooms.Length;
-                if (index >= visibleRooms.Length) continue;
-
-                RoomModel room = visibleRooms[index];
-                names[index].Text = !string.IsNullOrWhiteSpace(room.room_number)
-                    ? "Room " + room.room_number
-                    : room.room_name ?? "Room";
-                statuses[index].Text = string.IsNullOrWhiteSpace(room.occupancy_status)
-                    ? "Unknown"
-                    : CultureInfo.CurrentCulture.TextInfo.ToTitleCase(
-                        room.occupancy_status.Replace('_', ' ').ToLowerInvariant());
+                case "ASSISTANCE_REQUESTED":
+                case "EMERGENCY_BROADCAST": return AppUiPalette.Red;
+                case "GATEWAY_COMMAND_FAILED":
+                case "DEVICE_OFFLINE": return AppUiPalette.Amber;
+                case "DEVICE_ONLINE": return AppUiPalette.Green;
+                default: return AppUiPalette.Accent;
             }
-
-            if (visibleRooms.Length == 0) ShowRoomMessage("No active rooms");
         }
 
-        private void ShowRoomMessage(string message)
+        private void activityPreview_Load(object sender, EventArgs e)
         {
-            KryptonPanel[] panels = { pnlRoom1, pnlRoom2, pnlRoom3, pnlRoom4, pnlRoom5 };
-            foreach (KryptonPanel panel in panels) panel.Visible = false;
-            pnlRoom1.Visible = true;
-            lblRoom1.Text = message;
-            lblRoom1Status.Text = string.Empty;
+
         }
     }
 }

@@ -127,10 +127,37 @@
     <Compile Include="Controls\UcActivityItem.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="Controls\NotificationCenter.cs">
-      <SubType>Component</SubType>
+    <Compile Include="Controls\DashboardMetricCard.cs">
+      <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="Controls\PaginationBar.cs" />
+    <Compile Include="Controls\DashboardIcons.cs" />
+    <Compile Include="Controls\DashboardMetricCard.Designer.cs">
+      <DependentUpon>DashboardMetricCard.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Controls\DashboardRoomCard.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Controls\DashboardRoomCard.Designer.cs">
+      <DependentUpon>DashboardRoomCard.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Controls\NotificationCenter.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Controls\NotificationRow.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Controls\NotificationRow.Designer.cs">
+      <DependentUpon>NotificationRow.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Controls\NotificationCenter.Designer.cs">
+      <DependentUpon>NotificationCenter.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Controls\PaginationBar.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Controls\PaginationBar.Designer.cs">
+      <DependentUpon>PaginationBar.cs</DependentUpon>
+    </Compile>
     <Compile Include="Controls\ClientGridSort.cs" />
     <Compile Include="Controls\UcActivityItem.Designer.cs">
       <DependentUpon>UcActivityItem.cs</DependentUpon>
@@ -138,13 +165,36 @@
     <Compile Include="Forms\Dashboard.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Include="Forms\DeviceDetailsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\DeviceDetailsForm.Designer.cs">
+      <DependentUpon>DeviceDetailsForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\DeviceHistoryForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\DeviceHistoryForm.Designer.cs">
+      <DependentUpon>DeviceHistoryForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\Dashboard.Designer.cs">
       <DependentUpon>Dashboard.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\ucAssistanceRequest.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="Forms\ucEmergencyControl.cs" />
+    <Compile Include="Forms\ucEmergencyControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\ucEmergencyControl.Designer.cs">
+      <DependentUpon>ucEmergencyControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\EmergencyConfirmationForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\EmergencyConfirmationForm.Designer.cs">
+      <DependentUpon>EmergencyConfirmationForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\ucAssistanceRequest.Designer.cs">
       <DependentUpon>ucAssistanceRequest.cs</DependentUpon>
     </Compile>
@@ -168,6 +218,9 @@
     </Compile>
     <Compile Include="Forms\UcRoom.cs">
       <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\UcRoom.Designer.cs">
+      <DependentUpon>UcRoom.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\uccDeviceManagement.cs">
       <SubType>UserControl</SubType>
@@ -193,6 +246,8 @@
     <Compile Include="Models\ActivityDto.cs" />
     <Compile Include="Models\DashboardSummaryDto.cs" />
     <Compile Include="Models\NotificationModels.cs" />
+    <Compile Include="Services\NotificationService.cs" />
+    <Compile Include="Models\AssistanceRequestModel.cs" />
     <Compile Include="Models\EmergencyModels.cs" />
     <Compile Include="Models\LoginRequest.cs" />
     <Compile Include="Models\RoomModel.cs" />
@@ -206,6 +261,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Services\DashboardService.cs" />
+    <Compile Include="Services\AssistanceService.cs" />
     <Compile Include="Services\EmergencyService.cs" />
     <Compile Include="Services\LoginService.cs" />
     <Compile Include="Services\ApiClient.cs" />
@@ -222,11 +278,26 @@
     <Compile Include="Forms\RoomEditorForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\RoomEditorForm.Designer.cs">
+      <DependentUpon>RoomEditorForm.cs</DependentUpon>
+    </Compile>
     <EmbeddedResource Include="Controls\UcActivityItem.resx">
       <DependentUpon>UcActivityItem.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="Controls\NotificationCenter.resx">
+      <DependentUpon>NotificationCenter.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Controls\PaginationBar.resx">
+      <DependentUpon>PaginationBar.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Forms\Dashboard.resx">
       <DependentUpon>Dashboard.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\DeviceDetailsForm.resx">
+      <DependentUpon>DeviceDetailsForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\DeviceHistoryForm.resx">
+      <DependentUpon>DeviceHistoryForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\ucAssistanceRequest.resx">
       <DependentUpon>ucAssistanceRequest.cs</DependentUpon>
@@ -240,8 +311,14 @@
     <EmbeddedResource Include="Forms\RoomEditorForm.resx">
       <DependentUpon>RoomEditorForm.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="Forms\EmergencyConfirmationForm.resx">
+      <DependentUpon>EmergencyConfirmationForm.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Forms\ucDeviceMonitoring.resx">
       <DependentUpon>ucDeviceMonitoring.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\ucEmergencyControl.resx">
+      <DependentUpon>ucEmergencyControl.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\UcRoom.resx">
       <DependentUpon>UcRoom.cs</DependentUpon>

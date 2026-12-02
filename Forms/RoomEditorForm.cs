@@ -6,40 +6,20 @@ using OccupancyMonitor.Styles;
 
 namespace OccupancyMonitor.Forms
 {
-    internal sealed class RoomEditorForm : Form
+    internal sealed partial class RoomEditorForm : Form
     {
-        private readonly TextBox _roomNumber = new TextBox();
-        private readonly TextBox _roomName = new TextBox();
-        private readonly CheckBox _isActive = new CheckBox();
+        private void btnSave_Click(object sender, EventArgs e) { ValidateAndClose(); }
 
-        public RoomEditorForm(RoomModel room = null)
+        public RoomEditorForm()
         {
-            Text = room == null ? "Add Room" : "Edit Room";
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(390, 220);
-            MaximizeBox = false;
-            MinimizeBox = false;
-
-            AddLabel("Room number", 24, 26);
-            _roomNumber.Location = new Point(145, 22); _roomNumber.Size = new Size(215, 24); _roomNumber.MaxLength = 50;
-            AddLabel("Room name", 24, 70);
-            _roomName.Location = new Point(145, 66); _roomName.Size = new Size(215, 24); _roomName.MaxLength = 50;
-            _isActive.Text = "Active"; _isActive.Location = new Point(145, 108); _isActive.Checked = room == null || room.is_active;
-
-            var save = new Button { Text = "Save", Location = new Point(180, 160), Size = new Size(85, 32) };
-            AppButtonStyle.Apply(save, AppButtonType.Primary);
-            save.Click += (s, e) => ValidateAndClose();
-            var cancel = new Button { Text = "Cancel", Location = new Point(275, 160), Size = new Size(85, 32), DialogResult = DialogResult.Cancel };
-            AppButtonStyle.Apply(cancel, AppButtonType.Secondary);
-            Controls.AddRange(new Control[] { _roomNumber, _roomName, _isActive, save, cancel });
-            AcceptButton = save; CancelButton = cancel;
-            if (room != null) { _roomNumber.Text = room.room_number; _roomName.Text = room.room_name; }
+            InitializeComponent();
         }
 
-        private void AddLabel(string text, int x, int y)
+        public RoomEditorForm(RoomModel room) : this()
         {
-            Controls.Add(new Label { Text = text, Location = new Point(x, y + 3), AutoSize = true });
+            Text = room == null ? "Add Room" : "Edit Room";
+            _isActive.Checked = room == null || room.is_active;
+            if (room != null) { _roomNumber.Text = room.room_number; _roomName.Text = room.room_name; }
         }
 
         private void ValidateAndClose()
@@ -58,22 +38,5 @@ namespace OccupancyMonitor.Forms
             return new RoomWriteRequest { room_number = _roomNumber.Text.Trim(), room_name = _roomName.Text.Trim(), is_active = _isActive.Checked };
         }
 
-        private void InitializeComponent()
-        {
-            this.SuspendLayout();
-            // 
-            // RoomEditorForm
-            // 
-            this.ClientSize = new System.Drawing.Size(944, 572);
-            this.Name = "RoomEditorForm";
-            this.Load += new System.EventHandler(this.RoomEditorForm_Load);
-            this.ResumeLayout(false);
-
-        }
-
-        private void RoomEditorForm_Load(object sender, EventArgs e)
-        {
-
-        }
     }
 }

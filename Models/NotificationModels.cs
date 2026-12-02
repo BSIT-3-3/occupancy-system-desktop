@@ -8,6 +8,12 @@ namespace OccupancyMonitor.Models
     {
         [JsonPropertyName("items")]
         public List<NotificationDto> Items { get; set; }
+
+        [JsonPropertyName("next_cursor")]
+        public int? NextCursor { get; set; }
+
+        [JsonPropertyName("unread_count")]
+        public int? UnreadCount { get; set; }
     }
 
     public sealed class NotificationDto
@@ -23,5 +29,20 @@ namespace OccupancyMonitor.Models
 
         [JsonPropertyName("created_at")]
         public DateTime? CreatedAt { get; set; }
+
+        [JsonPropertyName("is_read")]
+        public bool? IsRead { get; set; }
+    }
+
+    public sealed class NotificationReadResultDto
+    {
+        [JsonPropertyName("notification_id")]
+        public int Id { get; set; }
+
+        [JsonPropertyName("is_read")]
+        public bool? IsRead { get; set; }
+
+        [JsonPropertyName("unread_count")]
+        public int? UnreadCount { get; set; }
     }
 }

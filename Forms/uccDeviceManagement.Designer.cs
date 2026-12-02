@@ -1,4 +1,4 @@
-﻿namespace OccupancyMonitor.Forms
+namespace OccupancyMonitor.Forms
 {
     partial class uccDeviceManagement
     {
@@ -39,6 +39,9 @@
             this.btnEdit = new System.Windows.Forms.Button();
             this.btnAdd = new System.Windows.Forms.Button();
             this.dgvDevices = new Krypton.Toolkit.KryptonDataGridView();
+            this._pager = new OccupancyMonitor.Controls.PaginationBar();
+            this.lblPageTitle = new System.Windows.Forms.Label();
+            this.lblPageDescription = new System.Windows.Forms.Label();
             this.label1 = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
@@ -80,7 +83,7 @@
             // label5
             // 
             this.label5.AutoSize = true;
-            this.label5.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label5.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label5.Location = new System.Drawing.Point(752, 254);
             this.label5.Name = "label5";
             this.label5.Size = new System.Drawing.Size(48, 16);
@@ -98,7 +101,7 @@
             // 
             // txtSearch
             // 
-            this.txtSearch.Location = new System.Drawing.Point(42, 27);
+            this.txtSearch.Location = new System.Drawing.Point(42, 70);
             this.txtSearch.Name = "txtSearch";
             this.txtSearch.Size = new System.Drawing.Size(281, 27);
             this.txtSearch.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
@@ -164,12 +167,12 @@
             this.dgvDevices.AllowUserToResizeColumns = false;
             this.dgvDevices.AllowUserToResizeRows = false;
             this.dgvDevices.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            this.dgvDevices.Location = new System.Drawing.Point(22, 91);
+            this.dgvDevices.Location = new System.Drawing.Point(22, 112);
             this.dgvDevices.MultiSelect = false;
             this.dgvDevices.Name = "dgvDevices";
             this.dgvDevices.RowHeadersVisible = false;
             this.dgvDevices.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvDevices.Size = new System.Drawing.Size(672, 500);
+            this.dgvDevices.Size = new System.Drawing.Size(672, 437);
             this.dgvDevices.TabIndex = 33;
             // 
             // label1
@@ -219,7 +222,7 @@
             this.cbStatusFilter.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cbStatusFilter.DropDownWidth = 137;
             this.cbStatusFilter.IntegralHeight = false;
-            this.cbStatusFilter.Location = new System.Drawing.Point(394, 27);
+            this.cbStatusFilter.Location = new System.Drawing.Point(394, 70);
             this.cbStatusFilter.Name = "cbStatusFilter";
             this.cbStatusFilter.Size = new System.Drawing.Size(165, 23);
             this.cbStatusFilter.StateCommon.ComboBox.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
@@ -248,7 +251,7 @@
             // label4
             // 
             this.label4.AutoSize = true;
-            this.label4.Font = new System.Drawing.Font("Microsoft Sans Serif", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label4.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label4.Location = new System.Drawing.Point(752, 295);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(77, 16);
@@ -269,10 +272,137 @@
             this.dtpCreatedAt.StateCommon.Border.Rounding = 2F;
             this.dtpCreatedAt.TabIndex = 43;
             // 
+            // _pager
+            // 
+            this._pager.Location = new System.Drawing.Point(22, 555);
+            this._pager.Name = "_pager";
+            this._pager.Size = new System.Drawing.Size(672, 36);
+            // 
+            // lblPageTitle
+            // 
+            this.lblPageTitle.AutoSize = true;
+            this.lblPageTitle.Font = new System.Drawing.Font("Segoe UI", 18F, System.Drawing.FontStyle.Bold);
+            this.lblPageTitle.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
+            this.lblPageTitle.Location = new System.Drawing.Point(22, 8);
+            this.lblPageTitle.Name = "lblPageTitle";
+            this.lblPageTitle.Text = "Device Management";
+            // 
+            // lblPageDescription
+            // 
+            this.lblPageDescription.AutoSize = true;
+            this.lblPageDescription.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblPageDescription.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
+            this.lblPageDescription.Location = new System.Drawing.Point(24, 44);
+            this.lblPageDescription.Name = "lblPageDescription";
+            this.lblPageDescription.Text = "Register and manage Room Node devices.";
+            // 
             // uccDeviceManagement
             // 
+            // Shared editable styles
+            this.dgvDevices.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvDevices.AllowUserToAddRows = false;
+            this.dgvDevices.AllowUserToDeleteRows = false;
+            this.dgvDevices.AllowUserToResizeRows = false;
+            this.dgvDevices.AllowUserToOrderColumns = false;
+            this.dgvDevices.ReadOnly = true;
+            this.dgvDevices.MultiSelect = false;
+            this.dgvDevices.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
+            this.dgvDevices.RowHeadersVisible = false;
+            this.dgvDevices.EnableHeadersVisualStyles = false;
+            this.dgvDevices.BackgroundColor = System.Drawing.Color.White;
+            this.dgvDevices.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.dgvDevices.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal;
+            this.dgvDevices.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
+            this.dgvDevices.GridColor = System.Drawing.Color.FromArgb(220, 228, 234);
+            this.dgvDevices.ColumnHeadersHeight = 40;
+            this.dgvDevices.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            this.dgvDevices.RowTemplate.Height = 38;
+            this.dgvDevices.DefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.dgvDevices.DefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
+            this.dgvDevices.DefaultCellStyle.BackColor = System.Drawing.Color.White;
+            this.dgvDevices.DefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(216, 233, 244);
+            this.dgvDevices.DefaultCellStyle.SelectionForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
+            this.dgvDevices.DefaultCellStyle.Padding = new System.Windows.Forms.Padding(8, 3, 8, 3);
+            this.dgvDevices.RowsDefaultCellStyle.BackColor = System.Drawing.Color.White;
+            this.dgvDevices.RowsDefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
+            this.dgvDevices.RowsDefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(216, 233, 244);
+            this.dgvDevices.RowsDefaultCellStyle.SelectionForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
+            this.dgvDevices.AlternatingRowsDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(245, 248, 250);
+            this.dgvDevices.AlternatingRowsDefaultCellStyle.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
+            this.dgvDevices.AlternatingRowsDefaultCellStyle.SelectionBackColor = System.Drawing.Color.FromArgb(216, 233, 244);
+            this.dgvDevices.AlternatingRowsDefaultCellStyle.SelectionForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
+            this.dgvDevices.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(39, 60, 78);
+            this.dgvDevices.ColumnHeadersDefaultCellStyle.ForeColor = System.Drawing.Color.White;
+            this.dgvDevices.ColumnHeadersDefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.dgvDevices.ColumnHeadersDefaultCellStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            this.dgvDevices.ColumnHeadersDefaultCellStyle.Padding = new System.Windows.Forms.Padding(8, 0, 8, 0);
+            this.dgvDevices.StateCommon.Background.Color1 = System.Drawing.Color.White;
+            this.dgvDevices.StateCommon.Background.Color2 = System.Drawing.Color.White;
+            this.dgvDevices.StateCommon.HeaderColumn.Back.Color1 = System.Drawing.Color.FromArgb(39, 60, 78);
+            this.dgvDevices.StateCommon.HeaderColumn.Back.Color2 = System.Drawing.Color.FromArgb(39, 60, 78);
+            this.dgvDevices.StateCommon.HeaderColumn.Content.Color1 = System.Drawing.Color.White;
+            this.dgvDevices.StateCommon.HeaderColumn.Content.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.dgvDevices.StateCommon.DataCell.Content.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.dgvDevices.StateCommon.DataCell.Content.Color1 = System.Drawing.Color.FromArgb(38, 50, 61);
+            this.dgvDevices.StateSelected.DataCell.Back.Color1 = System.Drawing.Color.FromArgb(216, 233, 244);
+            this.dgvDevices.StateSelected.DataCell.Back.Color2 = System.Drawing.Color.FromArgb(216, 233, 244);
+            this.btnAdd.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.btnAdd.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnAdd.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnAdd.FlatAppearance.BorderSize = 0;
+            this.btnAdd.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.btnAdd.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(37, 79, 104);
+            this.btnAdd.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(29, 63, 83);
+            this.btnAdd.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnAdd.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnAdd.UseVisualStyleBackColor = false;
+            this.btnEdit.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.btnEdit.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnEdit.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnEdit.FlatAppearance.BorderSize = 0;
+            this.btnEdit.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.btnEdit.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(37, 79, 104);
+            this.btnEdit.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(29, 63, 83);
+            this.btnEdit.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnEdit.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnEdit.UseVisualStyleBackColor = false;
+            this.btnDelete.BackColor = System.Drawing.Color.FromArgb(164, 63, 70);
+            this.btnDelete.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnDelete.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnDelete.FlatAppearance.BorderSize = 0;
+            this.btnDelete.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(164, 63, 70);
+            this.btnDelete.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(143, 49, 57);
+            this.btnDelete.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(119, 40, 47);
+            this.btnDelete.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnDelete.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnDelete.UseVisualStyleBackColor = false;
+            this.btnSave.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.btnSave.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
+            this.btnSave.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSave.FlatAppearance.BorderSize = 0;
+            this.btnSave.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.btnSave.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(37, 79, 104);
+            this.btnSave.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(29, 63, 83);
+            this.btnSave.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnSave.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnSave.UseVisualStyleBackColor = false;
+            this.btnCancel.BackColor = System.Drawing.Color.FromArgb(240, 244, 247);
+            this.btnCancel.ForeColor = System.Drawing.Color.FromArgb(43, 58, 71);
+            this.btnCancel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnCancel.FlatAppearance.BorderSize = 1;
+            this.btnCancel.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(190, 202, 212);
+            this.btnCancel.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(225, 233, 239);
+            this.btnCancel.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(210, 222, 231);
+            this.btnCancel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnCancel.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnCancel.UseVisualStyleBackColor = false;
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.BackColor = System.Drawing.Color.FromArgb(245, 248, 250);
+            this.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.Controls.Add(this.lblPageTitle);
+            this.Controls.Add(this.lblPageDescription);
+            this.Controls.Add(this._pager);
             this.Controls.Add(this.dtpCreatedAt);
             this.Controls.Add(this.label4);
             this.Controls.Add(this.cbStatus);
@@ -327,5 +457,8 @@
         private Krypton.Toolkit.KryptonComboBox cbStatus;
         private System.Windows.Forms.Label label4;
         private Krypton.Toolkit.KryptonDateTimePicker dtpCreatedAt;
+        private OccupancyMonitor.Controls.PaginationBar _pager;
+        private System.Windows.Forms.Label lblPageTitle;
+        private System.Windows.Forms.Label lblPageDescription;
     }
 }

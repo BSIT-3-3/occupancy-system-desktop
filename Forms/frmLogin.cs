@@ -18,9 +18,14 @@ namespace WindowsFormsApp1
         private readonly LoginService _loginService;
         private readonly ApiClient _apiClient;
 
-        public frmLogin(ApiClient apiClient)
+        public frmLogin()
         {
             InitializeComponent();
+            this.AcceptButton = btnLogin;
+        }
+
+        public frmLogin(ApiClient apiClient) : this()
+        {
             _apiClient = apiClient;
             _loginService = new LoginService(apiClient);
 

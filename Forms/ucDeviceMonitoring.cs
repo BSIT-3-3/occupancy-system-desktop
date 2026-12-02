@@ -17,7 +17,6 @@ namespace OccupancyMonitor.Forms
         private const int RefreshIntervalMilliseconds = 15000;
         private static readonly Font StatusFont = new Font("Segoe UI", 9F, FontStyle.Bold);
         private readonly Timer _refreshTimer;
-        private readonly PaginationBar _pager;
         private readonly ClientGridSort<DeviceMonitoringDisplayRow> _sort;
         private DeviceMonitoringService _monitoringService;
         private string _accessToken;
@@ -27,8 +26,6 @@ namespace OccupancyMonitor.Forms
         public ucDeviceMonitoring()
         {
             InitializeComponent();
-            _pager = new PaginationBar();
-            _pager.AttachBelow(dgvDeviceMonitoring);
             _pager.PageChanged += (sender, args) => ApplyFilters();
             _sort = new ClientGridSort<DeviceMonitoringDisplayRow>(dgvDeviceMonitoring, () => ApplyFilters(true));
             InitializeMonitoringUi();
@@ -51,9 +48,8 @@ namespace OccupancyMonitor.Forms
 
         private void InitializeMonitoringUi()
         {
-            AppDataGridViewStyle.Apply(dgvDeviceMonitoring);
-            AppButtonStyle.Apply(btnViewHistory, AppButtonType.Secondary);
-            AppButtonStyle.Apply(btnViewDetails, AppButtonType.Primary);
+
+
             lblOnline.Values.Text = "--";
             lblOffile.Values.Text = "--";
             dgvDeviceMonitoring.AutoGenerateColumns = false;
@@ -62,55 +58,15 @@ namespace OccupancyMonitor.Forms
             dgvDeviceMonitoring.MultiSelect = false;
             dgvDeviceMonitoring.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvDeviceMonitoring.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dgvDeviceMonitoring.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "deviceIdColumn",
-                HeaderText = "Device ID",
-                DataPropertyName = "DeviceId",
-                FillWeight = 75
-            });
-            dgvDeviceMonitoring.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "deviceNameColumn",
-                HeaderText = "Room Node",
-                DataPropertyName = "DeviceName",
-                FillWeight = 90
-            });
-            dgvDeviceMonitoring.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "roomColumn",
-                HeaderText = "Room",
-                DataPropertyName = "Room",
-                FillWeight = 70
-            });
-            dgvDeviceMonitoring.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "registrationStatusColumn",
-                HeaderText = "Registration",
-                DataPropertyName = "RegistrationStatus",
-                FillWeight = 75
-            });
-            dgvDeviceMonitoring.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "currentStatusColumn",
-                HeaderText = "Connection Status",
-                DataPropertyName = "CurrentStatus",
-                FillWeight = 125
-            });
-            dgvDeviceMonitoring.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "lastCommunicationColumn",
-                HeaderText = "Last Communication",
-                DataPropertyName = "LastCommunication",
-                FillWeight = 115
-            });
             dgvDeviceMonitoring.CellFormatting += dgvDeviceMonitoring_CellFormatting;
+            dgvDeviceMonitoring.SelectionChanged += (sender, args) => UpdateActionButtons();
 
             cbFilterStatus.Items.Clear();
             cbFilterStatus.Items.AddRange(new object[] { "All Statuses", "ONLINE", "OFFLINE", "UNKNOWN" });
             cbFilterStatus.SelectedIndex = 0;
             cbFilterStatus.SelectedIndexChanged += (sender, args) => ApplyFilters(true);
             txtSearch.TextChanged += (sender, args) => ApplyFilters(true);
+            UpdateActionButtons();
         }
 
         private async void ucDeviceMonitoring_Load(object sender, EventArgs e)
@@ -203,6 +159,30 @@ namespace OccupancyMonitor.Forms
                 .Take(_pager.PageSize)
                 .ToList();
             _sort.ApplySortGlyph();
+            UpdateActionButtons();
+        }
+
+        private void UpdateActionButtons()
+        {
+            bool selected = dgvDeviceMonitoring.CurrentRow?.DataBoundItem is DeviceMonitoringDisplayRow;
+            btnViewDetails.Enabled = selected;
+            btnViewHistory.Enabled = selected;
+        }
+
+        private void btnViewDetails_Click(object sender, EventArgs e)
+        {
+            var row = dgvDeviceMonitoring.CurrentRow?.DataBoundItem as DeviceMonitoringDisplayRow;
+            if (row == null || _monitoringService == null) return;
+            using (var dialog = new DeviceDetailsForm(_monitoringService, _accessToken, row.DeviceId))
+                dialog.ShowDialog(FindForm());
+        }
+
+        private void btnViewHistory_Click(object sender, EventArgs e)
+        {
+            var row = dgvDeviceMonitoring.CurrentRow?.DataBoundItem as DeviceMonitoringDisplayRow;
+            if (row == null || _monitoringService == null) return;
+            using (var dialog = new DeviceHistoryForm(_monitoringService, _accessToken, row.DeviceId))
+                dialog.ShowDialog(FindForm());
         }
 
         private static bool IsStatus(DeviceMonitoringStatusModel device, string status)

@@ -1,177 +1,193 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Drawing;
-using System.Drawing.Drawing2D;
+using System.Diagnostics;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
 using System.Linq;
 using System.Windows.Forms;
 using OccupancyMonitor.Styles;
+using OccupancyMonitor.Models;
+using OccupancyMonitor.Services;
 
 namespace OccupancyMonitor.Controls
 {
-    public sealed class NotificationBellControl : Button
+    public sealed partial class NotificationCenter : UserControl
     {
+        private NotificationService _service;
+        private string _accessToken;
+        private readonly List<NotificationDto> _items = new List<NotificationDto>();
+        private readonly HashSet<int> _markingRead = new HashSet<int>();
+        private readonly HashSet<int> _deleting = new HashSet<int>();
+        private readonly HashSet<int> _deletedIds = new HashSet<int>();
+        private Timer _refreshTimer;
         private int _unreadCount;
-
-        public NotificationBellControl()
-        {
-            Size = new Size(54, 40);
-            BackColor = AppUiPalette.Surface;
-            FlatStyle = FlatStyle.Flat;
-            FlatAppearance.BorderSize = 0;
-            FlatAppearance.MouseOverBackColor = AppUiPalette.AccentSoft;
-            Cursor = Cursors.Hand;
-            AccessibleName = "Notifications";
-            TabStop = true;
-        }
-
-        public void SetUnreadCount(int count)
-        {
-            _unreadCount = count;
-            AccessibleDescription = count + " unread notifications";
-            Invalidate();
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            base.OnPaint(e);
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            e.Graphics.DrawImage(Properties.Resources.bell_bold_duotone, new Rectangle(13, 8, 24, 24));
-            if (_unreadCount <= 0) return;
-
-            using (var brush = new SolidBrush(AppUiPalette.Red))
-                e.Graphics.FillEllipse(brush, 34, 2, 18, 18);
-            using (var font = new Font("Segoe UI", 8F, FontStyle.Bold))
-            using (var brush = new SolidBrush(Color.White))
-            using (var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-            {
-                e.Graphics.DrawString(_unreadCount > 9 ? "9+" : _unreadCount.ToString(), font, brush,
-                    new RectangleF(34, 2, 18, 18), format);
-            }
-        }
-    }
-
-    public sealed class NotificationCenter : UserControl
-    {
-        private sealed class Preview
-        {
-            internal string Title;
-            internal string Message;
-            internal string Time;
-            internal bool IsUnread;
-        }
-
-        private readonly List<Preview> _items = new List<Preview>
-        {
-            new Preview { Title = "Assistance requested", Message = "Room 103 requested help", Time = "2 min ago", IsUnread = true },
-            new Preview { Title = "Room occupied", Message = "Room 102 status changed", Time = "18 min ago", IsUnread = true },
-            new Preview { Title = "Device offline", Message = "Room 105 sensor lost connection", Time = "1 hr ago" }
-        };
-        private readonly FlowLayoutPanel _list;
-        private readonly Label _unreadLabel;
+        private bool _refreshing;
+        private string _statusText = "Loading notifications...";
 
         public event EventHandler UnreadCountChanged;
 
-        public int UnreadCount => _items.Count(item => item.IsUnread);
+        public int UnreadCount => _unreadCount;
 
         public NotificationCenter()
         {
-            BackColor = AppUiPalette.Surface;
-            Size = new Size(350, 304);
-            Padding = new Padding(16);
-
-            var title = new Label
-            {
-                Text = "Notifications",
-                Font = new Font("Segoe UI", 13F, FontStyle.Bold),
-                ForeColor = AppUiPalette.Text,
-                AutoSize = true,
-                Location = new Point(16, 15)
-            };
-            _unreadLabel = new Label
-            {
-                AutoSize = true,
-                ForeColor = AppUiPalette.Muted,
-                Font = new Font("Segoe UI", 9F),
-                Location = new Point(17, 45)
-            };
-            _list = new FlowLayoutPanel
-            {
-                Location = new Point(12, 75),
-                Size = new Size(325, 217),
-                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
-                AutoScroll = true,
-                FlowDirection = FlowDirection.TopDown,
-                WrapContents = false,
-                BackColor = AppUiPalette.Surface
-            };
-            Controls.Add(title);
-            Controls.Add(_unreadLabel);
-            Controls.Add(_list);
-            Render();
+            InitializeComponent();
+            if (!IsInDesignMode) Render();
             _list.SizeChanged += (sender, args) => ResizeRows();
+        }
+
+        private bool IsInDesignMode => LicenseManager.UsageMode == LicenseUsageMode.Designtime ||
+            DesignMode || (Site != null && Site.DesignMode);
+
+        public NotificationCenter(NotificationService service, string accessToken) : this()
+        {
+            ConfigureRuntime(service, accessToken);
+        }
+
+        public void ConfigureRuntime(NotificationService service, string accessToken)
+        {
+            if (IsInDesignMode) return;
+            if (_refreshTimer != null) throw new InvalidOperationException("Notifications are already configured.");
+            _service = service ?? throw new ArgumentNullException(nameof(service));
+            _accessToken = accessToken;
+
+            _refreshTimer = new Timer { Interval = 30000 };
+            _refreshTimer.Tick += async (sender, args) =>
+            {
+                if (Parent != null) await RefreshAsync();
+            };
+            _refreshTimer.Start();
+            Disposed += (sender, args) => _refreshTimer.Dispose();
+        }
+
+        public async Task RefreshAsync()
+        {
+            if (IsInDesignMode || _service == null) return;
+            if (_refreshing || IsDisposed || Disposing) return;
+            _refreshing = true;
+            try
+            {
+                NotificationPageDto page = await _service.GetNotificationsAsync(_accessToken);
+                if (IsDisposed || Disposing) return;
+                if (page == null || page.Items == null || !page.UnreadCount.HasValue ||
+                    page.UnreadCount.Value < 0 ||
+                    page.Items.Any(item => item == null || item.Id <= 0 || !item.IsRead.HasValue))
+                    throw new InvalidOperationException("The notifications response is incomplete.");
+
+                _items.Clear();
+                _items.AddRange(page.Items.Where(item => !_deletedIds.Contains(item.Id)));
+                _unreadCount = Math.Max(0, page.UnreadCount.Value -
+                    page.Items.Count(item => _deletedIds.Contains(item.Id) && item.IsRead == false));
+                _statusText = null;
+                Render();
+                UnreadCountChanged?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception error)
+            {
+                if (IsDisposed || Disposing) return;
+                Trace.TraceError("Notifications request failed: {0}", error);
+                _items.Clear();
+                _unreadCount = 0;
+                _statusText = ErrorText(error);
+                Render();
+                UnreadCountChanged?.Invoke(this, EventArgs.Empty);
+            }
+            finally
+            {
+                _refreshing = false;
+            }
+        }
+
+        private async Task MarkReadAsync(NotificationDto item)
+        {
+            if (item.IsRead != false || _deleting.Contains(item.Id) ||
+                !_items.Contains(item) || !_markingRead.Add(item.Id)) return;
+            try
+            {
+                NotificationReadResultDto result = await _service.MarkReadAsync(item.Id, _accessToken);
+                if (IsDisposed || Disposing || !_items.Contains(item)) return;
+                if (result == null || result.Id != item.Id || result.IsRead != true ||
+                    !result.UnreadCount.HasValue || result.UnreadCount.Value < 0)
+                    throw new InvalidOperationException("The read confirmation is incomplete.");
+
+                item.IsRead = true;
+                _unreadCount = result.UnreadCount.Value;
+                _statusText = null;
+                Render();
+                UnreadCountChanged?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception error)
+            {
+                if (IsDisposed || Disposing || !_items.Contains(item)) return;
+                Trace.TraceError("Marking notification read failed: {0}", error);
+                _statusText = ErrorText(error);
+                _unreadLabel.Text = _statusText;
+            }
+            finally
+            {
+                _markingRead.Remove(item.Id);
+            }
+        }
+
+        private async Task DeleteAsync(NotificationDto item)
+        {
+            if (_service == null || !_deleting.Add(item.Id)) return;
+            try
+            {
+                await _service.DeleteNotificationAsync(item.Id, _accessToken);
+                if (IsDisposed || Disposing) return;
+
+                _deletedIds.Add(item.Id);
+                int removed = _items.RemoveAll(notification => notification.Id == item.Id);
+                if (removed > 0 && item.IsRead == false)
+                    _unreadCount = Math.Max(0, _unreadCount - 1);
+                _statusText = null;
+                Render();
+                UnreadCountChanged?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception error)
+            {
+                if (IsDisposed || Disposing) return;
+                Trace.TraceError("Deleting notification failed: {0}", error);
+                _statusText = ErrorText(error);
+                _unreadLabel.Text = _statusText;
+            }
+            finally
+            {
+                _deleting.Remove(item.Id);
+            }
         }
 
         private void Render()
         {
-            _unreadLabel.Text = UnreadCount == 0 ? "You're all caught up" : UnreadCount + " unread";
+            _unreadLabel.Text = _statusText ??
+                (_unreadCount == 0 ? "You're all caught up" : _unreadCount + " unread");
             _list.SuspendLayout();
             try
             {
-                while (_list.Controls.Count > 0) _list.Controls[0].Dispose();
-                foreach (Preview preview in _items)
+                if (_previewRow.Parent == _list) _list.Controls.Remove(_previewRow);
+                _previewRow.Visible = false;
+                foreach (Control control in _list.Controls.Cast<Control>().Where(item => item != _emptyLabel).ToList())
+                    control.Dispose();
+                _emptyLabel.Text = _statusText == null ? "No notifications yet" : string.Empty;
+                _emptyLabel.Visible = _items.Count == 0;
+                if (_items.Count == 0)
                 {
-                    var row = new Panel
+                    return;
+                }
+                foreach (NotificationDto notification in _items)
+                {
+                    var row = new NotificationRow
                     {
-                        Height = 66,
                         Width = Math.Max(200, _list.ClientSize.Width - 8),
-                        Margin = new Padding(0, 0, 0, 6),
-                        BackColor = preview.IsUnread ? AppUiPalette.AccentSoft : AppUiPalette.Surface,
-                        Cursor = Cursors.Hand
+                        Margin = new Padding(0, 0, 0, 6)
                     };
-                    var title = new Label
-                    {
-                        Text = preview.Title,
-                        Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-                        ForeColor = AppUiPalette.Text,
-                        Location = new Point(10, 7),
-                        Size = new Size(205, 20),
-                        AutoEllipsis = true
-                    };
-                    var message = new Label
-                    {
-                        Text = preview.Message,
-                        ForeColor = AppUiPalette.Muted,
-                        Font = new Font("Segoe UI", 9F),
-                        Location = new Point(10, 30),
-                        Size = new Size(280, 20),
-                        AutoEllipsis = true
-                    };
-                    var time = new Label
-                    {
-                        Text = preview.Time,
-                        ForeColor = AppUiPalette.Muted,
-                        Font = new Font("Segoe UI", 8F),
-                        TextAlign = ContentAlignment.TopRight,
-                        Anchor = AnchorStyles.Top | AnchorStyles.Right,
-                        Location = new Point(row.Width - 93, 9),
-                        Size = new Size(83, 18)
-                    };
-                    EventHandler read = (sender, args) =>
-                    {
-                        if (!preview.IsUnread) return;
-                        preview.IsUnread = false;
-                        row.BackColor = AppUiPalette.Surface;
-                        _unreadLabel.Text = UnreadCount == 0 ? "You're all caught up" : UnreadCount + " unread";
-                        UnreadCountChanged?.Invoke(this, EventArgs.Empty);
-                    };
-                    row.Click += read;
-                    title.Click += read;
-                    message.Click += read;
-                    time.Click += read;
-                    row.Controls.Add(title);
-                    row.Controls.Add(message);
-                    row.Controls.Add(time);
-                    row.Tag = time;
+                    row.SetData(TitleFor(notification.Type), notification.Message,
+                        notification.CreatedAt, notification.IsRead == false);
+                    row.DeleteRequested += async (sender, args) => await DeleteAsync(notification);
+                    row.OpenRequested += async (sender, args) => await MarkReadAsync(notification);
                     _list.Controls.Add(row);
                 }
             }
@@ -181,14 +197,45 @@ namespace OccupancyMonitor.Controls
             }
         }
 
+        private static string TitleFor(string type)
+        {
+            switch (type)
+            {
+                case "OCCUPANCY_CHANGED": return "Occupancy changed";
+                case "ASSISTANCE_REQUESTED": return "Assistance requested";
+                case "EMERGENCY_BROADCAST": return "Emergency broadcast";
+                case "GATEWAY_COMMAND_FAILED": return "Broadcast delivery failed";
+                case "DEVICE_ONLINE": return "Device online";
+                case "DEVICE_OFFLINE": return "Device offline";
+                default: return string.IsNullOrWhiteSpace(type)
+                    ? "System notification" : type.Replace('_', ' ');
+            }
+        }
+
+        private static string ErrorText(Exception error)
+        {
+            var api = error as ApiException;
+            if (api != null)
+            {
+                if (api.StatusCode == HttpStatusCode.Unauthorized ||
+                    api.StatusCode == HttpStatusCode.Forbidden)
+                    return "Sign in as an administrator to view notifications.";
+                return "Notifications unavailable: " + api.GetDisplayMessage();
+            }
+            if (error is HttpRequestException || error is TaskCanceledException)
+                return "Cannot connect to the notification server.";
+            return "Notifications unavailable: " + error.Message;
+        }
+
         private void ResizeRows()
         {
-            foreach (Panel row in _list.Controls.OfType<Panel>())
-            {
+            foreach (NotificationRow row in _list.Controls.OfType<NotificationRow>())
                 row.Width = Math.Max(200, _list.ClientSize.Width - 8);
-                var time = row.Tag as Label;
-                if (time != null) time.Left = row.Width - time.Width - 10;
-            }
+        }
+
+        private void _unreadLabel_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }

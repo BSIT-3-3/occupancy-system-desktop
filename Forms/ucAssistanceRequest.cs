@@ -2,222 +2,206 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using OccupancyMonitor.Controls;
+using OccupancyMonitor.Models;
+using OccupancyMonitor.Services;
 using OccupancyMonitor.Styles;
 
 namespace OccupancyMonitor.Forms
 {
     public partial class ucAssistanceRequest : UserControl
     {
-        private enum RequestStatus { Pending, Acknowledged, Resolved }
         private static readonly Font NormalTabFont = new Font("Segoe UI", 9F);
         private static readonly Font ActiveTabFont = new Font("Segoe UI", 9F, FontStyle.Bold);
+        private readonly Dictionary<string, Button> _tabs = new Dictionary<string, Button>();
+        private string _activeTab = "All Requests";
+        private enum RequestStatus { Pending, Acknowledged, Resolved }
 
-        private sealed class SampleRequest
+        private sealed class AssistanceRow
         {
+            internal int BackendId;
+            internal int RoomId;
             internal string Id;
             internal string Room;
             internal string DeviceId;
+            internal string DeviceStatus;
+            internal string Remarks;
             internal DateTime RequestedAt;
             internal DateTime? AcknowledgedAt;
             internal DateTime? ResolvedAt;
             internal RequestStatus Status;
         }
 
-        private readonly List<SampleRequest> _requests = new List<SampleRequest>();
-        private readonly Dictionary<string, Button> _tabs = new Dictionary<string, Button>();
-        private Label _pendingCount;
-        private Label _acknowledgedCount;
-        private Label _resolvedCount;
-        private PaginationBar _pager;
-        private Label _detailId;
-        private Label _detailRoom;
-        private Label _detailStatus;
-        private Label _detailTime;
-        private Label _detailDevice;
-        private Label _detailDeviceStatus;
-        private FlowLayoutPanel _timeline;
-        private DataGridView _grid;
-        private TextBox _search;
-        private ComboBox _roomFilter;
-        private Button _acknowledgeButton;
-        private Button _resolveButton;
-        private SampleRequest _selected;
-        private string _activeTab = "All Requests";
+        private sealed class RoomChoice
+        {
+            internal int Id;
+            internal string Name;
+            public override string ToString() { return Name; }
+        }
+
+        private readonly AssistanceService _service;
+        private readonly RoomService _roomService;
+        private readonly DeviceMonitoringService _deviceService;
+        private readonly string _accessToken;
+        private readonly Timer _refreshTimer;
+        private readonly List<AssistanceRow> _requests = new List<AssistanceRow>();
+        private AssistanceRow _selected;
         private bool _searchHint = true;
         private bool _updatingGrid;
+        private bool _updatingRoomFilter;
+        private bool _loaded;
+        private bool _loading;
+        private bool _saving;
         private int _sortColumn = -1;
         private bool _sortAscending = true;
 
         public ucAssistanceRequest()
         {
             InitializeComponent();
-            BackColor = AppUiPalette.Page;
-            BuildSampleRequests();
-            BuildLayout();
+            _tabs.Add("All Requests", _tabAllRequests);
+            _tabs.Add("Pending", _tabPending);
+            _tabs.Add("Acknowledged", _tabAcknowledged);
+            _tabs.Add("Resolved", _tabResolved);
+            foreach (Button button in _tabs.Values) button.Paint += Tab_Paint;
+            foreach (Control surface in new Control[] { visual7, visual12, visual17, visual23, visual36 })
+                surface.Paint += DrawSoftBorder;
+            UpdateTabs();
             UpdateSummary();
             ApplyFilters();
         }
 
-        private void BuildSampleRequests()
+        private void Tab_Paint(object sender, PaintEventArgs args)
         {
-            DateTime now = DateTime.Now;
-            DateTime resolvedToday = DateTime.Today.AddMinutes(
-                Math.Max(0, (now - DateTime.Today).TotalMinutes - 30));
-            DateTime resolvedEarlier = DateTime.Today.AddMinutes(
-                Math.Max(0, (now - DateTime.Today).TotalMinutes - 75));
-            _requests.Add(new SampleRequest { Id = "AST-015", Room = "Room 103", DeviceId = "DEV-003", RequestedAt = now.AddMinutes(-8), Status = RequestStatus.Pending });
-            _requests.Add(new SampleRequest { Id = "AST-014", Room = "Room 105", DeviceId = "DEV-005", RequestedAt = now.AddMinutes(-24), Status = RequestStatus.Pending });
-            _requests.Add(new SampleRequest { Id = "AST-013", Room = "Room 101", DeviceId = "DEV-001", RequestedAt = now.AddMinutes(-50), AcknowledgedAt = now.AddMinutes(-38), Status = RequestStatus.Acknowledged });
-            _requests.Add(new SampleRequest { Id = "AST-012", Room = "Room 107", DeviceId = "DEV-007", RequestedAt = resolvedToday.AddMinutes(-55), AcknowledgedAt = resolvedToday.AddMinutes(-35), ResolvedAt = resolvedToday, Status = RequestStatus.Resolved });
-            _requests.Add(new SampleRequest { Id = "AST-011", Room = "Room 104", DeviceId = "DEV-004", RequestedAt = resolvedEarlier.AddMinutes(-50), AcknowledgedAt = resolvedEarlier.AddMinutes(-30), ResolvedAt = resolvedEarlier, Status = RequestStatus.Resolved });
-            _requests.Add(new SampleRequest { Id = "AST-010", Room = "Room 106", DeviceId = "DEV-006", RequestedAt = resolvedEarlier.AddMinutes(-70), AcknowledgedAt = resolvedEarlier.AddMinutes(-40), ResolvedAt = resolvedEarlier, Status = RequestStatus.Resolved });
-            _requests.Add(new SampleRequest { Id = "AST-009", Room = "Room 102", DeviceId = "DEV-002", RequestedAt = resolvedEarlier.AddMinutes(-100), AcknowledgedAt = resolvedEarlier.AddMinutes(-65), ResolvedAt = resolvedEarlier, Status = RequestStatus.Resolved });
-            _requests.Add(new SampleRequest { Id = "AST-008", Room = "Room 108", DeviceId = "DEV-008", RequestedAt = resolvedEarlier.AddMinutes(-130), AcknowledgedAt = resolvedEarlier.AddMinutes(-85), ResolvedAt = resolvedEarlier, Status = RequestStatus.Resolved });
+            var button = (Button)sender;
+            if (_activeTab != (string)button.Tag) return;
+            using (var brush = new SolidBrush(AppUiPalette.Accent))
+                args.Graphics.FillRectangle(brush, 0, button.Height - 3, button.Width, 3);
         }
 
-        private void BuildLayout()
+        private static void DrawSoftBorder(object sender, PaintEventArgs args)
         {
-            var root = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 3,
-                Padding = new Padding(18, 14, 18, 16),
-                BackColor = AppUiPalette.Page
-            };
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 82));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            Controls.Add(root);
-
-            var heading = new Panel { Dock = DockStyle.Fill };
-            heading.Controls.Add(new Label
-            {
-                Text = "Assistance Requests",
-                Font = new Font("Segoe UI", 18F, FontStyle.Bold),
-                ForeColor = AppUiPalette.Text,
-                AutoSize = true,
-                Location = new Point(0, 0)
-            });
-            heading.Controls.Add(new Label
-            {
-                Text = "Monitor and respond to assistance requests from rooms.  •  Sample data",
-                Font = new Font("Segoe UI", 9F),
-                ForeColor = AppUiPalette.Muted,
-                AutoSize = true,
-                Location = new Point(2, 39)
-            });
-            root.Controls.Add(heading, 0, 0);
-
-            var cards = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, 0, 0, 12) };
-            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
-            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33F));
-            cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.34F));
-            cards.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            _pendingCount = AddSummaryCard(cards, 0, "Pending", "Awaiting acknowledgment", AppUiPalette.Amber, AppUiPalette.AmberSoft, "◷");
-            _acknowledgedCount = AddSummaryCard(cards, 1, "Acknowledged", "Currently attending", AppUiPalette.Accent, AppUiPalette.AccentSoft, "◷");
-            _resolvedCount = AddSummaryCard(cards, 2, "Resolved Today", "Completed requests", AppUiPalette.Green, AppUiPalette.GreenSoft, "✓");
-            root.Controls.Add(cards, 0, 1);
-
-            var split = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
-            split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 63));
-            split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 37));
-            split.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            split.Controls.Add(BuildRequestsPanel(), 0, 0);
-            split.Controls.Add(BuildDetailsPanel(), 1, 0);
-            root.Controls.Add(split, 0, 2);
+            var control = (Control)sender;
+            ControlPaint.DrawBorder(args.Graphics, control.ClientRectangle,
+                AppUiPalette.Border, ButtonBorderStyle.Solid);
         }
 
-        private Label AddSummaryCard(TableLayoutPanel parent, int column, string title, string caption, Color color, Color soft, string symbol)
+        private void UpdateTabs()
         {
-            var card = new Panel
+            foreach (KeyValuePair<string, Button> entry in _tabs)
             {
-                Dock = DockStyle.Fill,
-                BackColor = AppUiPalette.Surface,
-                Margin = new Padding(column == 0 ? 0 : 5, 0, column == 2 ? 0 : 5, 0)
-            };
-            AddSoftBorder(card);
-            var icon = new Label
-            {
-                Text = symbol,
-                Font = new Font("Segoe UI Symbol", 17F),
-                ForeColor = color,
-                BackColor = soft,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Size = new Size(40, 40),
-                Location = new Point(14, 13)
-            };
-            card.Controls.Add(icon);
-            card.Controls.Add(new Label { Text = title, Font = new Font("Segoe UI", 9F), ForeColor = AppUiPalette.Muted, AutoSize = true, Location = new Point(64, 9) });
-            var count = new Label { Text = "0", Font = new Font("Segoe UI", 17F, FontStyle.Bold), ForeColor = color, AutoSize = true, Location = new Point(63, 22) };
-            card.Controls.Add(count);
-            card.Controls.Add(new Label { Text = caption, Font = new Font("Segoe UI", 8F), ForeColor = AppUiPalette.Muted, AutoSize = true, Location = new Point(64, 51) });
-            parent.Controls.Add(card, column, 0);
-            return count;
-        }
-
-        private Control BuildRequestsPanel()
-        {
-            var panel = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 4,
-                BackColor = AppUiPalette.Surface,
-                Margin = new Padding(0, 0, 10, 0)
-            };
-            AddSoftBorder(panel);
-            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-            panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-
-            var tabs = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Padding = new Padding(8, 5, 0, 0), Margin = Padding.Empty };
-            foreach (string name in new[] { "All Requests", "Pending", "Acknowledged", "Resolved" })
-            {
-                var button = new Button
-                {
-                    Text = name,
-                    Tag = name,
-                    Width = name == "All Requests" ? 112 : name == "Acknowledged" ? 120 : 93,
-                    Height = 32,
-                    FlatStyle = FlatStyle.Flat,
-                    Cursor = Cursors.Hand,
-                    Margin = new Padding(0, 0, 8, 0)
-                };
-                button.FlatAppearance.BorderSize = 0;
-                button.Click += (sender, args) => { _activeTab = (string)button.Tag; UpdateTabs(); ApplyFilters(true); };
-                button.Paint += (sender, args) =>
-                {
-                    if (_activeTab == (string)button.Tag)
-                    {
-                        using (var brush = new SolidBrush(AppUiPalette.Accent))
-                            args.Graphics.FillRectangle(brush, 0, button.Height - 3, button.Width, 3);
-                    }
-                };
-                _tabs.Add(name, button);
-                tabs.Controls.Add(button);
+                bool selected = entry.Key == _activeTab;
+                entry.Value.ForeColor = selected ? AppUiPalette.Accent : AppUiPalette.Muted;
+                entry.Value.BackColor = AppUiPalette.Surface;
+                entry.Value.Font = selected ? ActiveTabFont : NormalTabFont;
+                entry.Value.Invalidate();
             }
-            panel.Controls.Add(tabs, 0, 0);
-            UpdateTabs();
+        }
 
-            var filters = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(8, 5, 8, 6), Margin = Padding.Empty };
-            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 72));
-            filters.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
-            filters.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            _search = new TextBox
+        public ucAssistanceRequest(AssistanceService service, RoomService roomService,
+            DeviceMonitoringService deviceService, string accessToken) : this()
+        {
+            _service = service ?? throw new ArgumentNullException(nameof(service));
+            _roomService = roomService ?? throw new ArgumentNullException(nameof(roomService));
+            _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
+            _accessToken = accessToken;
+            WireRuntimeEvents();
+            _refreshTimer = new Timer { Interval = 30000 };
+            _refreshTimer.Tick += async (sender, args) =>
             {
-                Dock = DockStyle.Fill,
-                Text = "Search room or request ID...",
-                ForeColor = AppUiPalette.Muted,
-                Font = new Font("Segoe UI", 9F),
-                Margin = new Padding(0, 0, 8, 0),
-                BorderStyle = BorderStyle.FixedSingle
+                if (Parent != null && Visible) await RefreshDataAsync();
             };
+            _refreshTimer.Start();
+            Disposed += (sender, args) => _refreshTimer.Dispose();
+        }
+
+        public async Task RefreshDataAsync()
+        {
+            if (_service == null) return;
+            if (_loading || _saving || IsDisposed || Disposing) return;
+            _loading = true;
+            _loadStatus.Text = "Loading assistance requests…";
+            try
+            {
+                var requestsTask = _service.GetRequestsAsync(_accessToken);
+                var roomsTask = _roomService.GetRoomsAsync(_accessToken);
+                var devicesTask = _deviceService.GetDeviceStatusesAsync(_accessToken);
+                await Task.WhenAll(requestsTask, roomsTask, devicesTask);
+                if (IsDisposed || Disposing) return;
+
+                var names = new Dictionary<int, string>();
+                foreach (RoomModel room in roomsTask.Result ?? new List<RoomModel>())
+                    names[room.room_id] = !string.IsNullOrWhiteSpace(room.room_name)
+                        ? room.room_name : "Room " + room.room_number;
+                var statuses = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (DeviceMonitoringStatusModel device in devicesTask.Result ?? new List<DeviceMonitoringStatusModel>())
+                    if (!string.IsNullOrWhiteSpace(device.device_id))
+                        statuses[device.device_id] = device.current_status ?? "UNKNOWN";
+
+                var rows = (requestsTask.Result ?? new List<AssistanceRequestModel>())
+                    .Select(item => MapRequest(item, names, statuses)).ToList();
+                _requests.Clear();
+                _requests.AddRange(rows);
+                _loaded = true;
+                PopulateRoomFilter();
+                UpdateSummary();
+                ApplyFilters();
+                _loadStatus.Text = "Updated " + DateTime.Now.ToString("h:mm:ss tt") +
+                    "  •  Refreshes every 30 seconds";
+            }
+            catch (Exception error)
+            {
+                if (IsDisposed || Disposing) return;
+                _loaded = false;
+                _requests.Clear();
+                UpdateSummary();
+                ApplyFilters(true);
+                _loadStatus.Text = ErrorText(error);
+            }
+            finally
+            {
+                _loading = false;
+                if (!IsDisposed && !Disposing) UpdateDetails();
+            }
+        }
+
+        private static AssistanceRow MapRequest(AssistanceRequestModel item,
+            Dictionary<int, string> names, Dictionary<string, string> statuses)
+        {
+            if (item == null || item.assistance_request_id <= 0 || !item.requested_at.HasValue)
+                throw new InvalidOperationException("The assistance response is incomplete.");
+            RequestStatus status;
+            if (!Enum.TryParse(item.status, true, out status))
+                throw new InvalidOperationException("The assistance response contains an unknown status.");
+            string deviceStatus;
+            return new AssistanceRow
+            {
+                BackendId = item.assistance_request_id,
+                RoomId = item.room_id,
+                Id = "AST-" + item.assistance_request_id.ToString("D3"),
+                Room = names.ContainsKey(item.room_id) ? names[item.room_id] : "Room #" + item.room_id,
+                DeviceId = item.device_id,
+                DeviceStatus = !string.IsNullOrWhiteSpace(item.device_id) &&
+                    statuses.TryGetValue(item.device_id, out deviceStatus) ? deviceStatus : "Unavailable",
+                Remarks = item.remarks,
+                RequestedAt = item.requested_at.Value.ToLocalTime().DateTime,
+                AcknowledgedAt = item.acknowledged_at?.ToLocalTime().DateTime,
+                ResolvedAt = item.resolved_at?.ToLocalTime().DateTime,
+                Status = status
+            };
+        }
+        private void WireRuntimeEvents()
+        {
+            foreach (Button button in _tabs.Values)
+                button.Click += (sender, args) =>
+                {
+                    _activeTab = (string)button.Tag;
+                    UpdateTabs();
+                    ApplyFilters(true);
+                };
             _search.GotFocus += (sender, args) =>
             {
                 if (!_searchHint) return;
@@ -233,32 +217,10 @@ namespace OccupancyMonitor.Forms
                 _search.ForeColor = AppUiPalette.Muted;
             };
             _search.TextChanged += (sender, args) => { if (!_searchHint) ApplyFilters(true); };
-            filters.Controls.Add(_search, 0, 0);
-            _roomFilter = new ComboBox
+            _roomFilter.SelectedIndexChanged += (sender, args) =>
             {
-                Dock = DockStyle.Fill,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 9F),
-                Margin = Padding.Empty
+                if (!_updatingRoomFilter) ApplyFilters(true);
             };
-            _roomFilter.Items.Add("All rooms");
-            foreach (string room in _requests.Select(item => item.Room).Distinct().OrderBy(room => room)) _roomFilter.Items.Add(room);
-            _roomFilter.SelectedIndex = 0;
-            _roomFilter.SelectedIndexChanged += (sender, args) => ApplyFilters(true);
-            filters.Controls.Add(_roomFilter, 1, 0);
-            panel.Controls.Add(filters, 0, 1);
-
-            _grid = new DataGridView { Dock = DockStyle.Fill, Margin = Padding.Empty, AutoGenerateColumns = false };
-            AppDataGridViewStyle.Apply(_grid);
-            _grid.RowTemplate.Height = 48;
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Request / Room", FillWeight = 38 });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Time", FillWeight = 20 });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Status", FillWeight = 24 });
-            _grid.Columns.Add(new DataGridViewLinkColumn { HeaderText = "Action", Text = "View", UseColumnTextForLinkValue = true, FillWeight = 18, LinkColor = AppUiPalette.Accent, ActiveLinkColor = AppUiPalette.Accent });
-            for (int index = 0; index < 3; index++)
-                _grid.Columns[index].SortMode = DataGridViewColumnSortMode.Programmatic;
-            _grid.Columns[3].SortMode = DataGridViewColumnSortMode.NotSortable;
-            _grid.Columns[0].DefaultCellStyle.WrapMode = DataGridViewTriState.True;
             _grid.ColumnHeaderMouseClick += (sender, args) =>
             {
                 if (args.ColumnIndex < 0 || args.ColumnIndex > 2) return;
@@ -269,130 +231,74 @@ namespace OccupancyMonitor.Forms
             _grid.CellClick += (sender, args) =>
             {
                 if (args.RowIndex < 0) return;
-                _selected = _grid.Rows[args.RowIndex].Tag as SampleRequest;
+                _selected = _grid.Rows[args.RowIndex].Tag as AssistanceRow;
                 UpdateDetails();
             };
             _grid.SelectionChanged += (sender, args) =>
             {
                 if (_updatingGrid || _grid.CurrentRow == null) return;
-                _selected = _grid.CurrentRow.Tag as SampleRequest;
+                _selected = _grid.CurrentRow.Tag as AssistanceRow;
                 UpdateDetails();
             };
-            panel.Controls.Add(_grid, 0, 2);
-
-            _pager = new PaginationBar(5, 10, 25) { Dock = DockStyle.Fill, Margin = Padding.Empty };
             _pager.PageChanged += (sender, args) => ApplyFilters();
-            panel.Controls.Add(_pager, 0, 3);
-            return panel;
-        }
-
-        private Control BuildDetailsPanel()
-        {
-            var details = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 7,
-                BackColor = AppUiPalette.Surface,
-                Padding = new Padding(12, 10, 12, 10),
-                Margin = Padding.Empty
-            };
-            AddSoftBorder(details);
-            details.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            details.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-            details.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
-            details.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
-            details.RowStyles.Add(new RowStyle(SizeType.Absolute, 27));
-            details.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            details.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-            details.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-
-            var header = new Panel { Dock = DockStyle.Fill };
-            header.Controls.Add(new Label { Text = "REQUEST DETAILS", ForeColor = AppUiPalette.Muted, Font = new Font("Segoe UI", 9F, FontStyle.Bold), AutoSize = true, Location = new Point(0, 1) });
-            _detailId = new Label { ForeColor = AppUiPalette.Muted, Font = new Font("Segoe UI", 9F), TextAlign = ContentAlignment.MiddleRight, Dock = DockStyle.Right, Width = 105 };
-            header.Controls.Add(_detailId);
-            details.Controls.Add(header, 0, 0);
-
-            var callout = new Panel { Dock = DockStyle.Fill, BackColor = AppUiPalette.AmberSoft, Margin = new Padding(0, 0, 0, 5) };
-            callout.Controls.Add(new PictureBox { Image = Properties.Resources.icons8_notification_50, SizeMode = PictureBoxSizeMode.Zoom, BackColor = AppUiPalette.AmberSoft, Size = new Size(27, 29), Location = new Point(10, 13) });
-            _detailRoom = new Label { Font = new Font("Segoe UI", 11F, FontStyle.Bold), ForeColor = AppUiPalette.Text, AutoSize = true, Location = new Point(47, 8) };
-            _detailStatus = new Label { Font = new Font("Segoe UI", 8F), ForeColor = AppUiPalette.Amber, AutoSize = true, Location = new Point(48, 30) };
-            callout.Controls.Add(_detailRoom);
-            callout.Controls.Add(_detailStatus);
-            details.Controls.Add(callout, 0, 1);
-
-            var facts = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Margin = Padding.Empty };
-            facts.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            facts.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            for (int i = 0; i < 3; i++) facts.RowStyles.Add(new RowStyle(SizeType.Percent, 33.33F));
-            AddFact(facts, 0, "Requested at", out _detailTime);
-            AddFact(facts, 1, "Device ID", out _detailDevice);
-            AddFact(facts, 2, "Device status", out _detailDeviceStatus);
-            details.Controls.Add(facts, 0, 2);
-            details.Controls.Add(new Label { Text = "Activity timeline", Dock = DockStyle.Fill, Font = new Font("Segoe UI", 9F, FontStyle.Bold), ForeColor = AppUiPalette.Text, TextAlign = ContentAlignment.BottomLeft }, 0, 3);
-            _timeline = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0, 4, 0, 6) };
-            details.Controls.Add(_timeline, 0, 4);
-
-            _acknowledgeButton = new Button { Text = "Acknowledge Request", Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 4) };
-            AppButtonStyle.Apply(_acknowledgeButton, AppButtonType.Primary);
-            _acknowledgeButton.Click += (sender, args) => ChangeSelectedStatus(RequestStatus.Acknowledged);
-            details.Controls.Add(_acknowledgeButton, 0, 5);
-            _resolveButton = new Button { Text = "Mark as Resolved", Dock = DockStyle.Fill, Margin = Padding.Empty };
-            AppButtonStyle.Apply(_resolveButton, AppButtonType.Secondary);
-            _resolveButton.Click += (sender, args) => ChangeSelectedStatus(RequestStatus.Resolved);
-            details.Controls.Add(_resolveButton, 0, 6);
-            return details;
-        }
-
-        private static void AddFact(TableLayoutPanel facts, int row, string name, out Label value)
-        {
-            facts.Controls.Add(new Label { Text = name, Dock = DockStyle.Fill, ForeColor = AppUiPalette.Muted, Font = new Font("Segoe UI", 8F), TextAlign = ContentAlignment.MiddleLeft }, 0, row);
-            value = new Label { Dock = DockStyle.Fill, ForeColor = AppUiPalette.Text, Font = new Font("Segoe UI", 8F, FontStyle.Bold), TextAlign = ContentAlignment.MiddleRight };
-            facts.Controls.Add(value, 1, row);
+            _acknowledgeButton.Click += async (sender, args) =>
+                await ChangeSelectedStatusAsync(RequestStatus.Acknowledged);
+            _resolveButton.Click += async (sender, args) =>
+                await ChangeSelectedStatusAsync(RequestStatus.Resolved);
         }
 
         private void UpdateSummary()
         {
             int pending = _requests.Count(item => item.Status == RequestStatus.Pending);
-            _pendingCount.Text = pending.ToString();
-            _acknowledgedCount.Text = _requests.Count(item => item.Status == RequestStatus.Acknowledged).ToString();
-            _resolvedCount.Text = _requests.Count(item => item.ResolvedAt.HasValue && item.ResolvedAt.Value.Date == DateTime.Today).ToString();
-            _tabs["Pending"].Text = "Pending (" + pending + ")";
+            _pendingCount.Text = _loaded ? pending.ToString() : "—";
+            _acknowledgedCount.Text = _loaded ?
+                _requests.Count(item => item.Status == RequestStatus.Acknowledged).ToString() : "—";
+            _resolvedCount.Text = _loaded ?
+                _requests.Count(item => item.ResolvedAt.HasValue && item.ResolvedAt.Value.Date == DateTime.Today).ToString() : "—";
+            _tabs["Pending"].Text = _loaded ? "Pending (" + pending + ")" : "Pending";
         }
 
-        private void UpdateTabs()
+        private void PopulateRoomFilter()
         {
-            foreach (KeyValuePair<string, Button> entry in _tabs)
-            {
-                bool selected = entry.Key == _activeTab;
-                entry.Value.ForeColor = selected ? AppUiPalette.Accent : AppUiPalette.Muted;
-                entry.Value.BackColor = AppUiPalette.Surface;
-                entry.Value.Font = selected ? ActiveTabFont : NormalTabFont;
-                entry.Value.Invalidate();
-            }
+            int? selectedId = (_roomFilter.SelectedItem as RoomChoice)?.Id;
+            _updatingRoomFilter = true;
+            _roomFilter.BeginUpdate();
+            _roomFilter.Items.Clear();
+            _roomFilter.Items.Add("All rooms");
+            foreach (var room in _requests.GroupBy(item => item.RoomId)
+                .Select(group => new RoomChoice { Id = group.Key, Name = group.First().Room })
+                .OrderBy(room => room.Name))
+                _roomFilter.Items.Add(room);
+            int index = 0;
+            for (int i = 1; i < _roomFilter.Items.Count; i++)
+                if ((_roomFilter.Items[i] as RoomChoice)?.Id == selectedId) index = i;
+            _roomFilter.SelectedIndex = index;
+            _roomFilter.EndUpdate();
+            _updatingRoomFilter = false;
         }
 
         private void ApplyFilters(bool resetPage = false)
         {
             if (_grid == null) return;
             string query = _searchHint || _search == null ? string.Empty : _search.Text.Trim();
-            string room = _roomFilter == null || _roomFilter.SelectedIndex <= 0 ? null : _roomFilter.SelectedItem as string;
-            IEnumerable<SampleRequest> filtered = _requests.Where(item =>
+            int? roomId = (_roomFilter?.SelectedItem as RoomChoice)?.Id;
+            IEnumerable<AssistanceRow> filtered = _requests.Where(item =>
                 (_activeTab == "All Requests" || item.Status.ToString() == _activeTab) &&
-                (room == null || item.Room == room) &&
+                (!roomId.HasValue || item.RoomId == roomId.Value) &&
                 (query.Length == 0 || item.Room.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                 item.Id.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0));
+                 item.Id.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 item.BackendId.ToString().Contains(query)));
 
-            SampleRequest[] visible = SortRequests(filtered);
+            AssistanceRow[] visible = SortRequests(filtered);
             _pager.SetTotalItems(visible.Length, resetPage);
-            SampleRequest[] page = visible
+            AssistanceRow[] page = visible
                 .Skip((_pager.CurrentPage - 1) * _pager.PageSize)
                 .Take(_pager.PageSize)
                 .ToArray();
             string previousId = _selected == null ? null : _selected.Id;
             _updatingGrid = true;
             _grid.Rows.Clear();
-            foreach (SampleRequest item in page)
+            foreach (AssistanceRow item in page)
             {
                 int index = _grid.Rows.Add(item.Room + "\n#" + item.Id, item.RequestedAt.ToString("h:mm tt"), item.Status.ToString(), "View");
                 _grid.Rows[index].Tag = item;
@@ -401,7 +307,7 @@ namespace OccupancyMonitor.Forms
                 statusCell.Style.BackColor = StatusBackground(item.Status);
             }
             _grid.ClearSelection();
-            SampleRequest next = page.FirstOrDefault(item => item.Id == previousId) ?? page.FirstOrDefault();
+            AssistanceRow next = page.FirstOrDefault(item => item.Id == previousId) ?? page.FirstOrDefault();
             _selected = next;
             if (next != null)
             {
@@ -417,7 +323,7 @@ namespace OccupancyMonitor.Forms
             UpdateDetails();
         }
 
-        private SampleRequest[] SortRequests(IEnumerable<SampleRequest> requests)
+        private AssistanceRow[] SortRequests(IEnumerable<AssistanceRow> requests)
         {
             switch (_sortColumn)
             {
@@ -443,16 +349,18 @@ namespace OccupancyMonitor.Forms
 
         private void UpdateDetails()
         {
-            SampleRequest item = _selected;
+            AssistanceRow item = _selected;
             _detailId.Text = item == null ? string.Empty : "#" + item.Id;
             _detailRoom.Text = item == null ? "Select a request" : item.Room;
             _detailStatus.Text = item == null ? string.Empty : item.Status == RequestStatus.Pending ? "Awaiting acknowledgment" : item.Status.ToString();
             _detailTime.Text = item == null ? "—" : item.RequestedAt.ToString("h:mm tt");
             _detailDevice.Text = item == null ? "—" : item.DeviceId;
-            _detailDeviceStatus.Text = item == null ? "—" : "Online (sample)";
-            _detailDeviceStatus.ForeColor = item == null ? AppUiPalette.Muted : AppUiPalette.Green;
-            _acknowledgeButton.Enabled = item != null && item.Status == RequestStatus.Pending;
-            _resolveButton.Enabled = item != null && item.Status == RequestStatus.Acknowledged;
+            _detailDeviceStatus.Text = item == null ? "—" : item.DeviceStatus;
+            _detailDeviceStatus.ForeColor = item == null ? AppUiPalette.Muted :
+                item.DeviceStatus == "ONLINE" ? AppUiPalette.Green :
+                item.DeviceStatus == "OFFLINE" ? AppUiPalette.Amber : AppUiPalette.Muted;
+            _acknowledgeButton.Enabled = _loaded && !_saving && item != null && item.Status == RequestStatus.Pending;
+            _resolveButton.Enabled = _loaded && !_saving && item != null && item.Status == RequestStatus.Acknowledged;
             _timeline.SuspendLayout();
             while (_timeline.Controls.Count > 0) _timeline.Controls[0].Dispose();
             if (item != null)
@@ -460,30 +368,74 @@ namespace OccupancyMonitor.Forms
                 AddTimelineEvent("Assistance button pressed", item.RequestedAt, AppUiPalette.Amber);
                 if (item.AcknowledgedAt.HasValue) AddTimelineEvent("Request acknowledged", item.AcknowledgedAt.Value, AppUiPalette.Accent);
                 if (item.ResolvedAt.HasValue) AddTimelineEvent("Request resolved", item.ResolvedAt.Value, AppUiPalette.Green);
+                if (!string.IsNullOrWhiteSpace(item.Remarks))
+                    _timeline.Controls.Add(new Label { Text = "Note: " + item.Remarks,
+                        Width = Math.Max(180, _timeline.ClientSize.Width - 48), Height = 42,
+                        Font = new Font("Segoe UI", 8F), ForeColor = AppUiPalette.Muted,
+                        AutoEllipsis = true, Margin = new Padding(18, 5, 0, 0) });
             }
             _timeline.ResumeLayout();
         }
 
         private void AddTimelineEvent(string description, DateTime time, Color color)
         {
-            var row = new Panel { Height = 31, Width = Math.Max(220, _timeline.ClientSize.Width - 8), Margin = Padding.Empty };
+            var row = new Panel { Height = 31, Width = Math.Max(180, _timeline.ClientSize.Width - 30), Margin = Padding.Empty };
             row.Controls.Add(new Label { Text = "●", ForeColor = color, Font = new Font("Segoe UI", 9F), Location = new Point(1, 1), Size = new Size(17, 20) });
             row.Controls.Add(new Label { Text = description, ForeColor = AppUiPalette.Text, Font = new Font("Segoe UI", 8F), Location = new Point(19, 0), Size = new Size(row.Width - 19, 17), AutoEllipsis = true });
             row.Controls.Add(new Label { Text = time.ToString("h:mm tt") + " · " + _selected.Room, ForeColor = AppUiPalette.Muted, Font = new Font("Segoe UI", 7.5F), Location = new Point(19, 16), Size = new Size(row.Width - 19, 15) });
             _timeline.Controls.Add(row);
         }
 
-        private void ChangeSelectedStatus(RequestStatus status)
+        private async Task ChangeSelectedStatusAsync(RequestStatus status)
         {
-            if (_selected == null || _selected.Status == RequestStatus.Resolved) return;
+            if (!_loaded || _saving || _selected == null || _selected.Status == RequestStatus.Resolved) return;
             if (status == RequestStatus.Acknowledged && _selected.Status != RequestStatus.Pending) return;
             if (status == RequestStatus.Resolved && _selected.Status != RequestStatus.Acknowledged) return;
-            DateTime now = DateTime.Now;
-            if (status == RequestStatus.Acknowledged) _selected.AcknowledgedAt = now;
-            if (status == RequestStatus.Resolved) _selected.ResolvedAt = now;
-            _selected.Status = status;
-            UpdateSummary();
-            ApplyFilters();
+            int requestId = _selected.BackendId;
+            _saving = true;
+            UpdateDetails();
+            _loadStatus.Text = status == RequestStatus.Acknowledged ?
+                "Acknowledging request…" : "Resolving request…";
+            string result = null;
+            try
+            {
+                AssistanceRequestModel updated = await _service.UpdateStatusAsync(
+                    requestId, status.ToString().ToUpperInvariant(), _accessToken);
+                if (IsDisposed || Disposing) return;
+                if (updated == null || updated.assistance_request_id != requestId ||
+                    !string.Equals(updated.status, status.ToString(), StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("The server did not confirm the request update.");
+                result = "Request #" + requestId + " " +
+                    (status == RequestStatus.Acknowledged ? "acknowledged" : "resolved") + " by the server.";
+            }
+            catch (Exception error)
+            {
+                if (IsDisposed || Disposing) return;
+                result = ErrorText(error) + " The request will be reloaded before another action.";
+            }
+            finally
+            {
+                _saving = false;
+                if (!IsDisposed && !Disposing)
+                {
+                    await RefreshDataAsync();
+                    if (!IsDisposed && !Disposing && result != null) _loadStatus.Text = result;
+                }
+            }
+        }
+
+        private static string ErrorText(Exception error)
+        {
+            var api = error as ApiException;
+            if (api != null)
+            {
+                if (api.StatusCode == HttpStatusCode.Unauthorized || api.StatusCode == HttpStatusCode.Forbidden)
+                    return "Session expired or administrator access is required. Sign in again.";
+                return "API error: " + api.GetDisplayMessage();
+            }
+            if (error is HttpRequestException || error is TaskCanceledException)
+                return "Cannot connect to the server. Check the connection.";
+            return "Unable to load assistance data: " + error.Message;
         }
 
         private static Color StatusColor(RequestStatus status)
@@ -498,10 +450,10 @@ namespace OccupancyMonitor.Forms
                 status == RequestStatus.Acknowledged ? AppUiPalette.AccentSoft : AppUiPalette.GreenSoft;
         }
 
-        private static void AddSoftBorder(Control control)
-        {
-            control.Paint += (sender, args) =>
-                ControlPaint.DrawBorder(args.Graphics, control.ClientRectangle, AppUiPalette.Border, ButtonBorderStyle.Solid);
-        }
+    }
+
+    public sealed class AssistancePaginationBar : PaginationBar
+    {
+        public AssistancePaginationBar() : base(5, 10, 25) { }
     }
 }

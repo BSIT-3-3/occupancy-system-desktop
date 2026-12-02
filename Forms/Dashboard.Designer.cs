@@ -1,482 +1,451 @@
-﻿namespace OccupancyMonitor.Forms
+namespace OccupancyMonitor.Forms
 {
     partial class Dashboard
     {
-        /// <summary> 
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
+        private System.Windows.Forms.TableLayoutPanel tablePage;
+        private System.Windows.Forms.Panel pnlHeader;
+        private System.Windows.Forms.Label lblPageTitle;
+        private System.Windows.Forms.Label lblPageDescription;
+        private System.Windows.Forms.TableLayoutPanel tableSummary;
+        private OccupancyMonitor.Controls.DashboardMetricCard cardTotal;
+        private OccupancyMonitor.Controls.DashboardMetricCard cardAvailable;
+        private OccupancyMonitor.Controls.DashboardMetricCard cardOccupied;
+        private OccupancyMonitor.Controls.DashboardMetricCard cardAssistance;
+        private System.Windows.Forms.TableLayoutPanel tableSections;
+        private System.Windows.Forms.TableLayoutPanel tableRoomsSection;
+        private System.Windows.Forms.Label lblRoomsHeader;
+        private System.Windows.Forms.FlowLayoutPanel flpRooms;
+        private OccupancyMonitor.Controls.DashboardRoomCard roomCard1;
+        private OccupancyMonitor.Controls.DashboardRoomCard roomCard2;
+        private OccupancyMonitor.Controls.DashboardRoomCard roomCard3;
+        private OccupancyMonitor.Controls.DashboardRoomCard roomCard4;
+        private OccupancyMonitor.Controls.DashboardRoomCard roomCard5;
+        private System.Windows.Forms.TableLayoutPanel tableActivitySection;
+        private System.Windows.Forms.Label lblActivityHeader;
+        private System.Windows.Forms.FlowLayoutPanel flpRecentActivity;
+        private OccupancyMonitor.Controls.UcActivityItem activityPreview;
+        private System.Windows.Forms.Label lblActivityMessage;
 
-        /// <summary> 
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
-            if (disposing && (components != null))
-            {
-                components.Dispose();
-            }
+            if (disposing && components != null) components.Dispose();
             base.Dispose(disposing);
         }
 
-        #region Component Designer generated code
-
-        /// <summary> 
-        /// Required method for Designer support - do not modify 
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            this.label4 = new System.Windows.Forms.Label();
-            this.pnlAvailableRooms = new Krypton.Toolkit.KryptonPanel();
-            this.pnlOccupiedRooms = new Krypton.Toolkit.KryptonPanel();
-            this.pnlActiveAssistance = new Krypton.Toolkit.KryptonPanel();
-            this.pnlActiveEmergency = new Krypton.Toolkit.KryptonPanel();
-            this.label1 = new System.Windows.Forms.Label();
-            this.label2 = new System.Windows.Forms.Label();
-            this.pnlRoom1 = new Krypton.Toolkit.KryptonPanel();
-            this.pnlRoom2 = new Krypton.Toolkit.KryptonPanel();
-            this.pnlRoom3 = new Krypton.Toolkit.KryptonPanel();
-            this.pnlRoom4 = new Krypton.Toolkit.KryptonPanel();
-            this.pnlRoom5 = new Krypton.Toolkit.KryptonPanel();
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Dashboard));
+            this.tablePage = new System.Windows.Forms.TableLayoutPanel();
+            this.pnlHeader = new System.Windows.Forms.Panel();
+            this.lblPageTitle = new System.Windows.Forms.Label();
+            this.lblPageDescription = new System.Windows.Forms.Label();
+            this.tableSummary = new System.Windows.Forms.TableLayoutPanel();
+            this.cardTotal = new OccupancyMonitor.Controls.DashboardMetricCard();
+            this.cardAvailable = new OccupancyMonitor.Controls.DashboardMetricCard();
+            this.cardOccupied = new OccupancyMonitor.Controls.DashboardMetricCard();
+            this.cardAssistance = new OccupancyMonitor.Controls.DashboardMetricCard();
+            this.tableSections = new System.Windows.Forms.TableLayoutPanel();
+            this.tableRoomsSection = new System.Windows.Forms.TableLayoutPanel();
+            this.lblRoomsHeader = new System.Windows.Forms.Label();
+            this.flpRooms = new System.Windows.Forms.FlowLayoutPanel();
+            this.roomCard1 = new OccupancyMonitor.Controls.DashboardRoomCard();
+            this.roomCard2 = new OccupancyMonitor.Controls.DashboardRoomCard();
+            this.roomCard3 = new OccupancyMonitor.Controls.DashboardRoomCard();
+            this.roomCard4 = new OccupancyMonitor.Controls.DashboardRoomCard();
+            this.roomCard5 = new OccupancyMonitor.Controls.DashboardRoomCard();
+            this.tableActivitySection = new System.Windows.Forms.TableLayoutPanel();
+            this.lblActivityHeader = new System.Windows.Forms.Label();
             this.flpRecentActivity = new System.Windows.Forms.FlowLayoutPanel();
-            this.label5 = new System.Windows.Forms.Label();
-            this.lblRoom1 = new System.Windows.Forms.Label();
-            this.lblRoom2 = new System.Windows.Forms.Label();
-            this.lblRoom3 = new System.Windows.Forms.Label();
-            this.lblRoom4 = new System.Windows.Forms.Label();
-            this.lblRoom5 = new System.Windows.Forms.Label();
-            this.label3 = new System.Windows.Forms.Label();
-            this.label6 = new System.Windows.Forms.Label();
-            this.label7 = new System.Windows.Forms.Label();
-            this.label8 = new System.Windows.Forms.Label();
-            this.lblTotalRooms = new System.Windows.Forms.Label();
-            this.lblAvailableRooms = new System.Windows.Forms.Label();
-            this.lblOccupiedRooms = new System.Windows.Forms.Label();
-            this.lblAssistanceRooms = new System.Windows.Forms.Label();
-            this.lblRoom1Status = new System.Windows.Forms.Label();
-            this.lblRoom2Status = new System.Windows.Forms.Label();
-            this.lblRoom3Status = new System.Windows.Forms.Label();
-            this.lblRoom4Status = new System.Windows.Forms.Label();
-            this.lblRoom5Status = new System.Windows.Forms.Label();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlAvailableRooms)).BeginInit();
-            this.pnlAvailableRooms.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlOccupiedRooms)).BeginInit();
-            this.pnlOccupiedRooms.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlActiveAssistance)).BeginInit();
-            this.pnlActiveAssistance.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlActiveEmergency)).BeginInit();
-            this.pnlActiveEmergency.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlRoom1)).BeginInit();
-            this.pnlRoom1.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlRoom2)).BeginInit();
-            this.pnlRoom2.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlRoom3)).BeginInit();
-            this.pnlRoom3.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlRoom4)).BeginInit();
-            this.pnlRoom4.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlRoom5)).BeginInit();
-            this.pnlRoom5.SuspendLayout();
+            this.activityPreview = new OccupancyMonitor.Controls.UcActivityItem();
+            this.lblActivityMessage = new System.Windows.Forms.Label();
+            this.tablePage.SuspendLayout();
+            this.pnlHeader.SuspendLayout();
+            this.tableSummary.SuspendLayout();
+            this.tableSections.SuspendLayout();
+            this.tableRoomsSection.SuspendLayout();
+            this.flpRooms.SuspendLayout();
+            this.tableActivitySection.SuspendLayout();
+            this.flpRecentActivity.SuspendLayout();
             this.SuspendLayout();
             // 
-            // label4
+            // tablePage
             // 
-            this.label4.AutoSize = true;
-            this.label4.Font = new System.Drawing.Font("Microsoft YaHei", 20.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label4.Location = new System.Drawing.Point(22, 15);
-            this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(307, 36);
-            this.label4.TabIndex = 0;
-            this.label4.Text = "Monitoring Overview";
+            this.tablePage.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(250)))));
+            this.tablePage.ColumnCount = 1;
+            this.tablePage.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tablePage.Controls.Add(this.pnlHeader, 0, 0);
+            this.tablePage.Controls.Add(this.tableSummary, 0, 1);
+            this.tablePage.Controls.Add(this.tableSections, 0, 2);
+            this.tablePage.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tablePage.Location = new System.Drawing.Point(0, 0);
+            this.tablePage.Margin = new System.Windows.Forms.Padding(0);
+            this.tablePage.Name = "tablePage";
+            this.tablePage.Padding = new System.Windows.Forms.Padding(20, 16, 20, 18);
+            this.tablePage.RowCount = 3;
+            this.tablePage.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 68F));
+            this.tablePage.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 120F));
+            this.tablePage.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tablePage.Size = new System.Drawing.Size(1001, 642);
+            this.tablePage.TabIndex = 0;
             // 
-            // pnlAvailableRooms
+            // pnlHeader
             // 
-            this.pnlAvailableRooms.Controls.Add(this.lblTotalRooms);
-            this.pnlAvailableRooms.Controls.Add(this.label3);
-            this.pnlAvailableRooms.Location = new System.Drawing.Point(38, 106);
-            this.pnlAvailableRooms.Name = "pnlAvailableRooms";
-            this.pnlAvailableRooms.Size = new System.Drawing.Size(181, 100);
-            this.pnlAvailableRooms.TabIndex = 2;
+            this.pnlHeader.Controls.Add(this.lblPageTitle);
+            this.pnlHeader.Controls.Add(this.lblPageDescription);
+            this.pnlHeader.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.pnlHeader.Location = new System.Drawing.Point(20, 16);
+            this.pnlHeader.Margin = new System.Windows.Forms.Padding(0);
+            this.pnlHeader.Name = "pnlHeader";
+            this.pnlHeader.Size = new System.Drawing.Size(961, 68);
+            this.pnlHeader.TabIndex = 0;
             // 
-            // pnlOccupiedRooms
+            // lblPageTitle
             // 
-            this.pnlOccupiedRooms.Controls.Add(this.lblAvailableRooms);
-            this.pnlOccupiedRooms.Controls.Add(this.label6);
-            this.pnlOccupiedRooms.Location = new System.Drawing.Point(252, 106);
-            this.pnlOccupiedRooms.Name = "pnlOccupiedRooms";
-            this.pnlOccupiedRooms.Size = new System.Drawing.Size(181, 100);
-            this.pnlOccupiedRooms.TabIndex = 3;
+            this.lblPageTitle.AutoSize = true;
+            this.lblPageTitle.Font = new System.Drawing.Font("Segoe UI", 18F, System.Drawing.FontStyle.Bold);
+            this.lblPageTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(38)))), ((int)(((byte)(50)))), ((int)(((byte)(61)))));
+            this.lblPageTitle.Location = new System.Drawing.Point(0, 0);
+            this.lblPageTitle.Name = "lblPageTitle";
+            this.lblPageTitle.Size = new System.Drawing.Size(260, 32);
+            this.lblPageTitle.TabIndex = 0;
+            this.lblPageTitle.Text = "Monitoring Overview";
             // 
-            // pnlActiveAssistance
+            // lblPageDescription
             // 
-            this.pnlActiveAssistance.Controls.Add(this.lblOccupiedRooms);
-            this.pnlActiveAssistance.Controls.Add(this.label7);
-            this.pnlActiveAssistance.Location = new System.Drawing.Point(469, 106);
-            this.pnlActiveAssistance.Name = "pnlActiveAssistance";
-            this.pnlActiveAssistance.Size = new System.Drawing.Size(181, 100);
-            this.pnlActiveAssistance.TabIndex = 3;
+            this.lblPageDescription.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblPageDescription.AutoEllipsis = true;
+            this.lblPageDescription.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.lblPageDescription.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
+            this.lblPageDescription.Location = new System.Drawing.Point(2, 39);
+            this.lblPageDescription.Name = "lblPageDescription";
+            this.lblPageDescription.Size = new System.Drawing.Size(1661, 22);
+            this.lblPageDescription.TabIndex = 1;
+            this.lblPageDescription.Text = "Current room occupancy and system activity";
             // 
-            // pnlActiveEmergency
+            // tableSummary
             // 
-            this.pnlActiveEmergency.Controls.Add(this.lblAssistanceRooms);
-            this.pnlActiveEmergency.Controls.Add(this.label8);
-            this.pnlActiveEmergency.Location = new System.Drawing.Point(684, 106);
-            this.pnlActiveEmergency.Name = "pnlActiveEmergency";
-            this.pnlActiveEmergency.Size = new System.Drawing.Size(181, 100);
-            this.pnlActiveEmergency.TabIndex = 4;
+            this.tableSummary.ColumnCount = 4;
+            this.tableSummary.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.tableSummary.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.tableSummary.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.tableSummary.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.tableSummary.Controls.Add(this.cardTotal, 0, 0);
+            this.tableSummary.Controls.Add(this.cardAvailable, 1, 0);
+            this.tableSummary.Controls.Add(this.cardOccupied, 2, 0);
+            this.tableSummary.Controls.Add(this.cardAssistance, 3, 0);
+            this.tableSummary.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableSummary.Location = new System.Drawing.Point(20, 84);
+            this.tableSummary.Margin = new System.Windows.Forms.Padding(0);
+            this.tableSummary.Name = "tableSummary";
+            this.tableSummary.RowCount = 1;
+            this.tableSummary.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableSummary.Size = new System.Drawing.Size(961, 120);
+            this.tableSummary.TabIndex = 1;
             // 
-            // label1
+            // cardTotal
             // 
-            this.label1.AutoSize = true;
-            this.label1.Font = new System.Drawing.Font("Microsoft YaHei", 14.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label1.Location = new System.Drawing.Point(23, 244);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(164, 26);
-            this.label1.TabIndex = 5;
-            this.label1.Text = "Room Overview";
+            this.cardTotal.AccentColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(96)))), ((int)(((byte)(126)))));
+            this.cardTotal.BackColor = System.Drawing.Color.White;
+            this.cardTotal.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.cardTotal.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cardTotal.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.cardTotal.Location = new System.Drawing.Point(0, 0);
+            this.cardTotal.Margin = new System.Windows.Forms.Padding(0, 0, 12, 0);
+            this.cardTotal.MetricIcon = global::OccupancyMonitor.Properties.Resources.home_2_bold_duotone;
+            this.cardTotal.MetricTitle = "Total Rooms";
+            this.cardTotal.MetricValue = "—";
+            this.cardTotal.Name = "cardTotal";
+            this.cardTotal.Size = new System.Drawing.Size(228, 120);
+            this.cardTotal.TabIndex = 0;
             // 
-            // label2
+            // cardAvailable
             // 
-            this.label2.AutoSize = true;
-            this.label2.Font = new System.Drawing.Font("Microsoft YaHei", 14.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label2.Location = new System.Drawing.Point(679, 244);
-            this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(157, 26);
-            this.label2.TabIndex = 6;
-            this.label2.Text = "Recent Activity";
+            this.cardAvailable.AccentColor = System.Drawing.Color.FromArgb(((int)(((byte)(43)))), ((int)(((byte)(112)))), ((int)(((byte)(84)))));
+            this.cardAvailable.BackColor = System.Drawing.Color.White;
+            this.cardAvailable.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.cardAvailable.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cardAvailable.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.cardAvailable.Location = new System.Drawing.Point(240, 0);
+            this.cardAvailable.Margin = new System.Windows.Forms.Padding(0, 0, 12, 0);
+            this.cardAvailable.MetricIcon = ((System.Drawing.Image)(resources.GetObject("cardAvailable.MetricIcon")));
+            this.cardAvailable.MetricSymbol = OccupancyMonitor.Controls.DashboardIconKind.Available;
+            this.cardAvailable.MetricTitle = "Available";
+            this.cardAvailable.MetricValue = "—";
+            this.cardAvailable.Name = "cardAvailable";
+            this.cardAvailable.Size = new System.Drawing.Size(228, 120);
+            this.cardAvailable.TabIndex = 1;
             // 
-            // pnlRoom1
+            // cardOccupied
             // 
-            this.pnlRoom1.Controls.Add(this.lblRoom1Status);
-            this.pnlRoom1.Controls.Add(this.lblRoom1);
-            this.pnlRoom1.Location = new System.Drawing.Point(38, 287);
-            this.pnlRoom1.Name = "pnlRoom1";
-            this.pnlRoom1.Size = new System.Drawing.Size(181, 100);
-            this.pnlRoom1.TabIndex = 3;
+            this.cardOccupied.AccentColor = System.Drawing.Color.FromArgb(((int)(((byte)(156)))), ((int)(((byte)(103)))), ((int)(((byte)(30)))));
+            this.cardOccupied.BackColor = System.Drawing.Color.White;
+            this.cardOccupied.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.cardOccupied.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cardOccupied.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.cardOccupied.Location = new System.Drawing.Point(480, 0);
+            this.cardOccupied.Margin = new System.Windows.Forms.Padding(0, 0, 12, 0);
+            this.cardOccupied.MetricIcon = ((System.Drawing.Image)(resources.GetObject("cardOccupied.MetricIcon")));
+            this.cardOccupied.MetricSymbol = OccupancyMonitor.Controls.DashboardIconKind.Occupied;
+            this.cardOccupied.MetricTitle = "Occupied";
+            this.cardOccupied.MetricValue = "—";
+            this.cardOccupied.Name = "cardOccupied";
+            this.cardOccupied.Size = new System.Drawing.Size(228, 120);
+            this.cardOccupied.TabIndex = 2;
             // 
-            // pnlRoom2
+            // cardAssistance
             // 
-            this.pnlRoom2.Controls.Add(this.lblRoom2Status);
-            this.pnlRoom2.Controls.Add(this.lblRoom2);
-            this.pnlRoom2.Location = new System.Drawing.Point(252, 287);
-            this.pnlRoom2.Name = "pnlRoom2";
-            this.pnlRoom2.Size = new System.Drawing.Size(181, 100);
-            this.pnlRoom2.TabIndex = 7;
+            this.cardAssistance.AccentColor = System.Drawing.Color.FromArgb(((int)(((byte)(164)))), ((int)(((byte)(63)))), ((int)(((byte)(70)))));
+            this.cardAssistance.BackColor = System.Drawing.Color.White;
+            this.cardAssistance.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.cardAssistance.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cardAssistance.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.cardAssistance.Location = new System.Drawing.Point(720, 0);
+            this.cardAssistance.Margin = new System.Windows.Forms.Padding(0);
+            this.cardAssistance.MetricIcon = ((System.Drawing.Image)(resources.GetObject("cardAssistance.MetricIcon")));
+            this.cardAssistance.MetricSymbol = OccupancyMonitor.Controls.DashboardIconKind.Alert;
+            this.cardAssistance.MetricTitle = "Assistance";
+            this.cardAssistance.MetricValue = "—";
+            this.cardAssistance.Name = "cardAssistance";
+            this.cardAssistance.Size = new System.Drawing.Size(241, 120);
+            this.cardAssistance.TabIndex = 3;
             // 
-            // pnlRoom3
+            // tableSections
             // 
-            this.pnlRoom3.Controls.Add(this.lblRoom3Status);
-            this.pnlRoom3.Controls.Add(this.lblRoom3);
-            this.pnlRoom3.Location = new System.Drawing.Point(469, 287);
-            this.pnlRoom3.Name = "pnlRoom3";
-            this.pnlRoom3.Size = new System.Drawing.Size(181, 100);
-            this.pnlRoom3.TabIndex = 3;
+            this.tableSections.ColumnCount = 2;
+            this.tableSections.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 60F));
+            this.tableSections.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 40F));
+            this.tableSections.Controls.Add(this.tableRoomsSection, 0, 0);
+            this.tableSections.Controls.Add(this.tableActivitySection, 1, 0);
+            this.tableSections.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableSections.Location = new System.Drawing.Point(20, 218);
+            this.tableSections.Margin = new System.Windows.Forms.Padding(0, 14, 0, 0);
+            this.tableSections.Name = "tableSections";
+            this.tableSections.RowCount = 1;
+            this.tableSections.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableSections.Size = new System.Drawing.Size(961, 406);
+            this.tableSections.TabIndex = 2;
             // 
-            // pnlRoom4
+            // tableRoomsSection
             // 
-            this.pnlRoom4.Controls.Add(this.lblRoom4Status);
-            this.pnlRoom4.Controls.Add(this.lblRoom4);
-            this.pnlRoom4.Location = new System.Drawing.Point(38, 409);
-            this.pnlRoom4.Name = "pnlRoom4";
-            this.pnlRoom4.Size = new System.Drawing.Size(181, 100);
-            this.pnlRoom4.TabIndex = 8;
+            this.tableRoomsSection.BackColor = System.Drawing.Color.White;
+            this.tableRoomsSection.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.tableRoomsSection.ColumnCount = 1;
+            this.tableRoomsSection.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableRoomsSection.Controls.Add(this.lblRoomsHeader, 0, 0);
+            this.tableRoomsSection.Controls.Add(this.flpRooms, 0, 1);
+            this.tableRoomsSection.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableRoomsSection.Location = new System.Drawing.Point(0, 0);
+            this.tableRoomsSection.Margin = new System.Windows.Forms.Padding(0, 0, 12, 0);
+            this.tableRoomsSection.Name = "tableRoomsSection";
+            this.tableRoomsSection.RowCount = 2;
+            this.tableRoomsSection.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 42F));
+            this.tableRoomsSection.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableRoomsSection.Size = new System.Drawing.Size(564, 406);
+            this.tableRoomsSection.TabIndex = 0;
             // 
-            // pnlRoom5
+            // lblRoomsHeader
             // 
-            this.pnlRoom5.Controls.Add(this.lblRoom5Status);
-            this.pnlRoom5.Controls.Add(this.lblRoom5);
-            this.pnlRoom5.Location = new System.Drawing.Point(252, 409);
-            this.pnlRoom5.Name = "pnlRoom5";
-            this.pnlRoom5.Size = new System.Drawing.Size(181, 100);
-            this.pnlRoom5.TabIndex = 9;
+            this.lblRoomsHeader.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblRoomsHeader.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+            this.lblRoomsHeader.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(38)))), ((int)(((byte)(50)))), ((int)(((byte)(61)))));
+            this.lblRoomsHeader.Location = new System.Drawing.Point(3, 0);
+            this.lblRoomsHeader.Name = "lblRoomsHeader";
+            this.lblRoomsHeader.Padding = new System.Windows.Forms.Padding(14, 9, 0, 0);
+            this.lblRoomsHeader.Size = new System.Drawing.Size(556, 42);
+            this.lblRoomsHeader.TabIndex = 0;
+            this.lblRoomsHeader.Text = "Room Overview";
+            // 
+            // flpRooms
+            // 
+            this.flpRooms.AutoScroll = true;
+            this.flpRooms.BackColor = System.Drawing.Color.White;
+            this.flpRooms.Controls.Add(this.roomCard1);
+            this.flpRooms.Controls.Add(this.roomCard2);
+            this.flpRooms.Controls.Add(this.roomCard3);
+            this.flpRooms.Controls.Add(this.roomCard4);
+            this.flpRooms.Controls.Add(this.roomCard5);
+            this.flpRooms.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.flpRooms.Location = new System.Drawing.Point(0, 42);
+            this.flpRooms.Margin = new System.Windows.Forms.Padding(0);
+            this.flpRooms.Name = "flpRooms";
+            this.flpRooms.Padding = new System.Windows.Forms.Padding(14, 4, 4, 8);
+            this.flpRooms.Size = new System.Drawing.Size(562, 362);
+            this.flpRooms.TabIndex = 1;
+            // 
+            // roomCard1
+            // 
+            this.roomCard1.BackColor = System.Drawing.Color.White;
+            this.roomCard1.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.roomCard1.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.roomCard1.Location = new System.Drawing.Point(14, 4);
+            this.roomCard1.Margin = new System.Windows.Forms.Padding(0, 0, 10, 10);
+            this.roomCard1.Name = "roomCard1";
+            this.roomCard1.RoomTitle = "Room";
+            this.roomCard1.Size = new System.Drawing.Size(190, 88);
+            this.roomCard1.StatusBackground = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(250)))));
+            this.roomCard1.StatusColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
+            this.roomCard1.StatusText = "Status";
+            this.roomCard1.TabIndex = 0;
+            // 
+            // roomCard2
+            // 
+            this.roomCard2.BackColor = System.Drawing.Color.White;
+            this.roomCard2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.roomCard2.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.roomCard2.Location = new System.Drawing.Point(214, 4);
+            this.roomCard2.Margin = new System.Windows.Forms.Padding(0, 0, 10, 10);
+            this.roomCard2.Name = "roomCard2";
+            this.roomCard2.RoomTitle = "Room";
+            this.roomCard2.Size = new System.Drawing.Size(190, 88);
+            this.roomCard2.StatusBackground = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(250)))));
+            this.roomCard2.StatusColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
+            this.roomCard2.StatusText = "Status";
+            this.roomCard2.TabIndex = 1;
+            // 
+            // roomCard3
+            // 
+            this.roomCard3.BackColor = System.Drawing.Color.White;
+            this.roomCard3.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.roomCard3.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.roomCard3.Location = new System.Drawing.Point(14, 102);
+            this.roomCard3.Margin = new System.Windows.Forms.Padding(0, 0, 10, 10);
+            this.roomCard3.Name = "roomCard3";
+            this.roomCard3.RoomTitle = "Room";
+            this.roomCard3.Size = new System.Drawing.Size(190, 88);
+            this.roomCard3.StatusBackground = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(250)))));
+            this.roomCard3.StatusColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
+            this.roomCard3.StatusText = "Status";
+            this.roomCard3.TabIndex = 2;
+            // 
+            // roomCard4
+            // 
+            this.roomCard4.BackColor = System.Drawing.Color.White;
+            this.roomCard4.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.roomCard4.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.roomCard4.Location = new System.Drawing.Point(214, 102);
+            this.roomCard4.Margin = new System.Windows.Forms.Padding(0, 0, 10, 10);
+            this.roomCard4.Name = "roomCard4";
+            this.roomCard4.RoomTitle = "Room";
+            this.roomCard4.Size = new System.Drawing.Size(190, 88);
+            this.roomCard4.StatusBackground = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(250)))));
+            this.roomCard4.StatusColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
+            this.roomCard4.StatusText = "Status";
+            this.roomCard4.TabIndex = 3;
+            // 
+            // roomCard5
+            // 
+            this.roomCard5.BackColor = System.Drawing.Color.White;
+            this.roomCard5.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.roomCard5.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.roomCard5.Location = new System.Drawing.Point(14, 200);
+            this.roomCard5.Margin = new System.Windows.Forms.Padding(0, 0, 10, 10);
+            this.roomCard5.Name = "roomCard5";
+            this.roomCard5.RoomTitle = "Room";
+            this.roomCard5.Size = new System.Drawing.Size(190, 88);
+            this.roomCard5.StatusBackground = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(250)))));
+            this.roomCard5.StatusColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
+            this.roomCard5.StatusText = "Status";
+            this.roomCard5.TabIndex = 4;
+            // 
+            // tableActivitySection
+            // 
+            this.tableActivitySection.BackColor = System.Drawing.Color.White;
+            this.tableActivitySection.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.tableActivitySection.ColumnCount = 1;
+            this.tableActivitySection.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableActivitySection.Controls.Add(this.lblActivityHeader, 0, 0);
+            this.tableActivitySection.Controls.Add(this.flpRecentActivity, 0, 1);
+            this.tableActivitySection.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableActivitySection.Location = new System.Drawing.Point(576, 0);
+            this.tableActivitySection.Margin = new System.Windows.Forms.Padding(0);
+            this.tableActivitySection.Name = "tableActivitySection";
+            this.tableActivitySection.RowCount = 2;
+            this.tableActivitySection.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 42F));
+            this.tableActivitySection.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableActivitySection.Size = new System.Drawing.Size(385, 406);
+            this.tableActivitySection.TabIndex = 1;
+            // 
+            // lblActivityHeader
+            // 
+            this.lblActivityHeader.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblActivityHeader.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+            this.lblActivityHeader.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(38)))), ((int)(((byte)(50)))), ((int)(((byte)(61)))));
+            this.lblActivityHeader.Location = new System.Drawing.Point(3, 0);
+            this.lblActivityHeader.Name = "lblActivityHeader";
+            this.lblActivityHeader.Padding = new System.Windows.Forms.Padding(14, 9, 0, 0);
+            this.lblActivityHeader.Size = new System.Drawing.Size(377, 42);
+            this.lblActivityHeader.TabIndex = 0;
+            this.lblActivityHeader.Text = "Recent Activity";
             // 
             // flpRecentActivity
             // 
             this.flpRecentActivity.AutoScroll = true;
+            this.flpRecentActivity.BackColor = System.Drawing.Color.White;
+            this.flpRecentActivity.Controls.Add(this.activityPreview);
+            this.flpRecentActivity.Controls.Add(this.lblActivityMessage);
+            this.flpRecentActivity.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpRecentActivity.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
-            this.flpRecentActivity.Location = new System.Drawing.Point(684, 287);
+            this.flpRecentActivity.Location = new System.Drawing.Point(0, 42);
+            this.flpRecentActivity.Margin = new System.Windows.Forms.Padding(0);
             this.flpRecentActivity.Name = "flpRecentActivity";
-            this.flpRecentActivity.Size = new System.Drawing.Size(280, 338);
-            this.flpRecentActivity.TabIndex = 0;
+            this.flpRecentActivity.Padding = new System.Windows.Forms.Padding(8, 4, 8, 8);
+            this.flpRecentActivity.Size = new System.Drawing.Size(383, 362);
+            this.flpRecentActivity.TabIndex = 1;
             this.flpRecentActivity.WrapContents = false;
+            this.flpRecentActivity.SizeChanged += new System.EventHandler(this.flpRecentActivity_SizeChanged);
             // 
-            // label5
+            // activityPreview
             // 
-            this.label5.AutoSize = true;
-            this.label5.Font = new System.Drawing.Font("Microsoft YaHei", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label5.Location = new System.Drawing.Point(24, 51);
-            this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(566, 21);
-            this.label5.TabIndex = 1;
-            this.label5.Text = "Here is the current overview to all monitored rooms and system activities";
+            this.activityPreview.AccentColor = System.Drawing.Color.FromArgb(((int)(((byte)(45)))), ((int)(((byte)(96)))), ((int)(((byte)(126)))));
+            this.activityPreview.ActivityIcon = ((System.Drawing.Image)(resources.GetObject("activityPreview.ActivityIcon")));
+            this.activityPreview.ActivityTitle = "Activity title";
+            this.activityPreview.BackColor = System.Drawing.Color.White;
+            this.activityPreview.Description = "Short description";
+            this.activityPreview.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.activityPreview.Location = new System.Drawing.Point(8, 4);
+            this.activityPreview.Margin = new System.Windows.Forms.Padding(0, 0, 0, 5);
+            this.activityPreview.Name = "activityPreview";
+            this.activityPreview.Size = new System.Drawing.Size(308, 66);
+            this.activityPreview.TabIndex = 0;
+            this.activityPreview.Timestamp = "Time";
+            this.activityPreview.Load += new System.EventHandler(this.activityPreview_Load);
             // 
-            // lblRoom1
+            // lblActivityMessage
             // 
-            this.lblRoom1.AutoSize = true;
-            this.lblRoom1.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblRoom1.Location = new System.Drawing.Point(5, 3);
-            this.lblRoom1.Name = "lblRoom1";
-            this.lblRoom1.Size = new System.Drawing.Size(65, 20);
-            this.lblRoom1.TabIndex = 0;
-            this.lblRoom1.Text = "Room 1";
-            // 
-            // lblRoom2
-            // 
-            this.lblRoom2.AutoSize = true;
-            this.lblRoom2.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblRoom2.Location = new System.Drawing.Point(3, 3);
-            this.lblRoom2.Name = "lblRoom2";
-            this.lblRoom2.Size = new System.Drawing.Size(65, 20);
-            this.lblRoom2.TabIndex = 1;
-            this.lblRoom2.Text = "Room 2";
-            // 
-            // lblRoom3
-            // 
-            this.lblRoom3.AutoSize = true;
-            this.lblRoom3.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblRoom3.Location = new System.Drawing.Point(3, 3);
-            this.lblRoom3.Name = "lblRoom3";
-            this.lblRoom3.Size = new System.Drawing.Size(65, 20);
-            this.lblRoom3.TabIndex = 2;
-            this.lblRoom3.Text = "Room 3";
-            // 
-            // lblRoom4
-            // 
-            this.lblRoom4.AutoSize = true;
-            this.lblRoom4.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblRoom4.Location = new System.Drawing.Point(3, 9);
-            this.lblRoom4.Name = "lblRoom4";
-            this.lblRoom4.Size = new System.Drawing.Size(65, 20);
-            this.lblRoom4.TabIndex = 3;
-            this.lblRoom4.Text = "Room 4";
-            // 
-            // lblRoom5
-            // 
-            this.lblRoom5.AutoSize = true;
-            this.lblRoom5.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblRoom5.Location = new System.Drawing.Point(3, 5);
-            this.lblRoom5.Name = "lblRoom5";
-            this.lblRoom5.Size = new System.Drawing.Size(65, 20);
-            this.lblRoom5.TabIndex = 3;
-            this.lblRoom5.Text = "Room 5";
-            // 
-            // label3
-            // 
-            this.label3.AutoSize = true;
-            this.label3.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label3.Location = new System.Drawing.Point(3, 2);
-            this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(95, 18);
-            this.label3.TabIndex = 1;
-            this.label3.Text = "Total Rooms";
-            // 
-            // label6
-            // 
-            this.label6.AutoSize = true;
-            this.label6.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label6.Location = new System.Drawing.Point(4, 2);
-            this.label6.Name = "label6";
-            this.label6.Size = new System.Drawing.Size(65, 18);
-            this.label6.TabIndex = 2;
-            this.label6.Text = "Available";
-            // 
-            // label7
-            // 
-            this.label7.AutoSize = true;
-            this.label7.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label7.Location = new System.Drawing.Point(4, 2);
-            this.label7.Name = "label7";
-            this.label7.Size = new System.Drawing.Size(71, 18);
-            this.label7.TabIndex = 3;
-            this.label7.Text = "Occupied";
-            // 
-            // label8
-            // 
-            this.label8.AutoSize = true;
-            this.label8.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label8.Location = new System.Drawing.Point(3, 2);
-            this.label8.Name = "label8";
-            this.label8.Size = new System.Drawing.Size(80, 18);
-            this.label8.TabIndex = 4;
-            this.label8.Text = "Assistance";
-            // 
-            // lblTotalRooms
-            // 
-            this.lblTotalRooms.AutoSize = true;
-            this.lblTotalRooms.Font = new System.Drawing.Font("Microsoft Sans Serif", 26.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblTotalRooms.Location = new System.Drawing.Point(62, 41);
-            this.lblTotalRooms.Name = "lblTotalRooms";
-            this.lblTotalRooms.Size = new System.Drawing.Size(36, 39);
-            this.lblTotalRooms.TabIndex = 2;
-            this.lblTotalRooms.Text = "2";
-            // 
-            // lblAvailableRooms
-            // 
-            this.lblAvailableRooms.AutoSize = true;
-            this.lblAvailableRooms.Font = new System.Drawing.Font("Microsoft Sans Serif", 26.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblAvailableRooms.Location = new System.Drawing.Point(60, 41);
-            this.lblAvailableRooms.Name = "lblAvailableRooms";
-            this.lblAvailableRooms.Size = new System.Drawing.Size(36, 39);
-            this.lblAvailableRooms.TabIndex = 3;
-            this.lblAvailableRooms.Text = "2";
-            // 
-            // lblOccupiedRooms
-            // 
-            this.lblOccupiedRooms.AutoSize = true;
-            this.lblOccupiedRooms.Font = new System.Drawing.Font("Microsoft Sans Serif", 26.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblOccupiedRooms.Location = new System.Drawing.Point(66, 41);
-            this.lblOccupiedRooms.Name = "lblOccupiedRooms";
-            this.lblOccupiedRooms.Size = new System.Drawing.Size(36, 39);
-            this.lblOccupiedRooms.TabIndex = 4;
-            this.lblOccupiedRooms.Text = "2";
-            // 
-            // lblAssistanceRooms
-            // 
-            this.lblAssistanceRooms.AutoSize = true;
-            this.lblAssistanceRooms.Font = new System.Drawing.Font("Microsoft Sans Serif", 26.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblAssistanceRooms.Location = new System.Drawing.Point(72, 41);
-            this.lblAssistanceRooms.Name = "lblAssistanceRooms";
-            this.lblAssistanceRooms.Size = new System.Drawing.Size(36, 39);
-            this.lblAssistanceRooms.TabIndex = 5;
-            this.lblAssistanceRooms.Text = "2";
-            // 
-            // lblRoom1Status
-            // 
-            this.lblRoom1Status.AutoSize = true;
-            this.lblRoom1Status.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblRoom1Status.Location = new System.Drawing.Point(42, 42);
-            this.lblRoom1Status.Name = "lblRoom1Status";
-            this.lblRoom1Status.Size = new System.Drawing.Size(56, 20);
-            this.lblRoom1Status.TabIndex = 1;
-            this.lblRoom1Status.Text = "Status";
-            // 
-            // lblRoom2Status
-            // 
-            this.lblRoom2Status.AutoSize = true;
-            this.lblRoom2Status.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblRoom2Status.Location = new System.Drawing.Point(53, 42);
-            this.lblRoom2Status.Name = "lblRoom2Status";
-            this.lblRoom2Status.Size = new System.Drawing.Size(56, 20);
-            this.lblRoom2Status.TabIndex = 2;
-            this.lblRoom2Status.Text = "Status";
-            // 
-            // lblRoom3Status
-            // 
-            this.lblRoom3Status.AutoSize = true;
-            this.lblRoom3Status.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblRoom3Status.Location = new System.Drawing.Point(65, 42);
-            this.lblRoom3Status.Name = "lblRoom3Status";
-            this.lblRoom3Status.Size = new System.Drawing.Size(56, 20);
-            this.lblRoom3Status.TabIndex = 3;
-            this.lblRoom3Status.Text = "Status";
-            // 
-            // lblRoom4Status
-            // 
-            this.lblRoom4Status.AutoSize = true;
-            this.lblRoom4Status.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblRoom4Status.Location = new System.Drawing.Point(42, 50);
-            this.lblRoom4Status.Name = "lblRoom4Status";
-            this.lblRoom4Status.Size = new System.Drawing.Size(56, 20);
-            this.lblRoom4Status.TabIndex = 4;
-            this.lblRoom4Status.Text = "Status";
-            // 
-            // lblRoom5Status
-            // 
-            this.lblRoom5Status.AutoSize = true;
-            this.lblRoom5Status.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblRoom5Status.Location = new System.Drawing.Point(53, 50);
-            this.lblRoom5Status.Name = "lblRoom5Status";
-            this.lblRoom5Status.Size = new System.Drawing.Size(56, 20);
-            this.lblRoom5Status.TabIndex = 5;
-            this.lblRoom5Status.Text = "Status";
+            this.lblActivityMessage.AutoSize = true;
+            this.lblActivityMessage.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
+            this.lblActivityMessage.Location = new System.Drawing.Point(16, 85);
+            this.lblActivityMessage.Margin = new System.Windows.Forms.Padding(8, 10, 8, 0);
+            this.lblActivityMessage.Name = "lblActivityMessage";
+            this.lblActivityMessage.Size = new System.Drawing.Size(100, 15);
+            this.lblActivityMessage.TabIndex = 1;
+            this.lblActivityMessage.Text = "No recent activity";
+            this.lblActivityMessage.Visible = false;
             // 
             // Dashboard
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.Controls.Add(this.flpRecentActivity);
-            this.Controls.Add(this.pnlRoom5);
-            this.Controls.Add(this.pnlRoom4);
-            this.Controls.Add(this.pnlRoom3);
-            this.Controls.Add(this.pnlRoom2);
-            this.Controls.Add(this.pnlRoom1);
-            this.Controls.Add(this.label2);
-            this.Controls.Add(this.label1);
-            this.Controls.Add(this.pnlActiveEmergency);
-            this.Controls.Add(this.pnlActiveAssistance);
-            this.Controls.Add(this.pnlOccupiedRooms);
-            this.Controls.Add(this.pnlAvailableRooms);
-            this.Controls.Add(this.label4);
-            this.Controls.Add(this.label5);
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(250)))));
+            this.Controls.Add(this.tablePage);
+            this.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.Name = "Dashboard";
             this.Size = new System.Drawing.Size(1001, 642);
             this.Load += new System.EventHandler(this.Dashboard_Load);
-            ((System.ComponentModel.ISupportInitialize)(this.pnlAvailableRooms)).EndInit();
-            this.pnlAvailableRooms.ResumeLayout(false);
-            this.pnlAvailableRooms.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlOccupiedRooms)).EndInit();
-            this.pnlOccupiedRooms.ResumeLayout(false);
-            this.pnlOccupiedRooms.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlActiveAssistance)).EndInit();
-            this.pnlActiveAssistance.ResumeLayout(false);
-            this.pnlActiveAssistance.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlActiveEmergency)).EndInit();
-            this.pnlActiveEmergency.ResumeLayout(false);
-            this.pnlActiveEmergency.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlRoom1)).EndInit();
-            this.pnlRoom1.ResumeLayout(false);
-            this.pnlRoom1.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlRoom2)).EndInit();
-            this.pnlRoom2.ResumeLayout(false);
-            this.pnlRoom2.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlRoom3)).EndInit();
-            this.pnlRoom3.ResumeLayout(false);
-            this.pnlRoom3.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlRoom4)).EndInit();
-            this.pnlRoom4.ResumeLayout(false);
-            this.pnlRoom4.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pnlRoom5)).EndInit();
-            this.pnlRoom5.ResumeLayout(false);
-            this.pnlRoom5.PerformLayout();
+            this.tablePage.ResumeLayout(false);
+            this.pnlHeader.ResumeLayout(false);
+            this.pnlHeader.PerformLayout();
+            this.tableSummary.ResumeLayout(false);
+            this.tableSections.ResumeLayout(false);
+            this.tableRoomsSection.ResumeLayout(false);
+            this.flpRooms.ResumeLayout(false);
+            this.tableActivitySection.ResumeLayout(false);
+            this.flpRecentActivity.ResumeLayout(false);
+            this.flpRecentActivity.PerformLayout();
             this.ResumeLayout(false);
-            this.PerformLayout();
 
         }
-
-        #endregion
-
-        private System.Windows.Forms.Label label4;
-        private Krypton.Toolkit.KryptonPanel pnlAvailableRooms;
-        private Krypton.Toolkit.KryptonPanel pnlOccupiedRooms;
-        private Krypton.Toolkit.KryptonPanel pnlActiveAssistance;
-        private Krypton.Toolkit.KryptonPanel pnlActiveEmergency;
-        private System.Windows.Forms.Label label1;
-        private System.Windows.Forms.Label label2;
-        private Krypton.Toolkit.KryptonPanel pnlRoom1;
-        private Krypton.Toolkit.KryptonPanel pnlRoom2;
-        private Krypton.Toolkit.KryptonPanel pnlRoom3;
-        private Krypton.Toolkit.KryptonPanel pnlRoom4;
-        private Krypton.Toolkit.KryptonPanel pnlRoom5;
-        private System.Windows.Forms.FlowLayoutPanel flpRecentActivity;
-        private System.Windows.Forms.Label lblTotalRooms;
-        private System.Windows.Forms.Label label3;
-        private System.Windows.Forms.Label lblAvailableRooms;
-        private System.Windows.Forms.Label label6;
-        private System.Windows.Forms.Label lblOccupiedRooms;
-        private System.Windows.Forms.Label label7;
-        private System.Windows.Forms.Label lblAssistanceRooms;
-        private System.Windows.Forms.Label label8;
-        private System.Windows.Forms.Label lblRoom1Status;
-        private System.Windows.Forms.Label lblRoom1;
-        private System.Windows.Forms.Label lblRoom2Status;
-        private System.Windows.Forms.Label lblRoom2;
-        private System.Windows.Forms.Label lblRoom3Status;
-        private System.Windows.Forms.Label lblRoom3;
-        private System.Windows.Forms.Label lblRoom4Status;
-        private System.Windows.Forms.Label lblRoom4;
-        private System.Windows.Forms.Label lblRoom5Status;
-        private System.Windows.Forms.Label lblRoom5;
-        private System.Windows.Forms.Label label5;
     }
 }

@@ -1,0 +1,236 @@
+namespace OccupancyMonitor.Forms
+{
+    partial class DeviceDetailsForm
+    {
+        private System.ComponentModel.IContainer components = null;
+        private System.Windows.Forms.TableLayoutPanel layout;
+        private System.Windows.Forms.Label lblTitle;
+        private System.Windows.Forms.Label lblState;
+        private System.Windows.Forms.TableLayoutPanel fields;
+        private System.Windows.Forms.Label labelName;
+        private System.Windows.Forms.Label lblIdentitySection;
+        private System.Windows.Forms.Label lblStatusSection;
+        private System.Windows.Forms.Label labelId;
+        private System.Windows.Forms.Label labelCode;
+        private System.Windows.Forms.Label labelRoom;
+        private System.Windows.Forms.Label labelRegistration;
+        private System.Windows.Forms.Label labelConnectivity;
+        private System.Windows.Forms.Label labelLastCommunication;
+        private System.Windows.Forms.Label labelRegistered;
+        private System.Windows.Forms.Label lblName;
+        private System.Windows.Forms.Label lblId;
+        private System.Windows.Forms.Label lblCode;
+        private System.Windows.Forms.Label lblRoom;
+        private System.Windows.Forms.Label lblRegistration;
+        private System.Windows.Forms.Label lblConnectivity;
+        private System.Windows.Forms.Label lblLastCommunication;
+        private System.Windows.Forms.Label lblRegistered;
+        private System.Windows.Forms.Button btnClose;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && components != null) components.Dispose();
+            base.Dispose(disposing);
+        }
+
+        private void InitializeComponent()
+        {
+            this.layout = new System.Windows.Forms.TableLayoutPanel();
+            this.lblTitle = new System.Windows.Forms.Label();
+            this.lblState = new System.Windows.Forms.Label();
+            this.fields = new System.Windows.Forms.TableLayoutPanel();
+            this.labelName = new System.Windows.Forms.Label();
+            this.lblIdentitySection = new System.Windows.Forms.Label();
+            this.lblStatusSection = new System.Windows.Forms.Label();
+            this.labelId = new System.Windows.Forms.Label();
+            this.labelCode = new System.Windows.Forms.Label();
+            this.labelRoom = new System.Windows.Forms.Label();
+            this.labelRegistration = new System.Windows.Forms.Label();
+            this.labelConnectivity = new System.Windows.Forms.Label();
+            this.labelLastCommunication = new System.Windows.Forms.Label();
+            this.labelRegistered = new System.Windows.Forms.Label();
+            this.lblName = new System.Windows.Forms.Label();
+            this.lblId = new System.Windows.Forms.Label();
+            this.lblCode = new System.Windows.Forms.Label();
+            this.lblRoom = new System.Windows.Forms.Label();
+            this.lblRegistration = new System.Windows.Forms.Label();
+            this.lblConnectivity = new System.Windows.Forms.Label();
+            this.lblLastCommunication = new System.Windows.Forms.Label();
+            this.lblRegistered = new System.Windows.Forms.Label();
+            this.btnClose = new System.Windows.Forms.Button();
+            this.layout.SuspendLayout();
+            this.fields.SuspendLayout();
+            this.SuspendLayout();
+            // layout
+            this.layout.ColumnCount = 1;
+            this.layout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.layout.Controls.Add(this.lblTitle, 0, 0);
+            this.layout.Controls.Add(this.lblState, 0, 1);
+            this.layout.Controls.Add(this.fields, 0, 2);
+            this.layout.Controls.Add(this.btnClose, 0, 3);
+            this.layout.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.layout.Padding = new System.Windows.Forms.Padding(20, 16, 20, 16);
+            this.layout.RowCount = 4;
+            this.layout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 42F));
+            this.layout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 32F));
+            this.layout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.layout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 52F));
+            this.layout.Name = "layout";
+            // lblTitle
+            this.lblTitle.AutoSize = true;
+            this.lblTitle.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 17F, System.Drawing.FontStyle.Bold);
+            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
+            this.lblTitle.Name = "lblTitle";
+            this.lblTitle.Text = "Device Details";
+            // lblState
+            this.lblState.AutoEllipsis = true;
+            this.lblState.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblState.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
+            this.lblState.Name = "lblState";
+            this.lblState.Text = "Current device information";
+            // fields
+            this.fields.AutoScroll = true;
+            this.fields.BackColor = System.Drawing.Color.White;
+            this.fields.ColumnCount = 2;
+            this.fields.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 180F));
+            this.fields.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.fields.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.fields.Name = "fields";
+            this.fields.Padding = new System.Windows.Forms.Padding(16, 12, 16, 12);
+            this.fields.RowCount = 10;
+            this.fields.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 32F));
+            this.fields.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 38F));
+            this.fields.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 38F));
+            this.fields.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 38F));
+            this.fields.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 38F));
+            this.fields.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 32F));
+            this.fields.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 38F));
+            this.fields.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 38F));
+            this.fields.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 38F));
+            this.fields.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 38F));
+            this.fields.Controls.Add(this.lblIdentitySection, 0, 0);
+            this.fields.SetColumnSpan(this.lblIdentitySection, 2);
+            this.fields.Controls.Add(this.labelName, 0, 1);
+            this.fields.Controls.Add(this.lblName, 1, 1);
+            this.fields.Controls.Add(this.labelId, 0, 2);
+            this.fields.Controls.Add(this.lblId, 1, 2);
+            this.fields.Controls.Add(this.labelCode, 0, 3);
+            this.fields.Controls.Add(this.lblCode, 1, 3);
+            this.fields.Controls.Add(this.labelRoom, 0, 4);
+            this.fields.Controls.Add(this.lblRoom, 1, 4);
+            this.fields.Controls.Add(this.lblStatusSection, 0, 5);
+            this.fields.SetColumnSpan(this.lblStatusSection, 2);
+            this.fields.Controls.Add(this.labelRegistration, 0, 6);
+            this.fields.Controls.Add(this.lblRegistration, 1, 6);
+            this.fields.Controls.Add(this.labelConnectivity, 0, 7);
+            this.fields.Controls.Add(this.lblConnectivity, 1, 7);
+            this.fields.Controls.Add(this.labelLastCommunication, 0, 8);
+            this.fields.Controls.Add(this.lblLastCommunication, 1, 8);
+            this.fields.Controls.Add(this.labelRegistered, 0, 9);
+            this.fields.Controls.Add(this.lblRegistered, 1, 9);
+            // section labels
+            this.lblIdentitySection.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblIdentitySection.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblIdentitySection.ForeColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.lblIdentitySection.Name = "lblIdentitySection";
+            this.lblIdentitySection.Text = "IDENTIFICATION AND ASSIGNMENT";
+            this.lblStatusSection.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblStatusSection.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblStatusSection.ForeColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.lblStatusSection.Name = "lblStatusSection";
+            this.lblStatusSection.Text = "STATUS AND TIMING";
+            // field labels
+            this.labelName.Text = "DEVICE NAME";
+            this.labelId.Text = "DEVICE ID";
+            this.labelCode.Text = "DEVICE CODE";
+            this.labelRoom.Text = "ASSIGNED ROOM";
+            this.labelRegistration.Text = "REGISTRATION";
+            this.labelConnectivity.Text = "CONNECTIVITY";
+            this.labelLastCommunication.Text = "LAST COMMUNICATION";
+            this.labelRegistered.Text = "REGISTERED AT";
+            this.labelName.Name = "labelName";
+            this.labelId.Name = "labelId";
+            this.labelCode.Name = "labelCode";
+            this.labelRoom.Name = "labelRoom";
+            this.labelRegistration.Name = "labelRegistration";
+            this.labelConnectivity.Name = "labelConnectivity";
+            this.labelLastCommunication.Name = "labelLastCommunication";
+            this.labelRegistered.Name = "labelRegistered";
+            this.labelName.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.labelId.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.labelCode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.labelRoom.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.labelRegistration.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.labelConnectivity.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.labelLastCommunication.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.labelRegistered.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.labelName.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
+            this.labelId.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
+            this.labelCode.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
+            this.labelRoom.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
+            this.labelRegistration.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
+            this.labelConnectivity.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
+            this.labelLastCommunication.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
+            this.labelRegistered.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
+            this.lblName.Name = "lblName";
+            this.lblId.Name = "lblId";
+            this.lblCode.Name = "lblCode";
+            this.lblRoom.Name = "lblRoom";
+            this.lblRegistration.Name = "lblRegistration";
+            this.lblConnectivity.Name = "lblConnectivity";
+            this.lblLastCommunication.Name = "lblLastCommunication";
+            this.lblRegistered.Name = "lblRegistered";
+            this.lblName.Text = "—";
+            this.lblId.Text = "—";
+            this.lblCode.Text = "—";
+            this.lblRoom.Text = "—";
+            this.lblRegistration.Text = "—";
+            this.lblConnectivity.Text = "—";
+            this.lblLastCommunication.Text = "—";
+            this.lblRegistered.Text = "—";
+            this.lblName.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblId.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblCode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblRoom.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblRegistration.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblConnectivity.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblLastCommunication.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblRegistered.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblName.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblId.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblCode.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblRoom.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblRegistration.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblConnectivity.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblLastCommunication.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblRegistered.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            // btnClose
+            this.btnClose.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.btnClose.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.btnClose.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnClose.ForeColor = System.Drawing.Color.White;
+            this.btnClose.Name = "btnClose";
+            this.btnClose.Size = new System.Drawing.Size(110, 32);
+            this.btnClose.Text = "Close";
+            this.btnClose.UseVisualStyleBackColor = false;
+            this.btnClose.Click += new System.EventHandler(this.btnClose_Click);
+            // DeviceDetailsForm
+            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.BackColor = System.Drawing.Color.FromArgb(245, 248, 250);
+            this.ClientSize = new System.Drawing.Size(620, 570);
+            this.Controls.Add(this.layout);
+            this.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.MinimumSize = new System.Drawing.Size(500, 500);
+            this.Name = "DeviceDetailsForm";
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
+            this.Text = "Device Details";
+            this.Load += new System.EventHandler(this.DeviceDetailsForm_Load);
+            this.layout.ResumeLayout(false);
+            this.layout.PerformLayout();
+            this.fields.ResumeLayout(false);
+            this.ResumeLayout(false);
+        }
+    }
+}

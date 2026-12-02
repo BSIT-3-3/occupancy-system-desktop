@@ -20,14 +20,16 @@ namespace OccupancyMonitor.Forms
         private readonly RoomService _service;
         private readonly string _accessToken;
 
-        public RoomManagement(RoomModel room, RoomService service, string accessToken)
+        public RoomManagement()
         {
             InitializeComponent();
+        }
+
+        public RoomManagement(RoomModel room, RoomService service, string accessToken) : this()
+        {
             _room = room;
             _service = service;
             _accessToken = accessToken;
-
-            AppButtonStyle.Apply(btnEditRoom, AppButtonType.Primary);
             BindRoom();
         }
 

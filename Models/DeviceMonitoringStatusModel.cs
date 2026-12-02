@@ -23,4 +23,14 @@ namespace OccupancyMonitor.Models
         public string room_name { get; set; }
         public bool is_active { get; set; }
     }
+
+    public sealed class DeviceStatusHistoryModel
+    {
+        public int device_status_id { get; set; }
+        public string device_id { get; set; }
+        public string previous_status { get; set; }
+        public string new_status { get; set; }
+        public DateTimeOffset? changed_at { get; set; }
+        public string reason { get; set; }
+    }
 }

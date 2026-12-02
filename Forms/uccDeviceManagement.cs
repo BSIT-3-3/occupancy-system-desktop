@@ -19,26 +19,25 @@ namespace OccupancyMonitor.Forms
         private readonly List<DeviceModel> _devices = new List<DeviceModel>();
         private readonly List<RoomModel> _rooms = new List<RoomModel>();
         private readonly List<RoomModel> _availableRooms = new List<RoomModel>();
-        private readonly PaginationBar _pager;
         private readonly ClientGridSort<DeviceManagementRow> _sort;
         private DeviceFormMode _mode = DeviceFormMode.View;
         private bool _isBusy;
 
         private enum DeviceFormMode { View, Add, Edit }
 
-        public uccDeviceManagement(DeviceService deviceService, RoomService roomService, string accessToken)
+        public uccDeviceManagement()
         {
             InitializeComponent();
-            _pager = new PaginationBar();
-            _pager.AttachBelow(dgvDevices);
+        }
+
+        public uccDeviceManagement(DeviceService deviceService, RoomService roomService, string accessToken) : this()
+        {
             _pager.PageChanged += (sender, args) => ApplyFilters();
             _sort = new ClientGridSort<DeviceManagementRow>(dgvDevices, () => ApplyFilters(resetPage: true));
-            AppDataGridViewStyle.Apply(dgvDevices);
-            AppButtonStyle.Apply(btnAdd, AppButtonType.Primary);
-            AppButtonStyle.Apply(btnEdit, AppButtonType.Primary);
-            AppButtonStyle.Apply(btnDelete, AppButtonType.Danger);
-            AppButtonStyle.Apply(btnSave, AppButtonType.Primary);
-            AppButtonStyle.Apply(btnCancel, AppButtonType.Secondary);
+
+
+
+
             _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
             _roomService = roomService ?? throw new ArgumentNullException(nameof(roomService));
             _accessToken = accessToken;
@@ -62,6 +61,7 @@ namespace OccupancyMonitor.Forms
 
         private async void uccDeviceManagement_Load(object sender, EventArgs e)
         {
+            if (_deviceService == null) return;
             await LoadDataAsync();
         }
 

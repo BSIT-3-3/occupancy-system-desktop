@@ -1,11 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.ComponentModel;
 using System.Drawing;
-using System.Data;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace OccupancyMonitor.Controls
@@ -17,24 +12,48 @@ namespace OccupancyMonitor.Controls
             InitializeComponent();
         }
 
-        private void UcActivityItem_Load(object sender, EventArgs e)
+        [Category("Dashboard")]
+        public string ActivityTitle
         {
-
+            get => lblTitle.Text;
+            set => lblTitle.Text = value;
         }
 
-        public void SetData(
-            string title,
-            string description,
-            DateTime time,
-            Image icon)
+        [Category("Dashboard")]
+        public string Description
         {
-            lblTitle.Text = title;
-            lblDescription.Text = description;
-            lblTime.Text = time == DateTime.MinValue ? string.Empty : time.ToString("hh:mm tt");
-            pbIcon.Image = icon;
-            lblDescription.AutoSize = false;
-            lblDescription.Size = new Size(205, 28);
-            lblDescription.AutoEllipsis = true;
+            get => lblDescription.Text;
+            set => lblDescription.Text = value;
+        }
+
+        [Category("Dashboard")]
+        public string Timestamp
+        {
+            get => lblTime.Text;
+            set => lblTime.Text = value;
+        }
+
+        [Category("Dashboard")]
+        public Image ActivityIcon
+        {
+            get => pbIcon.Image;
+            set => pbIcon.Image = value;
+        }
+
+        [Category("Dashboard")]
+        public Color AccentColor
+        {
+            get => lblTitle.ForeColor;
+            set => lblTitle.ForeColor = value;
+        }
+
+        public void SetData(string title, string description, DateTime time, Image icon, Color accent)
+        {
+            ActivityTitle = title;
+            Description = description;
+            Timestamp = time == DateTime.MinValue ? string.Empty : time.ToString("MMM d, h:mm tt");
+            ActivityIcon = icon;
+            AccentColor = accent;
         }
     }
 }

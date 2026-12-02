@@ -14,7 +14,7 @@ using OccupancyMonitor.Styles;
 
 namespace OccupancyMonitor.Forms
 {
-    public sealed class ucEmergencyControl : UserControl
+    public sealed partial class ucEmergencyControl : UserControl
     {
         private enum RecipientMode { Single, Selected, All }
 
@@ -22,7 +22,7 @@ namespace OccupancyMonitor.Forms
         private readonly RoomService _roomService;
         private readonly DeviceMonitoringService _deviceService;
         private readonly string _accessToken;
-        private readonly Timer _refreshTimer = new Timer { Interval = 30000 };
+        private readonly Timer _refreshTimer;
         private readonly List<RoomModel> _rooms = new List<RoomModel>();
         private readonly List<DeviceMonitoringStatusModel> _devices = new List<DeviceMonitoringStatusModel>();
         private readonly List<EmergencyBroadcastModel> _broadcasts = new List<EmergencyBroadcastModel>();
@@ -35,38 +35,34 @@ namespace OccupancyMonitor.Forms
         private bool _updatingChecks;
         private int? _viewBroadcastId;
         private EmergencyBroadcastModel _viewBroadcast;
-        private Panel _scrollHost;
-        private TableLayoutPanel _layout;
-        private Label _activeCount;
-        private Label _onlineCount;
-        private Label _offlineCount;
-        private Label _status;
-        private RadioButton _singleMode;
-        private RadioButton _selectedMode;
-        private RadioButton _allMode;
-        private ComboBox _singleRoom;
-        private FlowLayoutPanel _roomList;
-        private TextBox _message;
-        private Label _selectionNote;
-        private Button _send;
-        private Label _monitorHeadline;
-        private Label _monitorMeta;
-        private Label _monitorMessage;
-        private Label _monitorProgressText;
-        private ProgressBar _progress;
-        private FlowLayoutPanel _targetList;
-        private KryptonDataGridView _history;
-        private PaginationBar _pager;
+        public ucEmergencyControl()
+        {
+            InitializeComponent();
+            _scrollHost.Resize += (sender, args) => SizeLayout();
+            _targetList.Resize += (sender, args) =>
+            {
+                foreach (Control row in _targetList.Controls)
+                    row.Width = Math.Max(100, _targetList.ClientSize.Width - 24);
+            };
+            SizeLayout();
+        }
+
+        private void SizeLayout()
+        {
+            if (_layout == null || _scrollHost == null) return;
+            _layout.Size = new Size(Math.Max(870, _scrollHost.ClientSize.Width),
+                Math.Max(840, _scrollHost.ClientSize.Height));
+        }
 
         public ucEmergencyControl(EmergencyService service, RoomService roomService,
-            DeviceMonitoringService deviceService, string accessToken)
+            DeviceMonitoringService deviceService, string accessToken) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _roomService = roomService ?? throw new ArgumentNullException(nameof(roomService));
             _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
             _accessToken = accessToken;
-            BackColor = AppUiPalette.Page;
-            BuildLayout();
+            WireRuntimeEvents();
+            _refreshTimer = new Timer { Interval = 30000 };
             _refreshTimer.Tick += async (sender, args) =>
             {
                 if (Parent != null && Visible) await RefreshDataAsync();
@@ -79,6 +75,7 @@ namespace OccupancyMonitor.Forms
 
         public async Task RefreshDataAsync()
         {
+            if (_service == null) return;
             if (_loading || _submitting || IsDisposed || Disposing) return;
             _loading = true;
             _status.Text = "Refreshing rooms, devices and broadcasts…";
@@ -122,212 +119,30 @@ namespace OccupancyMonitor.Forms
             }
         }
 
-        private void BuildLayout()
+        private void WireRuntimeEvents()
         {
-            _scrollHost = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = AppUiPalette.Page };
-            Controls.Add(_scrollHost);
-            _layout = new TableLayoutPanel
+            _singleMode.CheckedChanged += (sender, args) =>
             {
-                Location = Point.Empty, ColumnCount = 1, RowCount = 5,
-                Padding = new Padding(18, 14, 18, 18), BackColor = AppUiPalette.Page
+                if (_singleMode.Checked) ChangeMode(RecipientMode.Single);
             };
-            _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            _layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));
-            _layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 92));
-            _layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            _layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 14));
-            _layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 235));
-            _scrollHost.Controls.Add(_layout);
-            _scrollHost.Resize += (sender, args) => SizeLayout();
-            SizeLayout();
-
-            var heading = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
-            heading.RowStyles.Add(new RowStyle(SizeType.Absolute, 31));
-            heading.RowStyles.Add(new RowStyle(SizeType.Absolute, 19));
-            heading.RowStyles.Add(new RowStyle(SizeType.Absolute, 16));
-            heading.Controls.Add(Label("Emergency Control", 18, true, AppUiPalette.Text), 0, 0);
-            heading.Controls.Add(Label("Send and monitor emergency notifications across registered rooms.", 9, false, AppUiPalette.Muted), 0, 1);
-            _status = Label("Loading…", 8, false, AppUiPalette.Muted);
-            heading.Controls.Add(_status, 0, 2);
-            _layout.Controls.Add(heading, 0, 0);
-
-            var cards = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0, 0, 0, 12) };
-            for (int i = 0; i < 3; i++) cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333F));
-            _activeCount = AddCard(cards, 0, "Active emergencies", "Broadcasts with pending delivery");
-            _onlineCount = AddCard(cards, 1, "Online devices", "Registered in active rooms");
-            _offlineCount = AddCard(cards, 2, "Offline devices", "Registered in active rooms");
-            _layout.Controls.Add(cards, 0, 1);
-
-            var middle = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
-            middle.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 53));
-            middle.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 47));
-            middle.Controls.Add(BuildBroadcastPanel(), 0, 0);
-            middle.Controls.Add(BuildMonitoringPanel(), 1, 0);
-            _layout.Controls.Add(middle, 0, 2);
-            _layout.Controls.Add(BuildHistoryPanel(), 0, 4);
-        }
-
-        private void SizeLayout()
-        {
-            if (_layout == null || _scrollHost == null) return;
-            _layout.Size = new Size(Math.Max(870, _scrollHost.ClientSize.Width),
-                Math.Max(840, _scrollHost.ClientSize.Height));
-        }
-
-        private static Label Label(string text, float size, bool bold, Color color)
-        {
-            return new Label { Text = text, Dock = DockStyle.Fill, AutoEllipsis = true,
-                TextAlign = ContentAlignment.MiddleLeft, ForeColor = color,
-                Font = new Font("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular) };
-        }
-
-        private static Panel Surface()
-        {
-            return new Panel { Dock = DockStyle.Fill, BackColor = AppUiPalette.Surface,
-                BorderStyle = BorderStyle.FixedSingle };
-        }
-
-        private static Label AddCard(TableLayoutPanel cards, int column, string title, string note)
-        {
-            var panel = Surface();
-            panel.Margin = new Padding(column == 0 ? 0 : 5, 0, column == 2 ? 0 : 5, 0);
-            var inner = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 7, 12, 6), RowCount = 3 };
-            inner.RowStyles.Add(new RowStyle(SizeType.Absolute, 20));
-            inner.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
-            inner.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            inner.Controls.Add(Label(title, 9, false, AppUiPalette.Muted), 0, 0);
-            var value = Label("—", 17, true, AppUiPalette.Text);
-            inner.Controls.Add(value, 0, 1);
-            inner.Controls.Add(Label(note, 8, false, AppUiPalette.Muted), 0, 2);
-            panel.Controls.Add(inner);
-            cards.Controls.Add(panel, column, 0);
-            return value;
-        }
-
-        private Control BuildBroadcastPanel()
-        {
-            var panel = Surface();
-            panel.Margin = new Padding(0, 0, 6, 0);
-            var body = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 10, 14, 12), RowCount = 8 };
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 19));
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
-            body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-            body.Controls.Add(Label("New Emergency Broadcast", 11, true, AppUiPalette.Text), 0, 0);
-            body.Controls.Add(Label("Select target recipients", 8, false, AppUiPalette.Muted), 0, 1);
-            var modes = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
-            _singleMode = new RadioButton { Text = "Single Room", AutoSize = true, Margin = new Padding(0, 5, 16, 0) };
-            _selectedMode = new RadioButton { Text = "Selected Rooms", Checked = true, AutoSize = true, Margin = new Padding(0, 5, 16, 0) };
-            _allMode = new RadioButton { Text = "All Rooms", AutoSize = true, Margin = new Padding(0, 5, 0, 0) };
-            modes.Controls.AddRange(new Control[] { _singleMode, _selectedMode, _allMode });
-            body.Controls.Add(modes, 0, 2);
-            _singleMode.CheckedChanged += (sender, args) => { if (_singleMode.Checked) ChangeMode(RecipientMode.Single); };
-            _selectedMode.CheckedChanged += (sender, args) => { if (_selectedMode.Checked) ChangeMode(RecipientMode.Selected); };
-            _allMode.CheckedChanged += (sender, args) => { if (_allMode.Checked) ChangeMode(RecipientMode.All); };
-            _singleRoom = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 9F), Margin = new Padding(0, 2, 0, 6) };
+            _selectedMode.CheckedChanged += (sender, args) =>
+            {
+                if (_selectedMode.Checked) ChangeMode(RecipientMode.Selected);
+            };
+            _allMode.CheckedChanged += (sender, args) =>
+            {
+                if (_allMode.Checked) ChangeMode(RecipientMode.All);
+            };
             _singleRoom.SelectedIndexChanged += (sender, args) => UpdateSelection();
-            body.Controls.Add(_singleRoom, 0, 3);
-            _roomList = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true,
-                BackColor = AppUiPalette.Page, Padding = new Padding(5) };
-            body.Controls.Add(_roomList, 0, 4);
-            body.Controls.Add(Label("Emergency message", 8, false, AppUiPalette.Muted), 0, 5);
-            _message = new TextBox { Dock = DockStyle.Fill, Multiline = true, MaxLength = 500,
-                Text = "Please remain calm. Follow administrator instructions.",
-                Font = new Font("Segoe UI", 9F), BorderStyle = BorderStyle.FixedSingle,
-                Margin = new Padding(0, 2, 0, 5) };
             _message.TextChanged += (sender, args) => UpdateSelection();
-            body.Controls.Add(_message, 0, 6);
-            var sendRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
-            sendRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
-            sendRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52));
-            _selectionNote = Label("Select a room to continue.", 8, false, AppUiPalette.Muted);
-            sendRow.Controls.Add(_selectionNote, 0, 0);
-            _send = new Button { Text = "Send Emergency Broadcast", Dock = DockStyle.Fill,
-                BackColor = AppUiPalette.Red, ForeColor = Color.White, FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold), Enabled = false };
-            _send.FlatAppearance.BorderSize = 0;
             _send.Click += async (sender, args) => await SendAsync();
-            sendRow.Controls.Add(_send, 1, 0);
-            body.Controls.Add(sendRow, 0, 7);
-            panel.Controls.Add(body);
-            return panel;
-        }
-
-        private Control BuildMonitoringPanel()
-        {
-            var panel = Surface();
-            panel.Margin = new Padding(6, 0, 0, 0);
-            var body = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 10, 14, 12), RowCount = 6 };
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 33));
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 16));
-            body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            body.Controls.Add(Label("Broadcast Monitoring", 11, true, AppUiPalette.Text), 0, 0);
-            _monitorHeadline = Label("No emergency broadcasts", 10, true, AppUiPalette.Text);
-            body.Controls.Add(_monitorHeadline, 0, 1);
-            var meta = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2 };
-            meta.RowStyles.Add(new RowStyle(SizeType.Absolute, 25));
-            meta.RowStyles.Add(new RowStyle(SizeType.Absolute, 27));
-            _monitorMeta = Label("Create a broadcast to monitor delivery.", 8, false, AppUiPalette.Muted);
-            _monitorMessage = Label("", 8, false, AppUiPalette.Muted);
-            meta.Controls.Add(_monitorMeta, 0, 0);
-            meta.Controls.Add(_monitorMessage, 0, 1);
-            body.Controls.Add(meta, 0, 2);
-            _monitorProgressText = Label("Confirmed receipt: 0 / 0", 9, true, AppUiPalette.Text);
-            body.Controls.Add(_monitorProgressText, 0, 3);
-            _progress = new ProgressBar { Dock = DockStyle.Fill, Maximum = 100, Style = ProgressBarStyle.Continuous,
-                Margin = new Padding(0, 0, 0, 5) };
-            body.Controls.Add(_progress, 0, 4);
-            _targetList = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true,
-                FlowDirection = FlowDirection.TopDown, WrapContents = false };
-            _targetList.Resize += (sender, args) =>
-            {
-                foreach (Control row in _targetList.Controls) row.Width = Math.Max(100, _targetList.ClientSize.Width - 24);
-            };
-            body.Controls.Add(_targetList, 0, 5);
-            panel.Controls.Add(body);
-            return panel;
-        }
-
-        private Control BuildHistoryPanel()
-        {
-            var panel = Surface();
-            panel.Margin = Padding.Empty;
-            var body = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12, 8, 12, 8), RowCount = 3 };
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
-            body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-            body.Controls.Add(Label("Recent Emergency Broadcast History", 10, true, AppUiPalette.Text), 0, 0);
-            _history = new KryptonDataGridView { Dock = DockStyle.Fill, AutoGenerateColumns = false,
-                AllowUserToAddRows = false, ReadOnly = true, MultiSelect = false,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect };
-            AppDataGridViewStyle.Apply(_history);
-            _history.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Broadcast ID", FillWeight = 16 });
-            _history.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Target rooms", FillWeight = 23 });
-            _history.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Date and time", FillWeight = 19 });
-            _history.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Confirmed", FillWeight = 13 });
-            _history.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Delivery status", FillWeight = 19 });
-            _history.Columns.Add(new DataGridViewButtonColumn { HeaderText = "", Text = "View details",
-                UseColumnTextForButtonValue = true, FillWeight = 13 });
             _history.CellContentClick += async (sender, args) =>
             {
                 if (args.RowIndex < 0 || args.ColumnIndex != 5) return;
                 var item = _history.Rows[args.RowIndex].Tag as EmergencyBroadcastModel;
                 if (item != null) await ViewBroadcastAsync(item.broadcast_id);
             };
-            body.Controls.Add(_history, 0, 1);
-            _pager = new PaginationBar(10, 25, 50) { Dock = DockStyle.Fill };
             _pager.PageChanged += (sender, args) => RenderHistory();
-            body.Controls.Add(_pager, 0, 2);
-            panel.Controls.Add(body);
-            return panel;
         }
 
         private void ChangeMode(RecipientMode mode)
@@ -619,57 +434,11 @@ namespace OccupancyMonitor.Forms
                 return "Cannot connect to the server. Check the connection.";
             return "Unable to load emergency data: " + error.Message;
         }
-    }
 
-    internal sealed class EmergencyConfirmationForm : Form
-    {
-        internal EmergencyConfirmationForm(List<string> roomNames, int offlineCount, string message)
+        private void visual5_Click(object sender, EventArgs e)
         {
-            Text = "Confirm emergency broadcast";
-            StartPosition = FormStartPosition.CenterParent;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MinimizeBox = false;
-            MaximizeBox = false;
-            ShowInTaskbar = false;
-            ClientSize = new Size(480, 360);
-            BackColor = AppUiPalette.Surface;
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20), RowCount = 6 };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 82));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 43));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            layout.Controls.Add(new Label { Dock = DockStyle.Fill, Text = "Confirm Emergency Broadcast",
-                Font = new Font("Segoe UI", 14F, FontStyle.Bold), ForeColor = AppUiPalette.Text }, 0, 0);
-            layout.Controls.Add(new Label { Dock = DockStyle.Fill,
-                Text = roomNames.Count + " target " + (roomNames.Count == 1 ? "room" : "rooms") + ":",
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold), ForeColor = AppUiPalette.Text }, 0, 1);
-            layout.Controls.Add(new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true,
-                ScrollBars = ScrollBars.Vertical, Text = string.Join(", ", roomNames),
-                Font = new Font("Segoe UI", 9F) }, 0, 2);
-            layout.Controls.Add(new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true,
-                ScrollBars = ScrollBars.Vertical, Text = message,
-                Font = new Font("Segoe UI", 9F), Margin = new Padding(0, 8, 0, 0) }, 0, 3);
-            layout.Controls.Add(new Label { Dock = DockStyle.Fill,
-                Text = offlineCount == 0 ? "All selected devices currently report online." :
-                    offlineCount + " selected " + (offlineCount == 1 ? "room has" : "rooms have") +
-                    " offline/unknown devices. Delivery may remain pending; this broadcast still targets them.",
-                ForeColor = offlineCount == 0 ? AppUiPalette.Muted : AppUiPalette.Amber,
-                Font = new Font("Segoe UI", 9F), AutoEllipsis = true }, 0, 4);
-            var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
-            var confirm = new Button { Text = "Confirm & Send", Width = 140, Height = 31,
-                DialogResult = DialogResult.OK, BackColor = AppUiPalette.Red,
-                ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
-            confirm.FlatAppearance.BorderSize = 0;
-            var cancel = new Button { Text = "Cancel", Width = 90, Height = 31,
-                DialogResult = DialogResult.Cancel };
-            buttons.Controls.Add(confirm);
-            buttons.Controls.Add(cancel);
-            layout.Controls.Add(buttons, 0, 5);
-            Controls.Add(layout);
-            AcceptButton = confirm;
-            CancelButton = cancel;
+
         }
     }
+
 }
