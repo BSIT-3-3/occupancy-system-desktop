@@ -15,6 +15,7 @@ using OccupancyMonitor.Controls;
 using OccupancyMonitor.Forms;
 using OccupancyMonitor.Models;
 using OccupancyMonitor.Services;
+using OccupancyMonitor.Services.Realtime;
 using OccupancyMonitor.Styles;
 
 namespace OccupancyMonitor
@@ -27,6 +28,7 @@ namespace OccupancyMonitor
         private ucUserProfile _userManagement;
         private readonly DeviceMonitoringService _deviceMonitoringService;
         private readonly string _accessToken;
+        private readonly IRealtimeService _realtimeService;
         private readonly Timer _deviceMonitoringTimer;
         private bool _isRefreshingDeviceMonitoring;
         private ucDeviceMonitoring _roomMonitoring;
@@ -35,6 +37,9 @@ namespace OccupancyMonitor
         private const int DeviceSubmenuExpandedHeight = 100;
         private readonly Timer _deviceSubmenuAnimationTimer;
         private bool _deviceSubmenuExpanded;
+        private bool _isClosingForSessionEnd;
+        private bool _sessionShutdownComplete;
+        public IRealtimeService RealtimeService { get { return _realtimeService; } }
         public MainForm()
         {
             InitializeComponent();
@@ -42,13 +47,19 @@ namespace OccupancyMonitor
 
         public MainForm(string accesstoken, ApiClient apiClient) : this(accesstoken, apiClient, null) { }
 
-        public MainForm(string accesstoken, ApiClient apiClient, LoginUser currentUser) : this()
+        public MainForm(string accesstoken, ApiClient apiClient, LoginUser currentUser)
+            : this(accesstoken, apiClient, currentUser, apiClient == null ? null : new SocketIoRealtimeService(apiClient.BaseAddress)) { }
+
+        public MainForm(string accesstoken, ApiClient apiClient, LoginUser currentUser, IRealtimeService realtimeService) : this()
         {
             InitializeSharedHeader(apiClient, accesstoken);
+            _realtimeService = realtimeService;
             kbtnAssistance.Click += kbtnAssistance_Click;
             _deviceSubmenuAnimationTimer = new Timer { Interval = 15 };
             _deviceSubmenuAnimationTimer.Tick += AnimateDeviceSubmenu;
             FormClosed += (sender, args) => _deviceSubmenuAnimationTimer.Dispose();
+            FormClosing += MainForm_FormClosing;
+            FormClosed += (sender, args) => { if (_realtimeService != null) _realtimeService.Dispose(); };
             _accessToken = accesstoken;
             _deviceMonitoringService = new DeviceMonitoringService(apiClient);
             _deviceMonitoringTimer = new Timer { Interval = 30000 };
@@ -83,6 +94,11 @@ namespace OccupancyMonitor
         private async void MainForm_Load(object sender, EventArgs e)
         {
             if (_deviceMonitoringService == null) return;
+            if (_realtimeService != null)
+            {
+                try { await _realtimeService.ConnectAsync(_accessToken); }
+                catch (Exception error) { Trace.TraceWarning("Realtime startup failed with {0}; REST operations remain available.", error.GetType().Name); }
+            }
             kbtnDashboard.StateCommon.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
             kbtnDashboard.StateCommon.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
             kbtnDashboard.OverrideFocus.Border.Draw = InheritBool.False;
@@ -90,6 +106,29 @@ namespace OccupancyMonitor
             await RefreshDeviceMonitoringAsync();
             await _notificationCenter.RefreshAsync();
             _deviceMonitoringTimer.Start();
+        }
+
+        private async void MainForm_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            if (_sessionShutdownComplete || _realtimeService == null) return;
+            e.Cancel = true;
+            if (_isClosingForSessionEnd) return;
+
+            _isClosingForSessionEnd = true;
+            try
+            {
+                await _realtimeService.DisconnectAsync();
+            }
+            catch (Exception error)
+            {
+                Trace.TraceWarning("Realtime shutdown failed with {0}.", error.GetType().Name);
+            }
+            finally
+            {
+                _realtimeService.Dispose();
+                _sessionShutdownComplete = true;
+                if (!IsDisposed && IsHandleCreated) BeginInvoke(new Action(Close));
+            }
         }
 
         private async Task RefreshDeviceMonitoringAsync()

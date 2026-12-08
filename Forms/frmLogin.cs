@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using OccupancyMonitor;
 using OccupancyMonitor.Services;
+using OccupancyMonitor.Services.Realtime;
 using OccupancyMonitor.Models;
 using System.Net.Http;
 namespace WindowsFormsApp1
@@ -43,7 +44,9 @@ namespace WindowsFormsApp1
             try
             {
                 var result = await _loginService.LoginAsync(request);
-                var mainForm = new MainForm(result.access_token, _apiClient, result.User);
+                var realtimeService = new SocketIoRealtimeService(_apiClient.BaseAddress);
+                var mainForm = new MainForm(result.access_token, _apiClient, result.User, realtimeService);
+                mainForm.FormClosed += (closedForm, args) => { if (!IsDisposed) Show(); };
                 this.Hide();
                 mainForm.Show();
             }

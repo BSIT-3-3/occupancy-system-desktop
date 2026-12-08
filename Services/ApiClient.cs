@@ -20,6 +20,8 @@ namespace OccupancyMonitor.Services
             _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         }
 
+        public System.Uri BaseAddress { get { return _httpClient.BaseAddress; } }
+
         public async Task<TResponse> GetAsync<TResponse>(string path, string accessToken = null)
         {
             using (var request = new HttpRequestMessage(HttpMethod.Get, path))
