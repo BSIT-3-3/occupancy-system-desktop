@@ -410,7 +410,6 @@ namespace OccupancyMonitor.Forms
             this.Controls.Add(this.kdgvRooms);
             this.Name = "ucRoom";
             this.Size = new System.Drawing.Size(1047, 618);
-            this.Load += new System.EventHandler(this.ucRoom_Load);
             ((System.ComponentModel.ISupportInitialize)(this.kdgvRooms)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.cbStatusFilter)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.cbStatus)).EndInit();

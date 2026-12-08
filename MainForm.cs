@@ -77,7 +77,7 @@ namespace OccupancyMonitor
                 roomService, _deviceMonitoringService, accesstoken,
                 currentUser != null && string.Equals(currentUser.Role_Name, "ADMIN", StringComparison.OrdinalIgnoreCase)
                     && string.Equals(currentUser.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase));
-            _room = new ucRoom(roomService, accesstoken);
+            _room = new ucRoom(roomService, accesstoken, _realtimeService);
             _emergencyControl = new ucEmergencyControl(new EmergencyService(apiClient),
                 roomService, _deviceMonitoringService, accesstoken);
             kbtnEmergency.Click += kBtnActiveEmergency_Click;
@@ -343,9 +343,10 @@ namespace OccupancyMonitor
             ShowScreen(_userManagement);
         }
 
-        private void btnRoomManagement_Click(object sender, EventArgs e)
+        private async void btnRoomManagement_Click(object sender, EventArgs e)
         {
             ShowScreen(_room);
+            await _room.RefreshDataAsync();
         }
 
         private async void btnDeviceManagement_Click(object sender, EventArgs e)
