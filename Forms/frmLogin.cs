@@ -43,7 +43,7 @@ namespace WindowsFormsApp1
             try
             {
                 var result = await _loginService.LoginAsync(request);
-                var mainForm = new MainForm(result.access_token, _apiClient);
+                var mainForm = new MainForm(result.access_token, _apiClient, result.User);
                 this.Hide();
                 mainForm.Show();
             }

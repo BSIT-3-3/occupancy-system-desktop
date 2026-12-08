@@ -30,6 +30,7 @@ namespace OccupancyMonitor.Models
         public string Username { get; set; } = string.Empty;
         public string Full_Name { get; set; } = null;
         public int Role_Id { get; set; }
+        public string Role_Name { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
     }
 

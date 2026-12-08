@@ -35,5 +35,21 @@ namespace OccupancyMonitor.Services
                 "assistance-requests/" + requestId,
                 new AssistanceStatusUpdateRequest { status = status }, accessToken);
         }
+
+        public Task<AssistanceRequestModel> UpdateAdminNotesAsync(int requestId, string adminNotes, string accessToken)
+        {
+            if (requestId <= 0) throw new ArgumentOutOfRangeException(nameof(requestId));
+            if (adminNotes != null && adminNotes.Length > 2000)
+                throw new ArgumentException("Admin notes cannot exceed 2000 characters.", nameof(adminNotes));
+            return _apiClient.PutAsync<AssistanceAdminNotesUpdateRequest, AssistanceRequestModel>(
+                "assistance-requests/" + requestId,
+                new AssistanceAdminNotesUpdateRequest { admin_notes = adminNotes }, accessToken);
+        }
+
+        public Task<AssistanceDeleteResponse> DeleteRequestAsync(int requestId, string accessToken)
+        {
+            if (requestId <= 0) throw new ArgumentOutOfRangeException(nameof(requestId));
+            return _apiClient.DeleteAsync<AssistanceDeleteResponse>("assistance-requests/" + requestId, accessToken);
+        }
     }
 }

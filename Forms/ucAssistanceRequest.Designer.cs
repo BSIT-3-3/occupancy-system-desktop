@@ -55,6 +55,9 @@ namespace OccupancyMonitor.Forms
         private System.Windows.Forms.FlowLayoutPanel _timeline;
         private System.Windows.Forms.Button _acknowledgeButton;
         private System.Windows.Forms.Button _resolveButton;
+        private System.Windows.Forms.TableLayoutPanel _adminActions;
+        private System.Windows.Forms.Button _editButton;
+        private System.Windows.Forms.Button _deleteButton;
         private System.Windows.Forms.DataGridViewTextBoxColumn _gridColumn0;
         private System.Windows.Forms.DataGridViewTextBoxColumn _gridColumn1;
         private System.Windows.Forms.DataGridViewTextBoxColumn _gridColumn2;
@@ -129,6 +132,9 @@ namespace OccupancyMonitor.Forms
             this._timeline = new System.Windows.Forms.FlowLayoutPanel();
             this._acknowledgeButton = new System.Windows.Forms.Button();
             this._resolveButton = new System.Windows.Forms.Button();
+            this._adminActions = new System.Windows.Forms.TableLayoutPanel();
+            this._editButton = new System.Windows.Forms.Button();
+            this._deleteButton = new System.Windows.Forms.Button();
             this.visual1.SuspendLayout();
             this.visual2.SuspendLayout();
             this.visual6.SuspendLayout();
@@ -725,18 +731,20 @@ namespace OccupancyMonitor.Forms
             this.visual36.Controls.Add(this._timeline, 0, 4);
             this.visual36.Controls.Add(this._acknowledgeButton, 0, 5);
             this.visual36.Controls.Add(this._resolveButton, 0, 6);
+            this.visual36.Controls.Add(this._adminActions, 0, 7);
             this.visual36.Dock = System.Windows.Forms.DockStyle.Fill;
             this.visual36.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
             this.visual36.Location = new System.Drawing.Point(587, 0);
             this.visual36.Margin = new System.Windows.Forms.Padding(0);
             this.visual36.Name = "visual36";
             this.visual36.Padding = new System.Windows.Forms.Padding(12, 10, 12, 10);
-            this.visual36.RowCount = 7;
+            this.visual36.RowCount = 8;
             this.visual36.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 26F));
             this.visual36.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 60F));
             this.visual36.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 68F));
             this.visual36.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 27F));
             this.visual36.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.visual36.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 36F));
             this.visual36.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 36F));
             this.visual36.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 36F));
             this.visual36.Size = new System.Drawing.Size(346, 369);
@@ -994,6 +1002,39 @@ namespace OccupancyMonitor.Forms
             this._resolveButton.TabIndex = 6;
             this._resolveButton.Text = "Mark as Resolved";
             this._resolveButton.UseVisualStyleBackColor = false;
+            // _adminActions
+            this._adminActions.ColumnCount = 2;
+            this._adminActions.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this._adminActions.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this._adminActions.Controls.Add(this._editButton, 0, 0);
+            this._adminActions.Controls.Add(this._deleteButton, 1, 0);
+            this._adminActions.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._adminActions.Margin = new System.Windows.Forms.Padding(0, 4, 0, 0);
+            this._adminActions.Name = "_adminActions";
+            this._adminActions.RowCount = 1;
+            this._adminActions.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            // _editButton
+            this._editButton.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this._editButton.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._editButton.Enabled = false;
+            this._editButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this._editButton.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this._editButton.ForeColor = System.Drawing.Color.White;
+            this._editButton.Margin = new System.Windows.Forms.Padding(0, 0, 5, 0);
+            this._editButton.Name = "_editButton";
+            this._editButton.Text = "Edit Request";
+            this._editButton.UseVisualStyleBackColor = false;
+            // _deleteButton
+            this._deleteButton.BackColor = System.Drawing.Color.FromArgb(164, 63, 70);
+            this._deleteButton.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._deleteButton.Enabled = false;
+            this._deleteButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this._deleteButton.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this._deleteButton.ForeColor = System.Drawing.Color.White;
+            this._deleteButton.Margin = new System.Windows.Forms.Padding(5, 0, 0, 0);
+            this._deleteButton.Name = "_deleteButton";
+            this._deleteButton.Text = "Delete Request";
+            this._deleteButton.UseVisualStyleBackColor = false;
             // 
             // ucAssistanceRequest
             // 

@@ -40,7 +40,9 @@ namespace OccupancyMonitor
             InitializeComponent();
         }
 
-        public MainForm(string accesstoken, ApiClient apiClient) : this()
+        public MainForm(string accesstoken, ApiClient apiClient) : this(accesstoken, apiClient, null) { }
+
+        public MainForm(string accesstoken, ApiClient apiClient, LoginUser currentUser) : this()
         {
             InitializeSharedHeader(apiClient, accesstoken);
             kbtnAssistance.Click += kbtnAssistance_Click;
@@ -61,7 +63,9 @@ namespace OccupancyMonitor
             _dashboard.ConfigureRuntime(dashboardService, accesstoken);
             var roomService = new RoomService(apiClient);
             _assistanceRequests = new ucAssistanceRequest(new AssistanceService(apiClient),
-                roomService, _deviceMonitoringService, accesstoken);
+                roomService, _deviceMonitoringService, accesstoken,
+                currentUser != null && string.Equals(currentUser.Role_Name, "ADMIN", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(currentUser.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase));
             _room = new ucRoom(roomService, accesstoken);
             _emergencyControl = new ucEmergencyControl(new EmergencyService(apiClient),
                 roomService, _deviceMonitoringService, accesstoken);

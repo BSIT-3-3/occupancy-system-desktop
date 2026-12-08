@@ -7,6 +7,7 @@ $names=@('OccupancyMonitor.MainForm','OccupancyMonitor.Forms.Dashboard',
     'OccupancyMonitor.Forms.ucRoom','OccupancyMonitor.Forms.uccDeviceManagement',
     'OccupancyMonitor.Forms.ucDeviceMonitoring','OccupancyMonitor.Forms.ucUserProfile',
     'OccupancyMonitor.Forms.RoomEditorForm','OccupancyMonitor.Forms.EmergencyConfirmationForm',
+    'OccupancyMonitor.Forms.EditAssistanceRequestForm',
     'OccupancyMonitor.Forms.RoomManagement','WindowsFormsApp1.frmLogin',
     'OccupancyMonitor.Controls.NotificationCenter','OccupancyMonitor.Controls.PaginationBar')
 foreach($name in $names) {

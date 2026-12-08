@@ -30,6 +30,7 @@ namespace OccupancyMonitor.Forms
             internal string DeviceId;
             internal string DeviceStatus;
             internal string Remarks;
+            internal string AdminNotes;
             internal DateTime RequestedAt;
             internal DateTime? AcknowledgedAt;
             internal DateTime? ResolvedAt;
@@ -47,6 +48,7 @@ namespace OccupancyMonitor.Forms
         private readonly RoomService _roomService;
         private readonly DeviceMonitoringService _deviceService;
         private readonly string _accessToken;
+        private readonly bool _canManage;
         private readonly Timer _refreshTimer;
         private readonly List<AssistanceRow> _requests = new List<AssistanceRow>();
         private AssistanceRow _selected;
@@ -102,12 +104,19 @@ namespace OccupancyMonitor.Forms
         }
 
         public ucAssistanceRequest(AssistanceService service, RoomService roomService,
-            DeviceMonitoringService deviceService, string accessToken) : this()
+            DeviceMonitoringService deviceService, string accessToken) :
+            this(service, roomService, deviceService, accessToken, false) { }
+
+        public ucAssistanceRequest(AssistanceService service, RoomService roomService,
+            DeviceMonitoringService deviceService, string accessToken, bool canManage) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _roomService = roomService ?? throw new ArgumentNullException(nameof(roomService));
             _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
             _accessToken = accessToken;
+            _canManage = canManage;
+            _adminActions.Visible = canManage;
+            visual36.RowStyles[7].Height = canManage ? 36F : 0F;
             WireRuntimeEvents();
             _refreshTimer = new Timer { Interval = 30000 };
             _refreshTimer.Tick += async (sender, args) =>
@@ -187,6 +196,7 @@ namespace OccupancyMonitor.Forms
                 DeviceStatus = !string.IsNullOrWhiteSpace(item.device_id) &&
                     statuses.TryGetValue(item.device_id, out deviceStatus) ? deviceStatus : "Unavailable",
                 Remarks = item.remarks,
+                AdminNotes = item.admin_notes,
                 RequestedAt = item.requested_at.Value.ToLocalTime().DateTime,
                 AcknowledgedAt = item.acknowledged_at?.ToLocalTime().DateTime,
                 ResolvedAt = item.resolved_at?.ToLocalTime().DateTime,
@@ -245,6 +255,8 @@ namespace OccupancyMonitor.Forms
                 await ChangeSelectedStatusAsync(RequestStatus.Acknowledged);
             _resolveButton.Click += async (sender, args) =>
                 await ChangeSelectedStatusAsync(RequestStatus.Resolved);
+            _editButton.Click += async (sender, args) => await EditSelectedAsync();
+            _deleteButton.Click += async (sender, args) => await DeleteSelectedAsync();
         }
 
         private void UpdateSummary()
@@ -361,6 +373,8 @@ namespace OccupancyMonitor.Forms
                 item.DeviceStatus == "OFFLINE" ? AppUiPalette.Amber : AppUiPalette.Muted;
             _acknowledgeButton.Enabled = _loaded && !_saving && item != null && item.Status == RequestStatus.Pending;
             _resolveButton.Enabled = _loaded && !_saving && item != null && item.Status == RequestStatus.Acknowledged;
+            _editButton.Enabled = _canManage && _loaded && !_saving && item != null;
+            _deleteButton.Enabled = _canManage && _loaded && !_saving && item != null;
             _timeline.SuspendLayout();
             while (_timeline.Controls.Count > 0) _timeline.Controls[0].Dispose();
             if (item != null)
@@ -369,7 +383,12 @@ namespace OccupancyMonitor.Forms
                 if (item.AcknowledgedAt.HasValue) AddTimelineEvent("Request acknowledged", item.AcknowledgedAt.Value, AppUiPalette.Accent);
                 if (item.ResolvedAt.HasValue) AddTimelineEvent("Request resolved", item.ResolvedAt.Value, AppUiPalette.Green);
                 if (!string.IsNullOrWhiteSpace(item.Remarks))
-                    _timeline.Controls.Add(new Label { Text = "Note: " + item.Remarks,
+                    _timeline.Controls.Add(new Label { Text = "Device note: " + item.Remarks,
+                        Width = Math.Max(180, _timeline.ClientSize.Width - 48), Height = 42,
+                        Font = new Font("Segoe UI", 8F), ForeColor = AppUiPalette.Muted,
+                        AutoEllipsis = true, Margin = new Padding(18, 5, 0, 0) });
+                if (!string.IsNullOrWhiteSpace(item.AdminNotes))
+                    _timeline.Controls.Add(new Label { Text = "Admin note: " + item.AdminNotes,
                         Width = Math.Max(180, _timeline.ClientSize.Width - 48), Height = 42,
                         Font = new Font("Segoe UI", 8F), ForeColor = AppUiPalette.Muted,
                         AutoEllipsis = true, Margin = new Padding(18, 5, 0, 0) });
@@ -422,6 +441,74 @@ namespace OccupancyMonitor.Forms
                     if (!IsDisposed && !Disposing && result != null) _loadStatus.Text = result;
                 }
             }
+        }
+
+        private async Task EditSelectedAsync()
+        {
+            if (!_canManage || !_loaded || _saving || _selected == null) return;
+            AssistanceRow selected = _selected;
+            string adminNotes;
+            using (var dialog = new EditAssistanceRequestForm(selected.BackendId, selected.Room, selected.AdminNotes))
+            {
+                if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+                adminNotes = dialog.AdminNotes;
+            }
+            _saving = true;
+            UpdateDetails();
+            string result;
+            try
+            {
+                AssistanceRequestModel updated = await _service.UpdateAdminNotesAsync(selected.BackendId, adminNotes, _accessToken);
+                if (IsDisposed || Disposing) return;
+                if (updated == null || updated.assistance_request_id != selected.BackendId)
+                    throw new InvalidOperationException("The server did not confirm the request update.");
+                result = "Request #" + selected.BackendId + " updated.";
+            }
+            catch (Exception error)
+            {
+                result = ErrorText(error);
+            }
+            finally
+            {
+                _saving = false;
+            }
+            if (IsDisposed || Disposing) return;
+            await RefreshDataAsync();
+            if (!IsDisposed && !Disposing)
+                _loadStatus.Text = _loaded ? result : result + " Reload failed: " + _loadStatus.Text;
+        }
+
+        private async Task DeleteSelectedAsync()
+        {
+            if (!_canManage || !_loaded || _saving || _selected == null) return;
+            int requestId = _selected.BackendId;
+            if (MessageBox.Show(FindForm(),
+                    "Delete request #" + requestId + "? Its original event remains in the activity history.",
+                    "Delete Assistance Request", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                return;
+            _saving = true;
+            UpdateDetails();
+            string result;
+            try
+            {
+                AssistanceDeleteResponse deleted = await _service.DeleteRequestAsync(requestId, _accessToken);
+                if (IsDisposed || Disposing) return;
+                if (deleted == null || deleted.assistance_request_id != requestId)
+                    throw new InvalidOperationException("The server did not confirm deletion.");
+                result = "Request #" + requestId + " deleted.";
+            }
+            catch (Exception error)
+            {
+                result = ErrorText(error);
+            }
+            finally
+            {
+                _saving = false;
+            }
+            if (IsDisposed || Disposing) return;
+            await RefreshDataAsync();
+            if (!IsDisposed && !Disposing)
+                _loadStatus.Text = _loaded ? result : result + " Reload failed: " + _loadStatus.Text;
         }
 
         private static string ErrorText(Exception error)

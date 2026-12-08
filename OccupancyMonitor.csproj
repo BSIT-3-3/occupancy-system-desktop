@@ -177,6 +177,12 @@
     <Compile Include="Forms\DeviceHistoryForm.Designer.cs">
       <DependentUpon>DeviceHistoryForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="Forms\EditAssistanceRequestForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\EditAssistanceRequestForm.Designer.cs">
+      <DependentUpon>EditAssistanceRequestForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\Dashboard.Designer.cs">
       <DependentUpon>Dashboard.cs</DependentUpon>
     </Compile>
@@ -298,6 +304,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\DeviceHistoryForm.resx">
       <DependentUpon>DeviceHistoryForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\EditAssistanceRequestForm.resx">
+      <DependentUpon>EditAssistanceRequestForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\ucAssistanceRequest.resx">
       <DependentUpon>ucAssistanceRequest.cs</DependentUpon>
