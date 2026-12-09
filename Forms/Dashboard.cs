@@ -386,5 +386,10 @@ namespace OccupancyMonitor.Forms
         {
 
         }
+
+        private void roomCard1_Load(object sender, EventArgs e)
+        {
+
+        }
     }
 }

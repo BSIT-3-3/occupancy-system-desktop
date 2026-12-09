@@ -261,11 +261,11 @@ namespace OccupancyMonitor.Forms
             // 
             this.flpRooms.AutoScroll = true;
             this.flpRooms.BackColor = System.Drawing.Color.White;
-            this.flpRooms.Controls.Add(this.roomCard1);
             this.flpRooms.Controls.Add(this.roomCard2);
             this.flpRooms.Controls.Add(this.roomCard3);
             this.flpRooms.Controls.Add(this.roomCard4);
             this.flpRooms.Controls.Add(this.roomCard5);
+            this.flpRooms.Controls.Add(this.roomCard1);
             this.flpRooms.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpRooms.Location = new System.Drawing.Point(0, 42);
             this.flpRooms.Margin = new System.Windows.Forms.Padding(0);
@@ -279,7 +279,7 @@ namespace OccupancyMonitor.Forms
             this.roomCard1.BackColor = System.Drawing.Color.White;
             this.roomCard1.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.roomCard1.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.roomCard1.Location = new System.Drawing.Point(14, 4);
+            this.roomCard1.Location = new System.Drawing.Point(14, 200);
             this.roomCard1.Margin = new System.Windows.Forms.Padding(0, 0, 10, 10);
             this.roomCard1.Name = "roomCard1";
             this.roomCard1.RoomTitle = "Room";
@@ -288,13 +288,14 @@ namespace OccupancyMonitor.Forms
             this.roomCard1.StatusColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
             this.roomCard1.StatusText = "Status";
             this.roomCard1.TabIndex = 0;
+            this.roomCard1.Load += new System.EventHandler(this.roomCard1_Load);
             // 
             // roomCard2
             // 
             this.roomCard2.BackColor = System.Drawing.Color.White;
             this.roomCard2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.roomCard2.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.roomCard2.Location = new System.Drawing.Point(214, 4);
+            this.roomCard2.Location = new System.Drawing.Point(14, 4);
             this.roomCard2.Margin = new System.Windows.Forms.Padding(0, 0, 10, 10);
             this.roomCard2.Name = "roomCard2";
             this.roomCard2.RoomTitle = "Room";
@@ -309,7 +310,7 @@ namespace OccupancyMonitor.Forms
             this.roomCard3.BackColor = System.Drawing.Color.White;
             this.roomCard3.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.roomCard3.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.roomCard3.Location = new System.Drawing.Point(14, 102);
+            this.roomCard3.Location = new System.Drawing.Point(214, 4);
             this.roomCard3.Margin = new System.Windows.Forms.Padding(0, 0, 10, 10);
             this.roomCard3.Name = "roomCard3";
             this.roomCard3.RoomTitle = "Room";
@@ -324,7 +325,7 @@ namespace OccupancyMonitor.Forms
             this.roomCard4.BackColor = System.Drawing.Color.White;
             this.roomCard4.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.roomCard4.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.roomCard4.Location = new System.Drawing.Point(214, 102);
+            this.roomCard4.Location = new System.Drawing.Point(14, 102);
             this.roomCard4.Margin = new System.Windows.Forms.Padding(0, 0, 10, 10);
             this.roomCard4.Name = "roomCard4";
             this.roomCard4.RoomTitle = "Room";
@@ -339,7 +340,7 @@ namespace OccupancyMonitor.Forms
             this.roomCard5.BackColor = System.Drawing.Color.White;
             this.roomCard5.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.roomCard5.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.roomCard5.Location = new System.Drawing.Point(14, 200);
+            this.roomCard5.Location = new System.Drawing.Point(214, 102);
             this.roomCard5.Margin = new System.Windows.Forms.Padding(0, 0, 10, 10);
             this.roomCard5.Name = "roomCard5";
             this.roomCard5.RoomTitle = "Room";
