@@ -71,12 +71,13 @@ namespace OccupancyMonitor
             lblConnection.Text = "Device status loading";
             var dashboardService = new DashboardService(apiClient);
             _dashboard = dashboard1;
-            _dashboard.ConfigureRuntime(dashboardService, accesstoken);
+            _dashboard.ConfigureRuntime(dashboardService, accesstoken, _realtimeService);
             var roomService = new RoomService(apiClient);
             _assistanceRequests = new ucAssistanceRequest(new AssistanceService(apiClient),
                 roomService, _deviceMonitoringService, accesstoken,
                 currentUser != null && string.Equals(currentUser.Role_Name, "ADMIN", StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(currentUser.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase));
+                    && string.Equals(currentUser.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase),
+                _realtimeService);
             _room = new ucRoom(roomService, accesstoken, _realtimeService);
             _emergencyControl = new ucEmergencyControl(new EmergencyService(apiClient),
                 roomService, _deviceMonitoringService, accesstoken);

@@ -4,12 +4,17 @@ using System.Drawing;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Diagnostics;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using OccupancyMonitor.Controls;
 using OccupancyMonitor.Models;
 using OccupancyMonitor.Services;
+using OccupancyMonitor.Services.Realtime;
+using OccupancyMonitor.Models.Realtime;
 using OccupancyMonitor.Styles;
+using Timer = System.Windows.Forms.Timer;
 
 namespace OccupancyMonitor.Forms
 {
@@ -49,6 +54,7 @@ namespace OccupancyMonitor.Forms
         private readonly DeviceMonitoringService _deviceService;
         private readonly string _accessToken;
         private readonly bool _canManage;
+        private readonly IRealtimeService _realtimeService;
         private readonly Timer _refreshTimer;
         private readonly List<AssistanceRow> _requests = new List<AssistanceRow>();
         private AssistanceRow _selected;
@@ -58,6 +64,12 @@ namespace OccupancyMonitor.Forms
         private bool _loaded;
         private bool _loading;
         private bool _saving;
+        private bool _refreshPending;
+        private bool _automaticRefreshDeferred;
+        private bool _editDialogOpen;
+        private bool _disposed;
+        private Task _eventRefreshTask;
+        private CancellationTokenSource _eventRefreshCancellation;
         private int _sortColumn = -1;
         private bool _sortAscending = true;
 
@@ -108,38 +120,94 @@ namespace OccupancyMonitor.Forms
             this(service, roomService, deviceService, accessToken, false) { }
 
         public ucAssistanceRequest(AssistanceService service, RoomService roomService,
-            DeviceMonitoringService deviceService, string accessToken, bool canManage) : this()
+            DeviceMonitoringService deviceService, string accessToken, bool canManage) :
+            this(service, roomService, deviceService, accessToken, canManage, null) { }
+
+        public ucAssistanceRequest(AssistanceService service, RoomService roomService,
+            DeviceMonitoringService deviceService, string accessToken, bool canManage,
+            IRealtimeService realtimeService) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _roomService = roomService ?? throw new ArgumentNullException(nameof(roomService));
             _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
             _accessToken = accessToken;
             _canManage = canManage;
+            _realtimeService = realtimeService;
             _adminActions.Visible = canManage;
             visual36.RowStyles[7].Height = canManage ? 36F : 0F;
             WireRuntimeEvents();
+            if (_realtimeService != null)
+            {
+                _realtimeService.AssistanceCreated += RealtimeService_AssistanceChanged;
+                _realtimeService.AssistanceUpdated += RealtimeService_AssistanceChanged;
+                _realtimeService.ConnectionRestored += RealtimeService_ConnectionRestored;
+            }
             _refreshTimer = new Timer { Interval = 30000 };
             _refreshTimer.Tick += async (sender, args) =>
             {
                 if (Parent != null && Visible) await RefreshDataAsync();
             };
             _refreshTimer.Start();
-            Disposed += (sender, args) => _refreshTimer.Dispose();
+            Disposed += (sender, args) =>
+            {
+                _disposed = true;
+                _refreshTimer.Stop();
+                _refreshTimer.Dispose();
+                if (_eventRefreshCancellation != null)
+                {
+                    _eventRefreshCancellation.Cancel();
+                    _eventRefreshCancellation.Dispose();
+                    _eventRefreshCancellation = null;
+                }
+                if (_realtimeService != null)
+                {
+                    _realtimeService.AssistanceCreated -= RealtimeService_AssistanceChanged;
+                    _realtimeService.AssistanceUpdated -= RealtimeService_AssistanceChanged;
+                    _realtimeService.ConnectionRestored -= RealtimeService_ConnectionRestored;
+                }
+            };
         }
 
         public async Task RefreshDataAsync()
         {
             if (_service == null) return;
-            if (_loading || _saving || IsDisposed || Disposing) return;
+            if (_disposed || IsDisposed || Disposing) return;
+            if (_saving || _editDialogOpen)
+            {
+                _automaticRefreshDeferred = true;
+                return;
+            }
+            if (_loading)
+            {
+                _refreshPending = true;
+                return;
+            }
             _loading = true;
-            _loadStatus.Text = "Loading assistance requests…";
+            Trace.TraceInformation("Assistance REST refresh started.");
+            try
+            {
+                do
+                {
+                    _refreshPending = false;
+                    await RefreshDataOnceAsync();
+                } while (_refreshPending && !_saving && !_editDialogOpen && !_disposed && !IsDisposed && !Disposing);
+            }
+            finally
+            {
+                _loading = false;
+                if (!IsDisposed && !Disposing) UpdateDetails();
+            }
+        }
+
+        private async Task RefreshDataOnceAsync()
+        {
             try
             {
                 var requestsTask = _service.GetRequestsAsync(_accessToken);
                 var roomsTask = _roomService.GetRoomsAsync(_accessToken);
                 var devicesTask = _deviceService.GetDeviceStatusesAsync(_accessToken);
                 await Task.WhenAll(requestsTask, roomsTask, devicesTask);
-                if (IsDisposed || Disposing) return;
+                if (_disposed || IsDisposed || Disposing) return;
 
                 var names = new Dictionary<int, string>();
                 foreach (RoomModel room in roomsTask.Result ?? new List<RoomModel>())
@@ -150,6 +218,7 @@ namespace OccupancyMonitor.Forms
                     if (!string.IsNullOrWhiteSpace(device.device_id))
                         statuses[device.device_id] = device.current_status ?? "UNKNOWN";
 
+                string previousId = _selected == null ? null : _selected.Id;
                 var rows = (requestsTask.Result ?? new List<AssistanceRequestModel>())
                     .Select(item => MapRequest(item, names, statuses)).ToList();
                 _requests.Clear();
@@ -157,23 +226,20 @@ namespace OccupancyMonitor.Forms
                 _loaded = true;
                 PopulateRoomFilter();
                 UpdateSummary();
+                _selected = rows.FirstOrDefault(item => item.Id == previousId) ?? _selected;
                 ApplyFilters();
                 _loadStatus.Text = "Updated " + DateTime.Now.ToString("h:mm:ss tt") +
-                    "  •  Refreshes every 30 seconds";
+                    "  •  Live updates enabled";
+                Trace.TraceInformation("Assistance REST refresh completed: rows={0}.", rows.Count);
             }
             catch (Exception error)
             {
-                if (IsDisposed || Disposing) return;
-                _loaded = false;
-                _requests.Clear();
-                UpdateSummary();
-                ApplyFilters(true);
-                _loadStatus.Text = ErrorText(error);
-            }
-            finally
-            {
-                _loading = false;
-                if (!IsDisposed && !Disposing) UpdateDetails();
+                if (_disposed || IsDisposed || Disposing) return;
+                if (!_loaded)
+                {
+                    _loadStatus.Text = ErrorText(error);
+                }
+                Trace.TraceWarning("Assistance REST refresh failed: type={0}.", error.GetType().Name);
             }
         }
 
@@ -257,6 +323,76 @@ namespace OccupancyMonitor.Forms
                 await ChangeSelectedStatusAsync(RequestStatus.Resolved);
             _editButton.Click += async (sender, args) => await EditSelectedAsync();
             _deleteButton.Click += async (sender, args) => await DeleteSelectedAsync();
+        }
+
+        private void RealtimeService_AssistanceChanged(object sender,
+            RealtimeEventReceivedEventArgs<AssistanceEventData> args)
+        {
+            Trace.TraceInformation("Assistance module received an assistance realtime event.");
+            QueueRealtimeRefresh();
+        }
+
+        private void RealtimeService_ConnectionRestored(object sender,
+            RealtimeConnectionRestoredEventArgs args)
+        {
+            Trace.TraceInformation("Assistance module received Socket.IO connection restoration.");
+            QueueRealtimeRefresh();
+        }
+
+        private void QueueRealtimeRefresh()
+        {
+            if (_disposed || IsDisposed || Disposing || !IsHandleCreated) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action(QueueRealtimeRefresh)); }
+                catch (InvalidOperationException) { }
+                return;
+            }
+            // Opening the module always reloads from REST, so hidden events need no request.
+            if (Parent == null || !Visible) return;
+            if (_saving || _editDialogOpen)
+            {
+                _automaticRefreshDeferred = true;
+                return;
+            }
+            _refreshPending = true;
+            if (_eventRefreshTask != null && !_eventRefreshTask.IsCompleted) return;
+            _eventRefreshCancellation = new CancellationTokenSource();
+            _eventRefreshTask = DebounceRealtimeRefreshAsync(_eventRefreshCancellation);
+        }
+
+        private async Task DebounceRealtimeRefreshAsync(CancellationTokenSource cancellation)
+        {
+            try
+            {
+                while (!cancellation.IsCancellationRequested && !_disposed && !IsDisposed && !Disposing)
+                {
+                    await Task.Delay(125, cancellation.Token);
+                    if (!_refreshPending) return;
+                    _refreshPending = false;
+                    if (_saving || _editDialogOpen)
+                    {
+                        _automaticRefreshDeferred = true;
+                        return;
+                    }
+                    await RefreshDataAsync();
+                }
+            }
+            catch (OperationCanceledException) { }
+            finally
+            {
+                if (ReferenceEquals(_eventRefreshCancellation, cancellation)) _eventRefreshCancellation = null;
+                cancellation.Dispose();
+            }
+        }
+
+        private async Task RefreshAfterOperationAsync()
+        {
+            bool shouldRefresh = _automaticRefreshDeferred || _refreshPending;
+            _automaticRefreshDeferred = false;
+            _refreshPending = false;
+            if (shouldRefresh || Parent != null && Visible)
+                await RefreshDataAsync();
         }
 
         private void UpdateSummary()
@@ -437,7 +573,7 @@ namespace OccupancyMonitor.Forms
                 _saving = false;
                 if (!IsDisposed && !Disposing)
                 {
-                    await RefreshDataAsync();
+                    await RefreshAfterOperationAsync();
                     if (!IsDisposed && !Disposing && result != null) _loadStatus.Text = result;
                 }
             }
@@ -448,10 +584,20 @@ namespace OccupancyMonitor.Forms
             if (!_canManage || !_loaded || _saving || _selected == null) return;
             AssistanceRow selected = _selected;
             string adminNotes;
-            using (var dialog = new EditAssistanceRequestForm(selected.BackendId, selected.Room, selected.AdminNotes))
+            _editDialogOpen = true;
+            try
             {
-                if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
-                adminNotes = dialog.AdminNotes;
+                using (var dialog = new EditAssistanceRequestForm(selected.BackendId, selected.Room, selected.AdminNotes))
+                {
+                    if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+                    adminNotes = dialog.AdminNotes;
+                }
+            }
+            finally
+            {
+                _editDialogOpen = false;
+                if (_automaticRefreshDeferred && !_disposed && !IsDisposed && !Disposing)
+                    await RefreshAfterOperationAsync();
             }
             _saving = true;
             UpdateDetails();
@@ -473,7 +619,7 @@ namespace OccupancyMonitor.Forms
                 _saving = false;
             }
             if (IsDisposed || Disposing) return;
-            await RefreshDataAsync();
+            await RefreshAfterOperationAsync();
             if (!IsDisposed && !Disposing)
                 _loadStatus.Text = _loaded ? result : result + " Reload failed: " + _loadStatus.Text;
         }
@@ -506,7 +652,7 @@ namespace OccupancyMonitor.Forms
                 _saving = false;
             }
             if (IsDisposed || Disposing) return;
-            await RefreshDataAsync();
+            await RefreshAfterOperationAsync();
             if (!IsDisposed && !Disposing)
                 _loadStatus.Text = _loaded ? result : result + " Reload failed: " + _loadStatus.Text;
         }

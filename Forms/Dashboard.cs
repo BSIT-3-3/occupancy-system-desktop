@@ -8,7 +8,9 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using OccupancyMonitor.Controls;
 using OccupancyMonitor.Models;
+using OccupancyMonitor.Models.Realtime;
 using OccupancyMonitor.Services;
+using OccupancyMonitor.Services.Realtime;
 using OccupancyMonitor.Styles;
 
 namespace OccupancyMonitor.Forms
@@ -17,8 +19,14 @@ namespace OccupancyMonitor.Forms
     {
         private DashboardService _service;
         private string _accessToken;
+        private IRealtimeService _realtimeService;
         private Timer _refreshTimer;
         private bool _isRefreshing;
+        private bool _refreshPending;
+        private bool _hasSummaryData;
+        private bool _hasActivityData;
+        private bool _disposed;
+        private Task _eventRefreshTask;
 
         public Dashboard()
         {
@@ -35,22 +43,54 @@ namespace OccupancyMonitor.Forms
 
         public void ConfigureRuntime(DashboardService service, string accessToken)
         {
+            ConfigureRuntime(service, accessToken, null);
+        }
+
+        public void ConfigureRuntime(DashboardService service, string accessToken,
+            IRealtimeService realtimeService)
+        {
             if (IsInDesignMode) return;
             if (_refreshTimer != null)
                 throw new InvalidOperationException("Dashboard runtime services are already configured.");
             _accessToken = accessToken;
             _service = service ?? throw new ArgumentNullException(nameof(service));
+            _realtimeService = realtimeService;
             ShowSummaryUnavailable();
             ShowRoomMessage("Rooms loading...");
             ShowActivityMessage("Recent activity loading...");
             _refreshTimer = new Timer { Interval = 30000 };
-            _refreshTimer.Tick += async (sender, args) => await RefreshDataAsync();
+            _refreshTimer.Tick += async (sender, args) =>
+            {
+                if (Visible && (_realtimeService == null || !_realtimeService.IsConnected))
+                    await RefreshDataAsync();
+            };
             VisibleChanged += (sender, args) =>
             {
-                if (Visible) _refreshTimer.Start();
-                else _refreshTimer.Stop();
+                UpdateFallbackTimer();
             };
-            Disposed += (sender, args) => _refreshTimer.Dispose();
+            if (_realtimeService != null)
+            {
+                _realtimeService.OccupancyChanged += RealtimeService_OccupancyChanged;
+                _realtimeService.AssistanceCreated += RealtimeService_AssistanceChanged;
+                _realtimeService.AssistanceUpdated += RealtimeService_AssistanceChanged;
+                _realtimeService.ConnectionRestored += RealtimeService_ConnectionRestored;
+                _realtimeService.StateChanged += RealtimeService_StateChanged;
+            }
+            Disposed += (sender, args) =>
+            {
+                _disposed = true;
+                _refreshTimer.Stop();
+                _refreshTimer.Dispose();
+                if (_realtimeService != null)
+                {
+                    _realtimeService.OccupancyChanged -= RealtimeService_OccupancyChanged;
+                    _realtimeService.AssistanceCreated -= RealtimeService_AssistanceChanged;
+                    _realtimeService.AssistanceUpdated -= RealtimeService_AssistanceChanged;
+                    _realtimeService.ConnectionRestored -= RealtimeService_ConnectionRestored;
+                    _realtimeService.StateChanged -= RealtimeService_StateChanged;
+                }
+            };
+            UpdateFallbackTimer();
         }
 
         private async void Dashboard_Load(object sender, EventArgs e)
@@ -61,8 +101,30 @@ namespace OccupancyMonitor.Forms
 
         public async Task RefreshDataAsync()
         {
-            if (IsInDesignMode || _service == null || _isRefreshing || IsDisposed || Disposing) return;
+            if (IsInDesignMode || _service == null || _disposed || IsDisposed || Disposing) return;
+            if (_isRefreshing)
+            {
+                _refreshPending = true;
+                return;
+            }
             _isRefreshing = true;
+            Trace.TraceInformation("Dashboard REST refresh started.");
+            try
+            {
+                do
+                {
+                    _refreshPending = false;
+                    await RefreshDataOnceAsync();
+                } while (_refreshPending && !_disposed && !IsDisposed && !Disposing);
+            }
+            finally
+            {
+                _isRefreshing = false;
+            }
+        }
+
+        private async Task RefreshDataOnceAsync()
+        {
             try
             {
                 try
@@ -83,14 +145,19 @@ namespace OccupancyMonitor.Forms
                     cardAssistance.MetricValue = summary.AssistanceCounts.ActiveCount.Value.ToString();
                     RenderRooms(summary.Rooms);
                     lblPageDescription.Text = "Current room occupancy and system activity";
+                    _hasSummaryData = true;
+                    Trace.TraceInformation("Dashboard summary REST refresh completed.");
                 }
                 catch (Exception error)
                 {
                     if (IsDisposed || Disposing) return;
-                    Trace.TraceError("Dashboard summary request failed: {0}", error);
-                    ShowSummaryUnavailable();
-                    ShowRoomMessage("Rooms unavailable");
-                    lblPageDescription.Text = "Dashboard summary unavailable. Open this page again to retry.";
+                    Trace.TraceWarning("Dashboard summary refresh failed with {0}.", error.GetType().Name);
+                    if (!_hasSummaryData)
+                    {
+                        ShowSummaryUnavailable();
+                        ShowRoomMessage("Rooms unavailable");
+                        lblPageDescription.Text = "Dashboard summary unavailable. Open this page again to retry.";
+                    }
                 }
 
                 try
@@ -100,18 +167,85 @@ namespace OccupancyMonitor.Forms
                     if (page == null || page.Items == null)
                         throw new InvalidOperationException("The notifications response is incomplete.");
                     RenderNotifications(page.Items);
+                    _hasActivityData = true;
+                    Trace.TraceInformation("Dashboard activity REST refresh completed.");
                 }
                 catch (Exception error)
                 {
                     if (IsDisposed || Disposing) return;
-                    Trace.TraceError("Dashboard notifications request failed: {0}", error);
-                    ShowActivityMessage("Recent activity unavailable");
+                    Trace.TraceWarning("Dashboard activity refresh failed with {0}.", error.GetType().Name);
+                    if (!_hasActivityData) ShowActivityMessage("Recent activity unavailable");
                 }
             }
-            finally
+            catch (Exception error)
             {
-                _isRefreshing = false;
+                Trace.TraceWarning("Dashboard refresh failed with {0}.", error.GetType().Name);
             }
+        }
+
+        private void RealtimeService_OccupancyChanged(object sender,
+            RealtimeEventReceivedEventArgs<OccupancyChangedData> args)
+        {
+            Trace.TraceInformation("Dashboard received occupancy.changed.");
+            QueueRealtimeRefresh();
+        }
+
+        private void RealtimeService_AssistanceChanged(object sender,
+            RealtimeEventReceivedEventArgs<AssistanceEventData> args)
+        {
+            Trace.TraceInformation("Dashboard received an assistance realtime event.");
+            QueueRealtimeRefresh();
+        }
+
+        private void RealtimeService_ConnectionRestored(object sender,
+            RealtimeConnectionRestoredEventArgs args)
+        {
+            Trace.TraceInformation("Dashboard received Socket.IO connection restoration.");
+            QueueRealtimeRefresh();
+        }
+
+        private void RealtimeService_StateChanged(object sender,
+            RealtimeConnectionStateChangedEventArgs args) { UpdateFallbackTimer(); }
+
+        private void QueueRealtimeRefresh()
+        {
+            if (_disposed || IsDisposed || Disposing || !IsHandleCreated) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action(QueueRealtimeRefresh)); }
+                catch (InvalidOperationException) { }
+                return;
+            }
+            if (!Visible) return;
+            _refreshPending = true;
+            if (_isRefreshing || _eventRefreshTask != null && !_eventRefreshTask.IsCompleted) return;
+            _eventRefreshTask = DebounceRealtimeRefreshAsync();
+        }
+
+        private async Task DebounceRealtimeRefreshAsync()
+        {
+            while (!_disposed && !IsDisposed && !Disposing && Visible)
+            {
+                await Task.Delay(125);
+                if (!_refreshPending) return;
+                _refreshPending = false;
+                await RefreshDataAsync();
+            }
+        }
+
+        private void UpdateFallbackTimer()
+        {
+            if (_refreshTimer == null || _disposed || IsDisposed || Disposing) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action(UpdateFallbackTimer)); }
+                catch (InvalidOperationException) { }
+                return;
+            }
+            if (Visible && (_realtimeService == null || !_realtimeService.IsConnected))
+                _refreshTimer.Start();
+            else
+                _refreshTimer.Stop();
         }
 
         private void ShowSummaryUnavailable()

@@ -31,6 +31,7 @@ namespace OccupancyMonitor.Forms
         private bool _queuedRefreshShowsErrors;
         private bool _roomOperationInProgress;
         private bool _automaticRefreshDeferred;
+        private bool _realtimeRefreshPending;
         private bool _disposed;
         private Task _eventRefreshTask;
         private CancellationTokenSource _eventRefreshCancellation;
@@ -99,6 +100,7 @@ namespace OccupancyMonitor.Forms
 
             _refreshInProgress = true;
             bool showCurrentErrors = showErrors;
+            Trace.TraceInformation("Room REST refresh started: automatic={0}.", !showErrors);
             try
             {
                 do
@@ -118,11 +120,12 @@ namespace OccupancyMonitor.Forms
                         }
                         _rooms = latestRooms;
                         ApplyRoomFilters(false, selectedRoomId);
+                        Trace.TraceInformation("Room REST refresh completed: rows={0}.", latestRooms.Count);
                     }
                     catch (Exception error)
                     {
                         if (showCurrentErrors) ShowError(error);
-                        else Trace.TraceWarning("Automatic room occupancy refresh failed with {0}.", error.GetType().Name);
+                        else Trace.TraceWarning("Room REST refresh failed: type={0}.", error.GetType().Name);
                     }
 
                     showCurrentErrors = _queuedRefreshShowsErrors;
@@ -205,11 +208,13 @@ namespace OccupancyMonitor.Forms
 
         private void RealtimeService_OccupancyChanged(object sender, RealtimeEventReceivedEventArgs<OccupancyChangedData> args)
         {
+            Trace.TraceInformation("Room module received occupancy.changed.");
             QueueRealtimeRefresh();
         }
 
         private void RealtimeService_ConnectionRestored(object sender, RealtimeConnectionRestoredEventArgs args)
         {
+            Trace.TraceInformation("Room module received Socket.IO connection restoration.");
             QueueRealtimeRefresh();
         }
 
@@ -236,7 +241,7 @@ namespace OccupancyMonitor.Forms
                 _automaticRefreshDeferred = true;
                 return;
             }
-
+            _realtimeRefreshPending = true;
             if (_eventRefreshTask != null && !_eventRefreshTask.IsCompleted) return;
             _eventRefreshCancellation = new CancellationTokenSource();
             _eventRefreshTask = DebounceRealtimeRefreshAsync(_eventRefreshCancellation);
@@ -246,11 +251,17 @@ namespace OccupancyMonitor.Forms
         {
             try
             {
-                await Task.Delay(125, cancellation.Token).ConfigureAwait(true);
-                if (!cancellation.IsCancellationRequested && IsModuleActive())
+                while (!cancellation.IsCancellationRequested && IsModuleActive())
                 {
-                    if (_roomOperationInProgress) _automaticRefreshDeferred = true;
-                    else await RequestRoomsRefreshAsync(false).ConfigureAwait(true);
+                    await Task.Delay(125, cancellation.Token).ConfigureAwait(true);
+                    if (!_realtimeRefreshPending) return;
+                    _realtimeRefreshPending = false;
+                    if (_roomOperationInProgress)
+                    {
+                        _automaticRefreshDeferred = true;
+                        return;
+                    }
+                    await RequestRoomsRefreshAsync(false).ConfigureAwait(true);
                 }
             }
             catch (OperationCanceledException) { }

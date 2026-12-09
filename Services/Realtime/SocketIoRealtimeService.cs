@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using OccupancyMonitor.Models.Realtime;
 using SocketIOClient;
+using SocketIOClient.Common;
 
 namespace OccupancyMonitor.Services.Realtime
 {
@@ -166,13 +168,21 @@ namespace OccupancyMonitor.Services.Realtime
                     {
                         SetState(RealtimeConnectionState.Connecting, "Connecting to live updates.");
                     }
+                    Trace.TraceInformation("Realtime connection attempt {0} to {1}.",
+                        attempts + 1, _serverUri.GetLeftPart(UriPartial.Authority));
 
                     SocketIO client = CreateClient();
                     var disconnected = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-                    client.OnDisconnected += (sender, reason) => disconnected.TrySetResult(true);
+                    client.OnDisconnected += (sender, reason) =>
+                    {
+                        Trace.TraceInformation("Realtime Socket.IO transport disconnected: {0}.",
+                            SafeDiagnostic(reason == null ? "unspecified" : reason.ToString()));
+                        disconnected.TrySetResult(true);
+                    };
                     client.OnError += (sender, message) =>
                     {
                         lock (_sync) _lastConnectionError = message;
+                        Trace.TraceWarning("Realtime client reported an error: {0}.", SafeDiagnostic(message));
                     };
                     RegisterEventHandlers(client);
                     lock (_sync)
@@ -197,6 +207,7 @@ namespace OccupancyMonitor.Services.Realtime
                             bool wasReconnect = hasConnected;
                             hasConnected = true;
                             SetState(RealtimeConnectionState.Connected, "Connected to live updates.");
+                            Trace.TraceInformation("Realtime Socket.IO connection accepted.");
                             Raise(ConnectionRestored, new RealtimeConnectionRestoredEventArgs(wasReconnect));
                             DateTimeOffset expiry;
                             lock (_sync) expiry = _tokenExpiresAt.Value;
@@ -220,7 +231,8 @@ namespace OccupancyMonitor.Services.Realtime
                     catch (Exception error)
                     {
                         failure = GetLastConnectionError() ?? error.Message;
-                        Trace.TraceInformation("Realtime connection attempt failed with {0}.", error.GetType().Name);
+                        Trace.TraceWarning("Realtime connection attempt failed: {0}.",
+                            DescribeException(error));
                     }
                     finally
                     {
@@ -235,6 +247,7 @@ namespace OccupancyMonitor.Services.Realtime
                     if (cancellationToken.IsCancellationRequested) return;
                     if (IsAuthenticationRejection(failure))
                     {
+                        Trace.TraceWarning("Realtime connection rejected by authentication.");
                         SetState(RealtimeConnectionState.AuthenticationRequired, "The server rejected this login session. Sign in again to receive live updates.");
                         return;
                     }
@@ -265,6 +278,7 @@ namespace OccupancyMonitor.Services.Realtime
             return new SocketIO(_serverUri, new SocketIOOptions
             {
                 Auth = new Dictionary<string, string> { { "access_token", token } },
+                Transport = TransportProtocol.WebSocket,
                 Reconnection = false,
                 ConnectionTimeout = TimeSpan.FromSeconds(10)
             });
@@ -274,20 +288,35 @@ namespace OccupancyMonitor.Services.Realtime
         {
             client.On(RealtimeEventNames.OccupancyChanged, response =>
             {
-                try { Raise(OccupancyChanged, new RealtimeEventReceivedEventArgs<OccupancyChangedData>(response.GetValue<RealtimeEventEnvelope<OccupancyChangedData>>(0))); }
-                catch (Exception error) { Trace.TraceWarning("Could not parse {0} ({1}).", RealtimeEventNames.OccupancyChanged, error.GetType().Name); }
+                try
+                {
+                    RealtimeEventEnvelope<OccupancyChangedData> envelope = response.GetValue<RealtimeEventEnvelope<OccupancyChangedData>>(0);
+                    Trace.TraceInformation("Realtime event received and deserialized: {0}.", RealtimeEventNames.OccupancyChanged);
+                    Raise(OccupancyChanged, new RealtimeEventReceivedEventArgs<OccupancyChangedData>(envelope));
+                }
+                catch (Exception error) { Trace.TraceWarning("Could not deserialize realtime event {0}: {1}.", RealtimeEventNames.OccupancyChanged, error.GetType().Name); }
                 return Task.CompletedTask;
             });
             client.On(RealtimeEventNames.AssistanceCreated, response =>
             {
-                try { Raise(AssistanceCreated, new RealtimeEventReceivedEventArgs<AssistanceEventData>(response.GetValue<RealtimeEventEnvelope<AssistanceEventData>>(0))); }
-                catch (Exception error) { Trace.TraceWarning("Could not parse {0} ({1}).", RealtimeEventNames.AssistanceCreated, error.GetType().Name); }
+                try
+                {
+                    RealtimeEventEnvelope<AssistanceEventData> envelope = response.GetValue<RealtimeEventEnvelope<AssistanceEventData>>(0);
+                    Trace.TraceInformation("Realtime event received and deserialized: {0}.", RealtimeEventNames.AssistanceCreated);
+                    Raise(AssistanceCreated, new RealtimeEventReceivedEventArgs<AssistanceEventData>(envelope));
+                }
+                catch (Exception error) { Trace.TraceWarning("Could not deserialize realtime event {0}: {1}.", RealtimeEventNames.AssistanceCreated, error.GetType().Name); }
                 return Task.CompletedTask;
             });
             client.On(RealtimeEventNames.AssistanceUpdated, response =>
             {
-                try { Raise(AssistanceUpdated, new RealtimeEventReceivedEventArgs<AssistanceEventData>(response.GetValue<RealtimeEventEnvelope<AssistanceEventData>>(0))); }
-                catch (Exception error) { Trace.TraceWarning("Could not parse {0} ({1}).", RealtimeEventNames.AssistanceUpdated, error.GetType().Name); }
+                try
+                {
+                    RealtimeEventEnvelope<AssistanceEventData> envelope = response.GetValue<RealtimeEventEnvelope<AssistanceEventData>>(0);
+                    Trace.TraceInformation("Realtime event received and deserialized: {0}.", RealtimeEventNames.AssistanceUpdated);
+                    Raise(AssistanceUpdated, new RealtimeEventReceivedEventArgs<AssistanceEventData>(envelope));
+                }
+                catch (Exception error) { Trace.TraceWarning("Could not deserialize realtime event {0}: {1}.", RealtimeEventNames.AssistanceUpdated, error.GetType().Name); }
                 return Task.CompletedTask;
             });
         }
@@ -354,6 +383,9 @@ namespace OccupancyMonitor.Services.Realtime
             lock (_sync) context = _uiContext;
             Action invoke = () =>
             {
+                Trace.TraceInformation("Invoking {0} realtime subscriber(s) on synchronization context {1}.",
+                    handler.GetInvocationList().Length,
+                    context == null ? "none" : context.GetType().Name);
                 foreach (EventHandler<TEventArgs> subscriber in handler.GetInvocationList())
                 {
                     try { subscriber(this, args); }
@@ -362,6 +394,26 @@ namespace OccupancyMonitor.Services.Realtime
             };
             if (context == null) invoke();
             else context.Post(_ => invoke(), null);
+        }
+
+        private static string SafeDiagnostic(string message)
+        {
+            if (string.IsNullOrWhiteSpace(message)) return "no detail provided";
+            string safe = Regex.Replace(message,
+                "[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{20,}",
+                "[REDACTED_JWT]");
+            safe = Regex.Replace(safe,
+                "(?i)(access_token|refresh_token|authorization|device_key|api_key)(\\s*[=:]\\s*|\\\"\\s*:\\s*\\\")[^&\\s,\\\"]+",
+                "$1=[REDACTED]");
+            return safe.Length > 400 ? safe.Substring(0, 400) : safe;
+        }
+
+        private static string DescribeException(Exception error)
+        {
+            var details = new List<string>();
+            for (Exception current = error; current != null && details.Count < 4; current = current.InnerException)
+                details.Add(current.GetType().Name + ": " + SafeDiagnostic(current.Message));
+            return string.Join(" -> ", details);
         }
 
         private void ThrowIfDisposed()
