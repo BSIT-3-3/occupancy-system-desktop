@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,6 +8,8 @@ using System.Windows.Forms;
 using OccupancyMonitor.Models;
 using OccupancyMonitor.Services;
 using OccupancyMonitor.Styles;
+using OccupancyMonitor.Models.Realtime;
+using OccupancyMonitor.Services.Realtime;
 
 namespace OccupancyMonitor.Forms
 {
@@ -15,17 +18,32 @@ namespace OccupancyMonitor.Forms
         private DeviceMonitoringService _service;
         private string _accessToken;
         private string _deviceId;
+        private IRealtimeService _realtimeService;
+        private bool _loading;
+        private bool _reloadPending;
 
         public DeviceDetailsForm()
         {
             InitializeComponent();
         }
 
-        public DeviceDetailsForm(DeviceMonitoringService service, string accessToken, string deviceId) : this()
+        public DeviceDetailsForm(DeviceMonitoringService service, string accessToken, string deviceId,
+            IRealtimeService realtimeService = null) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _accessToken = accessToken;
             _deviceId = deviceId ?? throw new ArgumentNullException(nameof(deviceId));
+            _realtimeService = realtimeService;
+            if (_realtimeService != null)
+            {
+                _realtimeService.DeviceStatusChanged += RealtimeService_DeviceStatusChanged;
+                _realtimeService.ConnectionRestored += RealtimeService_ConnectionRestored;
+                FormClosed += (sender, args) =>
+                {
+                    _realtimeService.DeviceStatusChanged -= RealtimeService_DeviceStatusChanged;
+                    _realtimeService.ConnectionRestored -= RealtimeService_ConnectionRestored;
+                };
+            }
         }
 
         private async void DeviceDetailsForm_Load(object sender, EventArgs e)
@@ -35,6 +53,26 @@ namespace OccupancyMonitor.Forms
         }
 
         private async Task LoadDetailsAsync()
+        {
+            if (_loading)
+            {
+                _reloadPending = true;
+                return;
+            }
+            _loading = true;
+            try
+            {
+                do
+                {
+                    _reloadPending = false;
+                    await LoadDetailsOnceAsync();
+                }
+                while (_reloadPending && !IsDisposed && !Disposing);
+            }
+            finally { _loading = false; }
+        }
+
+        private async Task LoadDetailsOnceAsync()
         {
             lblState.Text = "Loading device details...";
             try
@@ -70,6 +108,34 @@ namespace OccupancyMonitor.Forms
                 if (IsDisposed || Disposing) return;
                 lblState.Text = "Device details unavailable: " + error.Message;
             }
+        }
+
+        private void RealtimeService_DeviceStatusChanged(object sender,
+            RealtimeEventReceivedEventArgs<DeviceStatusChangedData> args)
+        {
+            if (args?.Envelope?.data == null || !string.Equals(
+                args.Envelope.data.device_id, _deviceId, StringComparison.OrdinalIgnoreCase)) return;
+            if (IsDisposed || Disposing) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action<object, RealtimeEventReceivedEventArgs<DeviceStatusChangedData>>(RealtimeService_DeviceStatusChanged), sender, args); }
+                catch (InvalidOperationException) { }
+                return;
+            }
+            Trace.TraceInformation("Device details received a connectivity transition for its device.");
+            _ = LoadDetailsAsync();
+        }
+
+        private void RealtimeService_ConnectionRestored(object sender, RealtimeConnectionRestoredEventArgs args)
+        {
+            if (IsDisposed || Disposing) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action<object, RealtimeConnectionRestoredEventArgs>(RealtimeService_ConnectionRestored), sender, args); }
+                catch (InvalidOperationException) { }
+                return;
+            }
+            _ = LoadDetailsAsync();
         }
 
         private void btnClose_Click(object sender, EventArgs e) => Close();

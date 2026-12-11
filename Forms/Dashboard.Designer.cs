@@ -49,11 +49,11 @@ namespace OccupancyMonitor.Forms
             this.tableRoomsSection = new System.Windows.Forms.TableLayoutPanel();
             this.lblRoomsHeader = new System.Windows.Forms.Label();
             this.flpRooms = new System.Windows.Forms.FlowLayoutPanel();
-            this.roomCard1 = new OccupancyMonitor.Controls.DashboardRoomCard();
             this.roomCard2 = new OccupancyMonitor.Controls.DashboardRoomCard();
             this.roomCard3 = new OccupancyMonitor.Controls.DashboardRoomCard();
             this.roomCard4 = new OccupancyMonitor.Controls.DashboardRoomCard();
             this.roomCard5 = new OccupancyMonitor.Controls.DashboardRoomCard();
+            this.roomCard1 = new OccupancyMonitor.Controls.DashboardRoomCard();
             this.tableActivitySection = new System.Windows.Forms.TableLayoutPanel();
             this.lblActivityHeader = new System.Windows.Forms.Label();
             this.flpRecentActivity = new System.Windows.Forms.FlowLayoutPanel();
@@ -274,22 +274,6 @@ namespace OccupancyMonitor.Forms
             this.flpRooms.Size = new System.Drawing.Size(562, 362);
             this.flpRooms.TabIndex = 1;
             // 
-            // roomCard1
-            // 
-            this.roomCard1.BackColor = System.Drawing.Color.White;
-            this.roomCard1.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.roomCard1.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.roomCard1.Location = new System.Drawing.Point(14, 200);
-            this.roomCard1.Margin = new System.Windows.Forms.Padding(0, 0, 10, 10);
-            this.roomCard1.Name = "roomCard1";
-            this.roomCard1.RoomTitle = "Room";
-            this.roomCard1.Size = new System.Drawing.Size(190, 88);
-            this.roomCard1.StatusBackground = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(250)))));
-            this.roomCard1.StatusColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
-            this.roomCard1.StatusText = "Status";
-            this.roomCard1.TabIndex = 0;
-            this.roomCard1.Load += new System.EventHandler(this.roomCard1_Load);
-            // 
             // roomCard2
             // 
             this.roomCard2.BackColor = System.Drawing.Color.White;
@@ -349,6 +333,22 @@ namespace OccupancyMonitor.Forms
             this.roomCard5.StatusColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
             this.roomCard5.StatusText = "Status";
             this.roomCard5.TabIndex = 4;
+            // 
+            // roomCard1
+            // 
+            this.roomCard1.BackColor = System.Drawing.Color.White;
+            this.roomCard1.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.roomCard1.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.roomCard1.Location = new System.Drawing.Point(14, 200);
+            this.roomCard1.Margin = new System.Windows.Forms.Padding(0, 0, 10, 10);
+            this.roomCard1.Name = "roomCard1";
+            this.roomCard1.RoomTitle = "Room";
+            this.roomCard1.Size = new System.Drawing.Size(190, 88);
+            this.roomCard1.StatusBackground = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(250)))));
+            this.roomCard1.StatusColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
+            this.roomCard1.StatusText = "Status";
+            this.roomCard1.TabIndex = 0;
+            this.roomCard1.Load += new System.EventHandler(this.roomCard1_Load);
             // 
             // tableActivitySection
             // 

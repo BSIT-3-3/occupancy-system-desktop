@@ -78,5 +78,10 @@ namespace OccupancyMonitor.Controls
             picRoom.Visible = false;
             lblStatus.Visible = false;
         }
+
+        private void DashboardRoomCard_Load(object sender, EventArgs e)
+        {
+
+        }
     }
 }

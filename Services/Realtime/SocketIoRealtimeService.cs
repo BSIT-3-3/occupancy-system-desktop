@@ -57,6 +57,9 @@ namespace OccupancyMonitor.Services.Realtime
         public event EventHandler<RealtimeEventReceivedEventArgs<OccupancyChangedData>> OccupancyChanged;
         public event EventHandler<RealtimeEventReceivedEventArgs<AssistanceEventData>> AssistanceCreated;
         public event EventHandler<RealtimeEventReceivedEventArgs<AssistanceEventData>> AssistanceUpdated;
+        public event EventHandler<RealtimeEventReceivedEventArgs<DeviceStatusChangedData>> DeviceStatusChanged;
+        public event EventHandler<RealtimeEventReceivedEventArgs<NotificationCreatedData>> NotificationCreated;
+        public event EventHandler<RealtimeEventReceivedEventArgs<EmergencyBroadcastUpdatedData>> EmergencyBroadcastUpdated;
 
         public Task ConnectAsync(string accessToken)
         {
@@ -317,6 +320,71 @@ namespace OccupancyMonitor.Services.Realtime
                     Raise(AssistanceUpdated, new RealtimeEventReceivedEventArgs<AssistanceEventData>(envelope));
                 }
                 catch (Exception error) { Trace.TraceWarning("Could not deserialize realtime event {0}: {1}.", RealtimeEventNames.AssistanceUpdated, error.GetType().Name); }
+                return Task.CompletedTask;
+            });
+            client.On(RealtimeEventNames.DeviceStatusChanged, response =>
+            {
+                try
+                {
+                    RealtimeEventEnvelope<DeviceStatusChangedData> envelope =
+                        response.GetValue<RealtimeEventEnvelope<DeviceStatusChangedData>>(0);
+                    if (envelope == null || envelope.data == null ||
+                        string.IsNullOrWhiteSpace(envelope.data.device_id))
+                        throw new JsonException("Device status event payload is incomplete.");
+                    Trace.TraceInformation("Realtime event received and deserialized: {0}.", RealtimeEventNames.DeviceStatusChanged);
+                    Raise(DeviceStatusChanged,
+                        new RealtimeEventReceivedEventArgs<DeviceStatusChangedData>(envelope));
+                }
+                catch (Exception error)
+                {
+                    Trace.TraceWarning("Could not deserialize realtime event {0}: {1}.",
+                        RealtimeEventNames.DeviceStatusChanged, error.GetType().Name);
+                }
+                return Task.CompletedTask;
+            });
+            client.On(RealtimeEventNames.NotificationCreated, response =>
+            {
+                try
+                {
+                    RealtimeEventEnvelope<NotificationCreatedData> envelope =
+                        response.GetValue<RealtimeEventEnvelope<NotificationCreatedData>>(0);
+                    if (envelope == null || envelope.data == null ||
+                        envelope.data.notification_id <= 0 ||
+                        string.IsNullOrWhiteSpace(envelope.data.notification_type))
+                        throw new JsonException("Notification event payload is incomplete.");
+                    Trace.TraceInformation("Realtime event received and deserialized: {0}.",
+                        RealtimeEventNames.NotificationCreated);
+                    Raise(NotificationCreated,
+                        new RealtimeEventReceivedEventArgs<NotificationCreatedData>(envelope));
+                }
+                catch (Exception error)
+                {
+                    Trace.TraceWarning("Could not deserialize realtime event {0}: {1}.",
+                        RealtimeEventNames.NotificationCreated, error.GetType().Name);
+                }
+                return Task.CompletedTask;
+            });
+            client.On(RealtimeEventNames.EmergencyBroadcastUpdated, response =>
+            {
+                try
+                {
+                    RealtimeEventEnvelope<EmergencyBroadcastUpdatedData> envelope =
+                        response.GetValue<RealtimeEventEnvelope<EmergencyBroadcastUpdatedData>>(0);
+                    EmergencyBroadcastUpdatedData data = envelope == null ? null : envelope.data;
+                    if (data == null || data.broadcast_id <= 0 || data.target_id <= 0 ||
+                        data.room_id <= 0 || string.IsNullOrWhiteSpace(data.current_status) ||
+                        data.delivery_progress == null)
+                        throw new JsonException("Emergency broadcast event payload is incomplete.");
+                    Trace.TraceInformation("Realtime event received and deserialized: {0}.",
+                        RealtimeEventNames.EmergencyBroadcastUpdated);
+                    Raise(EmergencyBroadcastUpdated,
+                        new RealtimeEventReceivedEventArgs<EmergencyBroadcastUpdatedData>(envelope));
+                }
+                catch (Exception error)
+                {
+                    Trace.TraceWarning("Could not deserialize realtime event {0}: {1}.",
+                        RealtimeEventNames.EmergencyBroadcastUpdated, error.GetType().Name);
+                }
                 return Task.CompletedTask;
             });
         }

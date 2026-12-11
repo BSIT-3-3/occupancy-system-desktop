@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using OccupancyMonitor.Models;
 using OccupancyMonitor.Services;
+using OccupancyMonitor.Models.Realtime;
+using OccupancyMonitor.Services.Realtime;
 
 namespace OccupancyMonitor.Forms
 {
@@ -17,6 +19,8 @@ namespace OccupancyMonitor.Forms
         private string _deviceId;
         private List<DeviceStatusHistoryModel> _history = new List<DeviceStatusHistoryModel>();
         private bool _loading;
+        private bool _refreshQueued;
+        private IRealtimeService _realtimeService;
 
         public DeviceHistoryForm()
         {
@@ -26,12 +30,24 @@ namespace OccupancyMonitor.Forms
             pager.PageChanged += (sender, args) => ApplyFilters();
         }
 
-        public DeviceHistoryForm(DeviceMonitoringService service, string accessToken, string deviceId) : this()
+        public DeviceHistoryForm(DeviceMonitoringService service, string accessToken, string deviceId,
+            IRealtimeService realtimeService = null) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _accessToken = accessToken;
             _deviceId = deviceId ?? throw new ArgumentNullException(nameof(deviceId));
             lblDevice.Text = "Device " + deviceId + " · Connectivity transitions";
+            _realtimeService = realtimeService;
+            if (_realtimeService != null)
+            {
+                _realtimeService.DeviceStatusChanged += RealtimeService_DeviceStatusChanged;
+                _realtimeService.ConnectionRestored += RealtimeService_ConnectionRestored;
+                FormClosed += (sender, args) =>
+                {
+                    _realtimeService.DeviceStatusChanged -= RealtimeService_DeviceStatusChanged;
+                    _realtimeService.ConnectionRestored -= RealtimeService_ConnectionRestored;
+                };
+            }
         }
 
         private async void DeviceHistoryForm_Load(object sender, EventArgs e)
@@ -42,34 +58,71 @@ namespace OccupancyMonitor.Forms
 
         private async Task RefreshHistoryAsync()
         {
-            if (_loading) return;
+            if (_loading)
+            {
+                _refreshQueued = true;
+                return;
+            }
             _loading = true;
-            btnRefresh.Enabled = false;
-            lblState.Text = "Loading history...";
             try
             {
-                List<DeviceStatusHistoryModel> rows = await _service.GetDeviceHistoryAsync(_deviceId, _accessToken);
-                if (IsDisposed || Disposing) return;
-                if (rows == null || rows.Any(row => row == null || row.device_id != _deviceId))
-                    throw new InvalidOperationException("The device history response is incomplete.");
-                _history = rows.OrderByDescending(row => row.changed_at)
-                    .ThenByDescending(row => row.device_status_id).ToList();
-                ApplyFilters(true);
-            }
-            catch (Exception error)
-            {
-                if (IsDisposed || Disposing) return;
-                Trace.TraceError("Device history request failed: {0}", error);
-                _history.Clear();
-                gridHistory.DataSource = null;
-                pager.SetTotalItems(0);
-                lblState.Text = "Device history unavailable: " + error.Message;
+                do
+                {
+                    _refreshQueued = false;
+                    btnRefresh.Enabled = false;
+                    lblState.Text = "Loading history...";
+                    try
+                    {
+                        List<DeviceStatusHistoryModel> rows = await _service.GetDeviceHistoryAsync(_deviceId, _accessToken);
+                        if (IsDisposed || Disposing) return;
+                        if (rows == null || rows.Any(row => row == null || row.device_id != _deviceId))
+                            throw new InvalidOperationException("The device history response is incomplete.");
+                        _history = rows.OrderByDescending(row => row.changed_at)
+                            .ThenByDescending(row => row.device_status_id).ToList();
+                        ApplyFilters(true);
+                    }
+                    catch (Exception error)
+                    {
+                        if (IsDisposed || Disposing) return;
+                        Trace.TraceWarning("Device history background refresh failed: {0}", error.GetType().Name);
+                        if (_history.Count == 0) lblState.Text = "Device history unavailable: " + error.Message;
+                    }
+                }
+                while (_refreshQueued && !IsDisposed && !Disposing);
             }
             finally
             {
                 _loading = false;
                 if (!IsDisposed) btnRefresh.Enabled = true;
             }
+        }
+
+        private void RealtimeService_DeviceStatusChanged(object sender,
+            RealtimeEventReceivedEventArgs<DeviceStatusChangedData> args)
+        {
+            if (args?.Envelope?.data == null || !string.Equals(
+                args.Envelope.data.device_id, _deviceId, StringComparison.OrdinalIgnoreCase)) return;
+            if (IsDisposed || Disposing) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action<object, RealtimeEventReceivedEventArgs<DeviceStatusChangedData>>(RealtimeService_DeviceStatusChanged), sender, args); }
+                catch (InvalidOperationException) { }
+                return;
+            }
+            Trace.TraceInformation("Device history received a connectivity transition for its device.");
+            _ = RefreshHistoryAsync();
+        }
+
+        private void RealtimeService_ConnectionRestored(object sender, RealtimeConnectionRestoredEventArgs args)
+        {
+            if (IsDisposed || Disposing) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action<object, RealtimeConnectionRestoredEventArgs>(RealtimeService_ConnectionRestored), sender, args); }
+                catch (InvalidOperationException) { }
+                return;
+            }
+            _ = RefreshHistoryAsync();
         }
 
         private void ApplyFilters(bool resetPage = false)

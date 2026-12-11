@@ -14,6 +14,7 @@ using Krypton.Toolkit;
 using OccupancyMonitor.Controls;
 using OccupancyMonitor.Forms;
 using OccupancyMonitor.Models;
+using OccupancyMonitor.Models.Realtime;
 using OccupancyMonitor.Services;
 using OccupancyMonitor.Services.Realtime;
 using OccupancyMonitor.Styles;
@@ -31,6 +32,8 @@ namespace OccupancyMonitor
         private readonly IRealtimeService _realtimeService;
         private readonly Timer _deviceMonitoringTimer;
         private bool _isRefreshingDeviceMonitoring;
+        private bool _deviceMonitoringRefreshQueued;
+        private bool _hasLoadedDeviceMonitoringSummary;
         private ucDeviceMonitoring _roomMonitoring;
         private ucAssistanceRequest _assistanceRequests;
         private ucEmergencyControl _emergencyControl;
@@ -52,13 +55,19 @@ namespace OccupancyMonitor
 
         public MainForm(string accesstoken, ApiClient apiClient, LoginUser currentUser, IRealtimeService realtimeService) : this()
         {
-            InitializeSharedHeader(apiClient, accesstoken);
             _realtimeService = realtimeService;
+            InitializeSharedHeader(apiClient, accesstoken);
+            if (_realtimeService != null)
+            {
+                _realtimeService.DeviceStatusChanged += RealtimeService_DeviceStatusChanged;
+                _realtimeService.ConnectionRestored += RealtimeService_ConnectionRestored;
+            }
             kbtnAssistance.Click += kbtnAssistance_Click;
             _deviceSubmenuAnimationTimer = new Timer { Interval = 15 };
             _deviceSubmenuAnimationTimer.Tick += AnimateDeviceSubmenu;
             FormClosed += (sender, args) => _deviceSubmenuAnimationTimer.Dispose();
             FormClosing += MainForm_FormClosing;
+            FormClosed += MainForm_FormClosed;
             FormClosed += (sender, args) => { if (_realtimeService != null) _realtimeService.Dispose(); };
             _accessToken = accesstoken;
             _deviceMonitoringService = new DeviceMonitoringService(apiClient);
@@ -80,13 +89,13 @@ namespace OccupancyMonitor
                 _realtimeService);
             _room = new ucRoom(roomService, accesstoken, _realtimeService);
             _emergencyControl = new ucEmergencyControl(new EmergencyService(apiClient),
-                roomService, _deviceMonitoringService, accesstoken);
+                roomService, _deviceMonitoringService, accesstoken, _realtimeService);
             kbtnEmergency.Click += kBtnActiveEmergency_Click;
             _deviceManagement = new uccDeviceManagement(new DeviceService(apiClient), roomService, accesstoken);
             UserService _userService = new UserService(apiClient);
             _userManagement = new ucUserProfile(_userService, accesstoken);
             ShowScreen(_dashboard);
-            _roomMonitoring = new ucDeviceMonitoring(_deviceMonitoringService, accesstoken);
+            _roomMonitoring = new ucDeviceMonitoring(_deviceMonitoringService, accesstoken, _realtimeService);
             Visible = false;
         AutoSize = false;
 
@@ -134,61 +143,105 @@ namespace OccupancyMonitor
 
         private async Task RefreshDeviceMonitoringAsync()
         {
-            if (_isRefreshingDeviceMonitoring || IsDisposed || Disposing)
+            if (IsDisposed || Disposing)
             {
+                return;
+            }
+            if (_isRefreshingDeviceMonitoring)
+            {
+                _deviceMonitoringRefreshQueued = true;
                 return;
             }
 
             _isRefreshingDeviceMonitoring = true;
             try
             {
-                DeviceMonitoringSummary summary = await _deviceMonitoringService.GetSummaryAsync(_accessToken);
-                if (IsDisposed || Disposing)
+                do
                 {
-                    return;
-                }
-                if (!IsValidSummary(summary))
-                {
-                    throw new InvalidOperationException("The device monitoring response is incomplete or inconsistent.");
-                }
+                    _deviceMonitoringRefreshQueued = false;
+                    try
+                    {
+                        Trace.TraceInformation("Device connectivity summary REST refresh started.");
+                        DeviceMonitoringSummary summary = await _deviceMonitoringService.GetSummaryAsync(_accessToken);
+                        if (IsDisposed || Disposing) return;
+                        if (!IsValidSummary(summary))
+                            throw new InvalidOperationException("The device monitoring response is incomplete or inconsistent.");
 
-                int registered = summary.registered_count.Value;
-                int active = summary.active_count.Value;
-                int online = summary.online_count.Value;
-                int offline = summary.offline_count.Value;
-                int unknown = summary.unknown_count.Value;
+                        int registered = summary.registered_count.Value;
+                        int active = summary.active_count.Value;
+                        int online = summary.online_count.Value;
+                        int offline = summary.offline_count.Value;
+                        int unknown = summary.unknown_count.Value;
 
-                lblTotal.Text = registered.ToString();
-                toolStripLabel2.Text = active.ToString();
-                lblInactive.Text = (registered - active).ToString();
-                lblConnection.Text = string.Format(
-                    "Online: {0} | Offline: {1} | Unknown: {2}", online, offline, unknown);
-                lblConnection.ToolTipText = "Device connection state from the monitoring API";
-            }
-            catch (ApiResponseDeserializationException error)
-            {
-                LogDeviceMonitoringFailure(error, error.StatusCode, error.ResponseBody);
-                ShowDeviceMonitoringUnavailable();
-            }
-            catch (ApiException error)
-            {
-                LogDeviceMonitoringFailure(error, error.StatusCode, error.ResponseBody);
-                ShowDeviceMonitoringUnavailable();
-            }
-            catch (TaskCanceledException error)
-            {
-                LogDeviceMonitoringFailure(error);
-                ShowDeviceMonitoringUnavailable();
-            }
-            catch (Exception error)
-            {
-                LogDeviceMonitoringFailure(error);
-                ShowDeviceMonitoringUnavailable();
+                        lblTotal.Text = registered.ToString();
+                        toolStripLabel2.Text = active.ToString();
+                        lblInactive.Text = (registered - active).ToString();
+                        lblConnection.Text = string.Format(
+                            "Online: {0} | Offline: {1} | Unknown: {2}", online, offline, unknown);
+                        lblConnection.ToolTipText = "Device connection state from the monitoring API";
+                        _hasLoadedDeviceMonitoringSummary = true;
+                        Trace.TraceInformation("Device connectivity summary REST refresh completed.");
+                    }
+                    catch (ApiResponseDeserializationException error)
+                    {
+                        LogDeviceMonitoringFailure(error, error.StatusCode, error.ResponseBody);
+                        if (!_hasLoadedDeviceMonitoringSummary) ShowDeviceMonitoringUnavailable();
+                    }
+                    catch (ApiException error)
+                    {
+                        LogDeviceMonitoringFailure(error, error.StatusCode, error.ResponseBody);
+                        if (!_hasLoadedDeviceMonitoringSummary) ShowDeviceMonitoringUnavailable();
+                    }
+                    catch (TaskCanceledException error)
+                    {
+                        LogDeviceMonitoringFailure(error);
+                        if (!_hasLoadedDeviceMonitoringSummary) ShowDeviceMonitoringUnavailable();
+                    }
+                    catch (Exception error)
+                    {
+                        LogDeviceMonitoringFailure(error);
+                        if (!_hasLoadedDeviceMonitoringSummary) ShowDeviceMonitoringUnavailable();
+                    }
+                }
+                while (_deviceMonitoringRefreshQueued && !IsDisposed && !Disposing);
             }
             finally
             {
                 _isRefreshingDeviceMonitoring = false;
             }
+        }
+
+        private void RealtimeService_DeviceStatusChanged(object sender,
+            RealtimeEventReceivedEventArgs<DeviceStatusChangedData> args)
+        {
+            if (IsDisposed || Disposing) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action<object, RealtimeEventReceivedEventArgs<DeviceStatusChangedData>>(RealtimeService_DeviceStatusChanged), sender, args); }
+                catch (InvalidOperationException) { }
+                return;
+            }
+            Trace.TraceInformation("MainForm received device.status_changed; refreshing connectivity summary.");
+            _ = RefreshDeviceMonitoringAsync();
+        }
+
+        private void RealtimeService_ConnectionRestored(object sender, RealtimeConnectionRestoredEventArgs args)
+        {
+            if (IsDisposed || Disposing) return;
+            Trace.TraceInformation("MainForm received Socket.IO restoration; refreshing device connectivity summary.");
+            _ = RefreshDeviceMonitoringAsync();
+        }
+
+        private void MainForm_FormClosed(object sender, FormClosedEventArgs e)
+        {
+            if (_notificationCenter != null)
+                _notificationCenter.UnreadCountChanged -= NotificationCenter_UnreadCountChanged;
+            if (_realtimeService != null)
+            {
+                _realtimeService.DeviceStatusChanged -= RealtimeService_DeviceStatusChanged;
+                _realtimeService.ConnectionRestored -= RealtimeService_ConnectionRestored;
+            }
+            _deviceMonitoringTimer.Dispose();
         }
 
         private void ShowDeviceMonitoringUnavailable()
@@ -284,10 +337,9 @@ namespace OccupancyMonitor
         private void InitializeSharedHeader(ApiClient apiClient, string accessToken)
         {
             _notificationPopup.Visible = false;
-            _notificationCenter.ConfigureRuntime(new NotificationService(apiClient), accessToken);
+            _notificationCenter.ConfigureRuntime(new NotificationService(apiClient), accessToken, _realtimeService);
             UpdateNotificationBadge(_notificationCenter.UnreadCount);
-            _notificationCenter.UnreadCountChanged += (sender, args) =>
-                UpdateNotificationBadge(_notificationCenter.UnreadCount);
+            _notificationCenter.UnreadCountChanged += NotificationCenter_UnreadCountChanged;
             _notificationBell.Click += async (sender, args) =>
             {
                 _notificationPopup.Visible = !_notificationPopup.Visible;
@@ -299,6 +351,17 @@ namespace OccupancyMonitor
             };
             PositionNotificationPopup();
             Resize += (sender, args) => PositionNotificationPopup();
+        }
+
+        private void NotificationCenter_UnreadCountChanged(object sender, EventArgs e)
+        {
+            if (IsDisposed || Disposing) return;
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action<object, EventArgs>(NotificationCenter_UnreadCountChanged), sender, e);
+                return;
+            }
+            UpdateNotificationBadge(_notificationCenter.UnreadCount);
         }
 
         private void UpdateNotificationBadge(int unreadCount)

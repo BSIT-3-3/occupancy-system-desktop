@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Net;
@@ -9,7 +10,9 @@ using System.Windows.Forms;
 using Krypton.Toolkit;
 using OccupancyMonitor.Controls;
 using OccupancyMonitor.Models;
+using OccupancyMonitor.Models.Realtime;
 using OccupancyMonitor.Services;
+using OccupancyMonitor.Services.Realtime;
 using OccupancyMonitor.Styles;
 
 namespace OccupancyMonitor.Forms
@@ -23,6 +26,9 @@ namespace OccupancyMonitor.Forms
         private readonly DeviceMonitoringService _deviceService;
         private readonly string _accessToken;
         private readonly Timer _refreshTimer;
+        private readonly Timer _eventRefreshTimer;
+        private readonly Font _rowFont = new Font("Segoe UI", 8F);
+        private IRealtimeService _realtimeService;
         private readonly List<RoomModel> _rooms = new List<RoomModel>();
         private readonly List<DeviceMonitoringStatusModel> _devices = new List<DeviceMonitoringStatusModel>();
         private readonly List<EmergencyBroadcastModel> _broadcasts = new List<EmergencyBroadcastModel>();
@@ -30,6 +36,9 @@ namespace OccupancyMonitor.Forms
         private readonly Dictionary<int, CheckBox> _roomChecks = new Dictionary<int, CheckBox>();
         private RecipientMode _mode = RecipientMode.Selected;
         private bool _loading;
+        private bool _refreshQueued;
+        private bool _recipientRefreshQueued;
+        private bool _hasLoadedData;
         private bool _submitting;
         private bool _loadedRecipients;
         private bool _updatingChecks;
@@ -38,6 +47,7 @@ namespace OccupancyMonitor.Forms
         public ucEmergencyControl()
         {
             InitializeComponent();
+            Disposed += (sender, args) => _rowFont.Dispose();
             _scrollHost.Resize += (sender, args) => SizeLayout();
             _targetList.Resize += (sender, args) =>
             {
@@ -55,68 +65,144 @@ namespace OccupancyMonitor.Forms
         }
 
         public ucEmergencyControl(EmergencyService service, RoomService roomService,
-            DeviceMonitoringService deviceService, string accessToken) : this()
+            DeviceMonitoringService deviceService, string accessToken)
+            : this(service, roomService, deviceService, accessToken, null)
+        {
+        }
+
+        public ucEmergencyControl(EmergencyService service, RoomService roomService,
+            DeviceMonitoringService deviceService, string accessToken,
+            IRealtimeService realtimeService) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _roomService = roomService ?? throw new ArgumentNullException(nameof(roomService));
             _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
             _accessToken = accessToken;
+            _realtimeService = realtimeService;
             WireRuntimeEvents();
-            _refreshTimer = new Timer { Interval = 30000 };
-            _refreshTimer.Tick += async (sender, args) =>
+            if (_realtimeService != null)
             {
-                if (Parent != null && Visible) await RefreshDataAsync();
-            };
+                _realtimeService.EmergencyBroadcastUpdated += RealtimeService_EmergencyBroadcastUpdated;
+                _realtimeService.ConnectionRestored += RealtimeService_ConnectionRestored;
+            }
+            _refreshTimer = new Timer { Interval = 30000 };
+            _refreshTimer.Tick += RefreshTimer_Tick;
             _refreshTimer.Start();
-            Disposed += (sender, args) => _refreshTimer.Dispose();
+            _eventRefreshTimer = new Timer { Interval = 250 };
+            _eventRefreshTimer.Tick += EventRefreshTimer_Tick;
+            Disposed += UcEmergencyControl_Disposed;
         }
 
         public Task ActivateAsync() { return RefreshDataAsync(); }
 
-        public async Task RefreshDataAsync()
+        public Task RefreshDataAsync()
+        {
+            return RefreshDataAsync(false, true);
+        }
+
+        private async Task RefreshDataAsync(bool background, bool refreshRecipients)
         {
             if (_service == null) return;
-            if (_loading || _submitting || IsDisposed || Disposing) return;
+            if (IsDisposed || Disposing) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action(async () => await RefreshDataAsync(background, refreshRecipients))); }
+                catch (InvalidOperationException) { }
+                return;
+            }
+            if (_loading || _submitting)
+            {
+                _refreshQueued = true;
+                _recipientRefreshQueued |= refreshRecipients;
+                return;
+            }
+
             _loading = true;
-            _status.Text = "Refreshing rooms, devices and broadcasts…";
+            if (!_hasLoadedData && !background)
+                _status.Text = "Loading rooms, devices and broadcasts…";
             try
             {
-                var roomsTask = _roomService.GetRoomsAsync(_accessToken);
-                var devicesTask = _deviceService.GetDeviceStatusesAsync(_accessToken);
-                var broadcastsTask = _service.GetBroadcastsAsync(_accessToken);
-                await Task.WhenAll(roomsTask, devicesTask, broadcastsTask);
-                if (IsDisposed || Disposing) return;
-                _rooms.Clear();
-                _rooms.AddRange(roomsTask.Result ?? new List<RoomModel>());
-                _devices.Clear();
-                _devices.AddRange(devicesTask.Result ?? new List<DeviceMonitoringStatusModel>());
-                _broadcasts.Clear();
-                _broadcasts.AddRange(broadcastsTask.Result ?? new List<EmergencyBroadcastModel>());
-                _loadedRecipients = true;
-                RebuildRecipients();
-                RenderSummary();
-                RenderHistory();
-                if (_viewBroadcastId.HasValue)
+                do
                 {
-                    _viewBroadcast = await _service.GetBroadcastAsync(_viewBroadcastId.Value, _accessToken);
+                    _refreshQueued = false;
+                    refreshRecipients |= _recipientRefreshQueued;
+                    refreshRecipients |= !_loadedRecipients;
+                    _recipientRefreshQueued = false;
+                    Trace.TraceInformation("Emergency Control REST refresh started.");
+                    var roomsTask = refreshRecipients ? _roomService.GetRoomsAsync(_accessToken) : null;
+                    var devicesTask = refreshRecipients ? _deviceService.GetDeviceStatusesAsync(_accessToken) : null;
+                    var broadcastsTask = _service.GetBroadcastsAsync(_accessToken);
+                    if (refreshRecipients)
+                        await Task.WhenAll(roomsTask, devicesTask, broadcastsTask);
+                    else
+                        await broadcastsTask;
                     if (IsDisposed || Disposing) return;
+                    if (broadcastsTask.Result == null ||
+                        (refreshRecipients && (roomsTask.Result == null || devicesTask.Result == null)))
+                        throw new InvalidOperationException("The emergency data response is incomplete.");
+
+                    List<RoomModel> rooms = refreshRecipients
+                        ? roomsTask.Result : null;
+                    List<DeviceMonitoringStatusModel> devices = refreshRecipients
+                        ? devicesTask.Result : null;
+                    List<EmergencyBroadcastModel> broadcasts = broadcastsTask.Result;
+                    int? selectedBroadcastId = _viewBroadcastId;
+                    EmergencyBroadcastModel selectedBroadcast = selectedBroadcastId.HasValue
+                        ? broadcasts.FirstOrDefault(b => b.broadcast_id == selectedBroadcastId.Value)
+                        : broadcasts.FirstOrDefault();
+                    if (IsDisposed || Disposing) return;
+                    if (_viewBroadcastId != selectedBroadcastId)
+                    {
+                        _refreshQueued = true;
+                        continue;
+                    }
+
+                    if (refreshRecipients)
+                    {
+                        _rooms.Clear();
+                        _rooms.AddRange(rooms);
+                        _devices.Clear();
+                        _devices.AddRange(devices);
+                    }
+                    _broadcasts.Clear();
+                    _broadcasts.AddRange(broadcasts);
+                    if (refreshRecipients) _loadedRecipients = true;
+                    _hasLoadedData = true;
+                    _viewBroadcast = selectedBroadcast;
+                    if (!_viewBroadcastId.HasValue && selectedBroadcast != null)
+                        _viewBroadcastId = selectedBroadcast.broadcast_id;
+                    if (refreshRecipients) RebuildRecipients();
+                    RenderSummary();
+                    RenderHistory();
+                    RenderMonitoring();
+                    _status.Text = "Updated " + DateTime.Now.ToString("h:mm:ss tt") +
+                        (_realtimeService != null && _realtimeService.IsConnected
+                            ? "  •  Live updates enabled; refreshes every 30 seconds"
+                            : "  •  Refreshes every 30 seconds");
+                    Trace.TraceInformation("Emergency Control REST refresh completed: {0} broadcasts; selected={1}.",
+                        _broadcasts.Count, _viewBroadcastId.HasValue ? _viewBroadcastId.Value.ToString() : "none");
+                    refreshRecipients = false;
                 }
-                else _viewBroadcast = _broadcasts.FirstOrDefault();
-                RenderMonitoring();
-                _status.Text = "Updated " + DateTime.Now.ToString("h:mm:ss tt") + "  •  Refreshes every 30 seconds";
+                while (_refreshQueued && !_submitting && !IsDisposed && !Disposing);
             }
             catch (Exception error)
             {
                 if (IsDisposed || Disposing) return;
-                _status.Text = ErrorText(error);
-                _loadedRecipients = false;
-                _send.Enabled = false;
+                Trace.TraceError("Emergency Control REST refresh failed: {0}.", error.GetType().Name);
+                if (!_hasLoadedData)
+                {
+                    _status.Text = ErrorText(error);
+                    _loadedRecipients = false;
+                    _send.Enabled = false;
+                }
             }
             finally
             {
                 _loading = false;
                 if (!IsDisposed && !Disposing) UpdateSelection();
             }
+            if (_refreshQueued && !_submitting && !IsDisposed && !Disposing)
+                await RefreshDataAsync(background, refreshRecipients || _recipientRefreshQueued);
         }
 
         private void WireRuntimeEvents()
@@ -143,6 +229,87 @@ namespace OccupancyMonitor.Forms
                 if (item != null) await ViewBroadcastAsync(item.broadcast_id);
             };
             _pager.PageChanged += (sender, args) => RenderHistory();
+        }
+
+        private async void RefreshTimer_Tick(object sender, EventArgs e)
+        {
+            if (Parent != null && Visible && !IsDisposed && !Disposing)
+                await RefreshDataAsync(true, true);
+        }
+
+        private async void EventRefreshTimer_Tick(object sender, EventArgs e)
+        {
+            _eventRefreshTimer.Stop();
+            if (!IsDisposed && !Disposing)
+                await RefreshDataAsync(true, false);
+        }
+
+        private void RealtimeService_EmergencyBroadcastUpdated(object sender,
+            RealtimeEventReceivedEventArgs<EmergencyBroadcastUpdatedData> args)
+        {
+            EmergencyBroadcastUpdatedData data = args == null ? null : args.Envelope?.data;
+            if (data == null || IsDisposed || Disposing) return;
+            if (InvokeRequired)
+            {
+                try
+                {
+                    BeginInvoke(new Action<object,
+                        RealtimeEventReceivedEventArgs<EmergencyBroadcastUpdatedData>>(
+                        RealtimeService_EmergencyBroadcastUpdated), sender, args);
+                }
+                catch (InvalidOperationException) { }
+                return;
+            }
+
+            Trace.TraceInformation(
+                "Emergency Control received emergency.broadcast_updated for broadcast_id={0}, target_id={1}; scheduling REST synchronization.",
+                data.broadcast_id, data.target_id);
+            if (Parent == null || !Visible) return;
+            _eventRefreshTimer.Stop();
+            _eventRefreshTimer.Start();
+        }
+
+        private void RealtimeService_ConnectionRestored(object sender,
+            RealtimeConnectionRestoredEventArgs args)
+        {
+            if (args == null || !args.IsReconnection || IsDisposed || Disposing) return;
+            if (InvokeRequired)
+            {
+                try
+                {
+                    BeginInvoke(new Action<object, RealtimeConnectionRestoredEventArgs>(
+                        RealtimeService_ConnectionRestored), sender, args);
+                }
+                catch (InvalidOperationException) { }
+                return;
+            }
+            Trace.TraceInformation("Emergency Control scheduling REST synchronization after Socket.IO reconnection.");
+            if (Parent == null || !Visible) return;
+            _eventRefreshTimer.Stop();
+            _eventRefreshTimer.Start();
+        }
+
+        private void UcEmergencyControl_Disposed(object sender, EventArgs e)
+        {
+            if (_realtimeService != null)
+            {
+                _realtimeService.EmergencyBroadcastUpdated -= RealtimeService_EmergencyBroadcastUpdated;
+                _realtimeService.ConnectionRestored -= RealtimeService_ConnectionRestored;
+                _realtimeService = null;
+            }
+            if (_refreshTimer != null)
+            {
+                _refreshTimer.Stop();
+                _refreshTimer.Tick -= RefreshTimer_Tick;
+                _refreshTimer.Dispose();
+            }
+            if (_eventRefreshTimer != null)
+            {
+                _eventRefreshTimer.Stop();
+                _eventRefreshTimer.Tick -= EventRefreshTimer_Tick;
+                _eventRefreshTimer.Dispose();
+            }
+            Disposed -= UcEmergencyControl_Disposed;
         }
 
         private void ChangeMode(RecipientMode mode)
@@ -205,7 +372,7 @@ namespace OccupancyMonitor.Forms
             _singleRoom.SelectedIndex = selectedIndex >= 0 ? selectedIndex : (_singleRoom.Items.Count > 0 ? 0 : -1);
             _singleRoom.EndUpdate();
             _roomList.SuspendLayout();
-            _roomList.Controls.Clear();
+            DisposeChildControls(_roomList);
             _roomChecks.Clear();
             foreach (var room in eligible)
             {
@@ -214,7 +381,7 @@ namespace OccupancyMonitor.Forms
                     Size = new Size(175, 44), Margin = new Padding(3), TextAlign = ContentAlignment.MiddleLeft,
                     Checked = _selectedRoomIds.Contains(roomId),
                     Text = RoomName(roomId) + "\n" + RoomDeviceStatus(roomId),
-                    Font = new Font("Segoe UI", 8F), FlatStyle = FlatStyle.Flat,
+                    Font = _rowFont, FlatStyle = FlatStyle.Flat,
                     BackColor = _selectedRoomIds.Contains(roomId) ? AppUiPalette.AccentSoft : Color.White };
                 check.FlatAppearance.BorderColor = AppUiPalette.Border;
                 check.CheckedChanged += (sender, args) =>
@@ -239,6 +406,16 @@ namespace OccupancyMonitor.Forms
             public int Id;
             public string Text;
             public override string ToString() { return Text; }
+        }
+
+        private static void DisposeChildControls(Control parent)
+        {
+            while (parent.Controls.Count > 0)
+            {
+                Control child = parent.Controls[0];
+                parent.Controls.RemoveAt(0);
+                child.Dispose();
+            }
         }
 
         private List<RoomModel> SelectedRooms()
@@ -320,16 +497,7 @@ namespace OccupancyMonitor.Forms
         private async Task ViewBroadcastAsync(int id)
         {
             _viewBroadcastId = id;
-            _monitorHeadline.Text = "Loading broadcast #" + id + "…";
-            try
-            {
-                _viewBroadcast = await _service.GetBroadcastAsync(id, _accessToken);
-                if (!IsDisposed && !Disposing) RenderMonitoring();
-            }
-            catch (Exception error)
-            {
-                if (!IsDisposed && !Disposing) _status.Text = ErrorText(error);
-            }
+            await RefreshDataAsync(false, false);
         }
 
         private void RenderSummary()
@@ -346,6 +514,7 @@ namespace OccupancyMonitor.Forms
         {
             _pager.SetTotalItems(_broadcasts.Count);
             _history.Rows.Clear();
+            int selectedRowIndex = -1;
             foreach (var item in _broadcasts.Skip((_pager.CurrentPage - 1) * _pager.PageSize)
                 .Take(_pager.PageSize))
             {
@@ -358,14 +527,20 @@ namespace OccupancyMonitor.Forms
                     targets.Count(t => t.delivery_status == "ACKNOWLEDGED") + " / " + targets.Count,
                     DeliveryStatus(targets), "View details");
                 _history.Rows[row].Tag = item;
+                if (_viewBroadcastId.HasValue && item.broadcast_id == _viewBroadcastId.Value)
+                    selectedRowIndex = row;
             }
             _history.ClearSelection();
+            if (selectedRowIndex >= 0 && selectedRowIndex < _history.Rows.Count &&
+                _history.Columns.Count > 0 && _history.Columns[0].Visible &&
+                _history.Rows[selectedRowIndex].Visible)
+                _history.Rows[selectedRowIndex].Selected = true;
         }
 
         private void RenderMonitoring()
         {
             var item = _viewBroadcast;
-            _targetList.Controls.Clear();
+            DisposeChildControls(_targetList);
             if (item == null)
             {
                 _monitorHeadline.Text = "No emergency broadcasts";
@@ -401,7 +576,7 @@ namespace OccupancyMonitor.Forms
                     BorderStyle = BorderStyle.FixedSingle,
                     BackColor = status == "FAILED" ? AppUiPalette.AmberSoft : AppUiPalette.Page,
                     ForeColor = status == "FAILED" ? AppUiPalette.Amber : AppUiPalette.Text,
-                    Font = new Font("Segoe UI", 8F) };
+                    Font = _rowFont };
                 _targetList.Controls.Add(row);
             }
         }
