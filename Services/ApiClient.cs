@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using OccupancyMonitor.Models;
 
@@ -12,87 +13,113 @@ namespace OccupancyMonitor.Services
     public sealed class ApiClient
     {
         private readonly HttpClient _httpClient;
+        private readonly IAuthenticationSession _session;
         private static readonly JsonSerializerOptions JsonOptions =
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
 
-        public ApiClient(HttpClient httpClient)
+        public ApiClient(HttpClient httpClient) : this(httpClient, null) { }
+
+        private ApiClient(HttpClient httpClient, IAuthenticationSession session)
         {
             _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+            _session = session;
         }
 
         public System.Uri BaseAddress { get { return _httpClient.BaseAddress; } }
 
-        public async Task<TResponse> GetAsync<TResponse>(string path, string accessToken = null)
+        public ApiClient CreateForSession(IAuthenticationSession session)
         {
-            using (var request = new HttpRequestMessage(HttpMethod.Get, path))
-            {
-                if (!string.IsNullOrWhiteSpace(accessToken))
-                {
-                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-                }
-
-                using (var response = await _httpClient.SendAsync(request).ConfigureAwait(false))
-                {
-                    return await ReadResponseAsync<TResponse>(response).ConfigureAwait(false);
-                }
-            }
+            if (session == null) throw new ArgumentNullException(nameof(session));
+            if (_session != null)
+                throw new InvalidOperationException("Only an unauthenticated client can create a session client.");
+            return new ApiClient(_httpClient, session);
         }
 
-        public async Task<TResponse> PostAsync<TRequest, TResponse>(string path, TRequest body, string accessToken = null)
+        public Task<TResponse> GetAsync<TResponse>(string path, string accessToken = null)
+        {
+            return SendAsync<TResponse>(() => new HttpRequestMessage(HttpMethod.Get, path),
+                accessToken, true, CancellationToken.None);
+        }
+
+        public Task<TResponse> PostAsync<TRequest, TResponse>(string path, TRequest body, string accessToken = null)
         {
             var json = JsonSerializer.Serialize(body, JsonOptions);
-            using (var content = new StringContent(json, Encoding.UTF8, "application/json"))
-            using (var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = content })
+            return SendAsync<TResponse>(() => new HttpRequestMessage(HttpMethod.Post, path)
             {
-                if (!string.IsNullOrWhiteSpace(accessToken))
-                {
-                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-                }
-
-                using (var response = await _httpClient.SendAsync(request).ConfigureAwait(false))
-                {
-                    return await ReadResponseAsync<TResponse>(response).ConfigureAwait(false);
-                }
-            }
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            }, accessToken, false, CancellationToken.None);
         }
 
-        public async Task<TResponse> PutAsync<TRequest, TResponse>(string path, TRequest body, string accessToken = null)
+        public Task<TResponse> PostAsync<TResponse>(string path, string accessToken,
+            CancellationToken cancellationToken)
+        {
+            // Only LoginService uses this overload for refresh and logout.
+            return SendAsync<TResponse>(() => new HttpRequestMessage(HttpMethod.Post, path),
+                accessToken, false, cancellationToken);
+        }
+
+        public Task<TResponse> PutAsync<TRequest, TResponse>(string path, TRequest body, string accessToken = null)
         {
             var json = JsonSerializer.Serialize(body, JsonOptions);
-            using (var request = new HttpRequestMessage(HttpMethod.Put, path))
+            return SendAsync<TResponse>(() => new HttpRequestMessage(HttpMethod.Put, path)
             {
-                if (!string.IsNullOrWhiteSpace(accessToken))
-                {
-                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-                }
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            }, accessToken, false, CancellationToken.None);
+        }
 
-                request.Content = new StringContent(json, Encoding.UTF8, "application/json");
-                using (var response = await _httpClient.SendAsync(request).ConfigureAwait(false))
+        public Task<TResponse> DeleteAsync<TResponse>(string path, string accessToken = null)
+        {
+            return SendAsync<TResponse>(() => new HttpRequestMessage(HttpMethod.Delete, path),
+                accessToken, false, CancellationToken.None);
+        }
+
+        private async Task<TResponse> SendAsync<TResponse>(Func<HttpRequestMessage> createRequest,
+            string explicitToken, bool canReplay, CancellationToken cancellationToken)
+        {
+            if (_session != null && !string.IsNullOrWhiteSpace(explicitToken))
+                throw new InvalidOperationException("Session requests must use the current session token.");
+            string token = _session == null ? explicitToken :
+                await _session.GetAccessTokenAsync().ConfigureAwait(false);
+            using (var response = await SendOnceAsync(createRequest, token, cancellationToken)
+                .ConfigureAwait(false))
+            {
+                if (_session != null && response.StatusCode == HttpStatusCode.Unauthorized)
                 {
-                    return await ReadResponseAsync<TResponse>(response).ConfigureAwait(false);
+                    string renewed = await _session.RenewAfterUnauthorizedAsync(token)
+                        .ConfigureAwait(false);
+                    if (canReplay)
+                    {
+                        using (var retry = await SendOnceAsync(createRequest, renewed, cancellationToken)
+                            .ConfigureAwait(false))
+                        {
+                            if (retry.StatusCode == HttpStatusCode.Unauthorized)
+                            {
+                                _session.Invalidate();
+                                throw new AuthenticationSessionEndedException();
+                            }
+                            return await ReadResponseAsync<TResponse>(retry).ConfigureAwait(false);
+                        }
+                    }
                 }
+                return await ReadResponseAsync<TResponse>(response).ConfigureAwait(false);
             }
         }
 
-        public async Task<TResponse> DeleteAsync<TResponse>(string path, string accessToken = null)
+        private async Task<HttpResponseMessage> SendOnceAsync(Func<HttpRequestMessage> createRequest,
+            string token, CancellationToken cancellationToken)
         {
-            using (var request = new HttpRequestMessage(HttpMethod.Delete, path))
+            using (var request = createRequest())
             {
-                if (!string.IsNullOrWhiteSpace(accessToken))
-                {
-                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-                }
-
-                using (var response = await _httpClient.SendAsync(request).ConfigureAwait(false))
-                {
-                    return await ReadResponseAsync<TResponse>(response).ConfigureAwait(false);
-                }
+                if (!string.IsNullOrWhiteSpace(token))
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                return await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
             }
         }
 
         private static async Task<TResponse> ReadResponseAsync<TResponse>(HttpResponseMessage response)
         {
-            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            var body = response.Content == null ? string.Empty :
+                await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 throw new ApiException(response.StatusCode, body);

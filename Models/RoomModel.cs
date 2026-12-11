@@ -11,6 +11,17 @@ namespace OccupancyMonitor.Models
         public string occupancy_status { get; set; }
         public DateTimeOffset? last_occupancy_update { get; set; }
         public bool is_active { get; set; }
+        public RoomAssignedDeviceModel device { get; set; }
+    }
+
+    public sealed class RoomAssignedDeviceModel
+    {
+        public string device_id { get; set; }
+        public string device_code { get; set; }
+        public string device_name { get; set; }
+        public string registration_status { get; set; }
+        public string current_status { get; set; }
+        public DateTimeOffset? last_communication_at { get; set; }
     }
 
     public sealed class RoomWriteRequest

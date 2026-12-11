@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Timer = System.Windows.Forms.Timer;
 using Krypton.Toolkit;
 using OccupancyMonitor.Models;
 using OccupancyMonitor.Services;
@@ -19,11 +20,14 @@ namespace OccupancyMonitor.Forms
 {
     public partial class ucRoom : UserControl
     {
+        private const int DisconnectedRefreshIntervalMilliseconds = 30000;
+        private const int ConnectedRefreshIntervalMilliseconds = 120000;
         private readonly RoomService _service;
         private readonly IRealtimeService _realtimeService;
-        private readonly string _accessToken;
+        private readonly Timer _fallbackTimer;
         private readonly Button _editButton;
         private readonly Button _deactivateButton;
+        private readonly ContextMenuStrip _detailsMenu;
         private List<RoomModel> _rooms = new List<RoomModel>();
         private readonly ClientGridSort<RoomManagementRow> _sort;
         private bool _refreshInProgress;
@@ -39,11 +43,16 @@ namespace OccupancyMonitor.Forms
         public ucRoom()
         {
             InitializeComponent();
+            AutoScroll = true;
+            AutoScrollMinSize = new Size(1047, 618);
+            kdgvRooms.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            _pager.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            groupBox1.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         }
 
-        public ucRoom(RoomService service, string accessToken) : this(service, accessToken, null) { }
+        public ucRoom(RoomService service) : this(service, null) { }
 
-        public ucRoom(RoomService service, string accessToken, IRealtimeService realtimeService) : this()
+        public ucRoom(RoomService service, IRealtimeService realtimeService) : this()
         {
             _pager.PageChanged += (sender, args) => ApplyRoomFilters();
             _sort = new ClientGridSort<RoomManagementRow>(kdgvRooms, () => ApplyRoomFilters(true));
@@ -53,13 +62,39 @@ namespace OccupancyMonitor.Forms
 
             _editButton = btnEdit;
             _deactivateButton = btnDelete;
+            _deactivateButton.Text = "Deactivate";
+            btnSave.Visible = false;
+            btnCancel.Visible = false;
+            txtRoomID.ReadOnly = true;
+            txtRoomName.ReadOnly = true;
+            cbStatus.Enabled = false;
+            dtpCreatedAt.ShowCheckBox = true;
+            label7.Text = "Last Activity:";
             _service = service ?? throw new ArgumentNullException(nameof(service));
-            _accessToken = accessToken;
             _realtimeService = realtimeService;
+            _fallbackTimer = new Timer { Interval = DisconnectedRefreshIntervalMilliseconds };
+            _fallbackTimer.Tick += FallbackTimer_Tick;
+            VisibleChanged += RoomVisibilityChanged;
+            ParentChanged += RoomVisibilityChanged;
             kdgvRooms.AutoGenerateColumns = true;
             _editButton.Enabled = false;
             _deactivateButton.Enabled = false;
             kdgvRooms.SelectionChanged += RoomsGrid_SelectionChanged;
+            kdgvRooms.CellDoubleClick += async (sender, args) =>
+            {
+                if (args.RowIndex >= 0) await OpenDetailsAsync();
+            };
+            kdgvRooms.CellMouseDown += (sender, args) =>
+            {
+                if (args.Button == MouseButtons.Right && args.RowIndex >= 0)
+                    kdgvRooms.Rows[args.RowIndex].Selected = true;
+            };
+            var viewDetails = new ToolStripMenuItem("View Details");
+            viewDetails.Click += async (sender, args) => await OpenDetailsAsync();
+            _detailsMenu = new ContextMenuStrip();
+            _detailsMenu.Items.Add(viewDetails);
+            _detailsMenu.Opening += (sender, args) => viewDetails.Enabled = SelectedRoom != null;
+            kdgvRooms.ContextMenuStrip = _detailsMenu;
 
             cbStatusFilter.Items.AddRange(new object[] { "All Statuses", "Active", "Inactive" });
             cbStatusFilter.SelectedIndex = 0;
@@ -69,8 +104,10 @@ namespace OccupancyMonitor.Forms
             {
                 _realtimeService.OccupancyChanged += RealtimeService_OccupancyChanged;
                 _realtimeService.ConnectionRestored += RealtimeService_ConnectionRestored;
+                _realtimeService.StateChanged += RealtimeService_StateChanged;
             }
             Disposed += UcRoom_Disposed;
+            UpdateFallbackTimer();
         }
 
         public Task RefreshDataAsync()
@@ -110,7 +147,7 @@ namespace OccupancyMonitor.Forms
                     int? selectedRoomId = SelectedRoom == null ? (int?)null : SelectedRoom.room_id;
                     try
                     {
-                        List<RoomModel> latestRooms = await _service.GetRoomsAsync(_accessToken).ConfigureAwait(true)
+                        List<RoomModel> latestRooms = await _service.GetRoomsAsync(null).ConfigureAwait(true)
                             ?? new List<RoomModel>();
                         if (_disposed || IsDisposed || Disposing) return;
                         if (_roomOperationInProgress && !allowRoomOperation)
@@ -156,7 +193,10 @@ namespace OccupancyMonitor.Forms
             {
                 RoomId = item.room_id,
                 Room = item.room_number + " - " + item.room_name,
-                Device = "Unavailable",
+                Device = item.device == null ? "No device assigned" :
+                    (string.IsNullOrWhiteSpace(item.device.device_name)
+                        ? item.device.device_id
+                        : item.device.device_name + " (" + item.device.device_id + ")"),
                 LastActivity = item.last_occupancy_update.HasValue
                     ? item.last_occupancy_update.Value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
                     : "—",
@@ -216,6 +256,43 @@ namespace OccupancyMonitor.Forms
         {
             Trace.TraceInformation("Room module received Socket.IO connection restoration.");
             QueueRealtimeRefresh();
+        }
+
+        private void RealtimeService_StateChanged(object sender, RealtimeConnectionStateChangedEventArgs args)
+        {
+            UpdateFallbackTimer();
+        }
+
+        private void RoomVisibilityChanged(object sender, EventArgs args)
+        {
+            UpdateFallbackTimer();
+        }
+
+        private async void FallbackTimer_Tick(object sender, EventArgs args)
+        {
+            if (IsModuleActive())
+                await RequestRoomsRefreshAsync(false);
+        }
+
+        private void UpdateFallbackTimer()
+        {
+            if (_fallbackTimer == null || _disposed || IsDisposed || Disposing) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action(UpdateFallbackTimer)); }
+                catch (InvalidOperationException) { }
+                return;
+            }
+            if (!IsModuleActive())
+            {
+                _fallbackTimer.Stop();
+                return;
+            }
+
+            int interval = _realtimeService != null && _realtimeService.IsConnected
+                ? ConnectedRefreshIntervalMilliseconds : DisconnectedRefreshIntervalMilliseconds;
+            if (_fallbackTimer.Interval != interval) _fallbackTimer.Interval = interval;
+            if (!_fallbackTimer.Enabled) _fallbackTimer.Start();
         }
 
         private void QueueRealtimeRefresh()
@@ -280,16 +357,25 @@ namespace OccupancyMonitor.Forms
         private void UcRoom_Disposed(object sender, EventArgs args)
         {
             _disposed = true;
+            VisibleChanged -= RoomVisibilityChanged;
+            ParentChanged -= RoomVisibilityChanged;
+            if (_fallbackTimer != null)
+            {
+                _fallbackTimer.Stop();
+                _fallbackTimer.Tick -= FallbackTimer_Tick;
+                _fallbackTimer.Dispose();
+            }
+            _detailsMenu?.Dispose();
             if (_eventRefreshCancellation != null)
             {
                 _eventRefreshCancellation.Cancel();
-                _eventRefreshCancellation.Dispose();
                 _eventRefreshCancellation = null;
             }
             if (_realtimeService != null)
             {
                 _realtimeService.OccupancyChanged -= RealtimeService_OccupancyChanged;
                 _realtimeService.ConnectionRestored -= RealtimeService_ConnectionRestored;
+                _realtimeService.StateChanged -= RealtimeService_StateChanged;
             }
         }
 
@@ -334,9 +420,20 @@ namespace OccupancyMonitor.Forms
 
         private void UpdateSelectionActions()
         {
-            var selected = SelectedRoom != null;
-            _editButton.Enabled = selected;
-            _deactivateButton.Enabled = selected && SelectedRoom.is_active;
+            var room = SelectedRoom;
+            _editButton.Enabled = room != null;
+            _deactivateButton.Enabled = room != null && room.is_active;
+            txtRoomID.Text = room == null ? string.Empty : room.room_id.ToString(CultureInfo.InvariantCulture);
+            txtRoomName.Text = room == null ? string.Empty : room.room_name;
+            cbStatus.Items.Clear();
+            if (room != null)
+            {
+                cbStatus.Items.Add(room.is_active ? "Active" : "Inactive");
+                cbStatus.SelectedIndex = 0;
+            }
+            dtpCreatedAt.Checked = room?.last_occupancy_update != null;
+            if (room?.last_occupancy_update != null)
+                dtpCreatedAt.Value = room.last_occupancy_update.Value.LocalDateTime;
         }
 
         private async Task AddRoomAsync()
@@ -346,8 +443,8 @@ namespace OccupancyMonitor.Forms
                 _roomOperationInProgress = true;
                 try
                 {
-                    if (editor.ShowDialog(this) != DialogResult.OK) return;
-                    await _service.CreateRoomAsync(editor.GetRequest(), _accessToken);
+                    if (editor.ShowDialog(FindForm()) != DialogResult.OK) return;
+                    await _service.CreateRoomAsync(editor.GetRequest(), null);
                     await LoadRoomsAsync(true);
                 }
                 catch (Exception ex) { ShowError(ex); }
@@ -364,8 +461,9 @@ namespace OccupancyMonitor.Forms
                 _roomOperationInProgress = true;
                 try
                 {
-                    if (editor.ShowDialog(this) != DialogResult.OK) return;
-                    await _service.UpdateRoomAsync(selected.room_id, editor.GetRequest(), _accessToken);
+                    if (editor.ShowDialog(FindForm()) != DialogResult.OK) return;
+                    var request = editor.GetRequest();
+                    await _service.UpdateRoomAsync(selected.room_id, request, null);
                     await LoadRoomsAsync(true);
                 }
                 catch (Exception ex) { ShowError(ex); }
@@ -387,21 +485,32 @@ namespace OccupancyMonitor.Forms
         private async Task DeactivateSelectedRoomAsync()
         {
             var selected = SelectedRoom;
-            if (selected == null || MessageBox.Show(this, "Deactivate room " + selected.room_number + "?", "Confirm deactivation", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            try { await _service.DeactivateRoomAsync(selected.room_id, _accessToken); await LoadRoomsAsync(); }
+            if (selected == null || !RoomEditorForm.ConfirmDeactivation(this, selected)) return;
+            _roomOperationInProgress = true;
+            try { await _service.DeactivateRoomAsync(selected.room_id, null); await LoadRoomsAsync(true); }
             catch (Exception ex) { ShowError(ex); }
+            finally { await FinishRoomOperationAsync(); }
         }
 
         private async Task OpenDetailsAsync()
         {
             var selected = SelectedRoom;
             if (selected == null) return;
-            using (var details = new RoomManagement(selected, _service, _accessToken)) details.ShowDialog(this);
-            await LoadRoomsAsync();
+            _roomOperationInProgress = true;
+            try
+            {
+                RoomModel latest = await _service.GetRoomAsync(selected.room_id, null);
+                if (latest == null || IsDisposed || Disposing) return;
+                using (var details = new RoomManagement(latest, _service)) details.ShowDialog(FindForm());
+                await LoadRoomsAsync(true);
+            }
+            catch (Exception ex) { ShowError(ex); }
+            finally { await FinishRoomOperationAsync(); }
         }
 
         private void ShowError(Exception ex)
         {
+            if (ex is AuthenticationSessionEndedException || IsDisposed || Disposing) return;
             var apiError = ex as ApiException;
             MessageBox.Show(this, apiError != null ? apiError.GetDisplayMessage() : ex.Message, "Room Management", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }

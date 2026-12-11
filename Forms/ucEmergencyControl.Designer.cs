@@ -184,7 +184,7 @@ namespace OccupancyMonitor.Forms
             // 
             this.visual3.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(250)))));
             this.visual3.ColumnCount = 1;
-            this.visual3.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 1027F));
+            this.visual3.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.visual3.Controls.Add(this.visual5, 0, 1);
             this.visual3.Controls.Add(this._status, 0, 2);
             this.visual3.Controls.Add(this.visual4, 0, 0);
@@ -281,7 +281,7 @@ namespace OccupancyMonitor.Forms
             // 
             this.visual9.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.visual9.ColumnCount = 1;
-            this.visual9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 311F));
+            this.visual9.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.visual9.Controls.Add(this.visual10, 0, 0);
             this.visual9.Controls.Add(this._activeCount, 0, 1);
             this.visual9.Controls.Add(this.visual12, 0, 2);
@@ -356,7 +356,7 @@ namespace OccupancyMonitor.Forms
             // 
             this.visual14.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.visual14.ColumnCount = 1;
-            this.visual14.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 306F));
+            this.visual14.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.visual14.Controls.Add(this.visual15, 0, 0);
             this.visual14.Controls.Add(this._onlineCount, 0, 1);
             this.visual14.Controls.Add(this.visual17, 0, 2);
@@ -431,7 +431,7 @@ namespace OccupancyMonitor.Forms
             // 
             this.visual19.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.visual19.ColumnCount = 1;
-            this.visual19.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 312F));
+            this.visual19.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.visual19.Controls.Add(this.visual20, 0, 0);
             this.visual19.Controls.Add(this._offlineCount, 0, 1);
             this.visual19.Controls.Add(this.visual22, 0, 2);
@@ -523,7 +523,7 @@ namespace OccupancyMonitor.Forms
             // 
             this.visual25.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.visual25.ColumnCount = 1;
-            this.visual25.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 508F));
+            this.visual25.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.visual25.Controls.Add(this.visual26, 0, 0);
             this.visual25.Controls.Add(this.visual27, 0, 1);
             this.visual25.Controls.Add(this.visual28, 0, 2);
@@ -725,8 +725,8 @@ namespace OccupancyMonitor.Forms
             this._send.Enabled = false;
             this._send.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
             this._send.FlatAppearance.BorderSize = 0;
-            this._send.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
-            this._send.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))), ((int)(((byte)(0)))));
+            this._send.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(119, 35, 43);
+            this._send.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(141, 46, 53);
             this._send.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this._send.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this._send.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
@@ -754,7 +754,7 @@ namespace OccupancyMonitor.Forms
             // 
             this.visual40.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.visual40.ColumnCount = 1;
-            this.visual40.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 447F));
+            this.visual40.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.visual40.Controls.Add(this.visual41, 0, 0);
             this.visual40.Controls.Add(this._monitorHeadline, 0, 1);
             this.visual40.Controls.Add(this.visual43, 0, 2);
@@ -808,7 +808,7 @@ namespace OccupancyMonitor.Forms
             // 
             this.visual43.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.visual43.ColumnCount = 1;
-            this.visual43.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 441F));
+            this.visual43.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.visual43.Controls.Add(this._monitorMeta, 0, 0);
             this.visual43.Controls.Add(this._monitorMessage, 0, 1);
             this.visual43.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -904,7 +904,7 @@ namespace OccupancyMonitor.Forms
             // 
             this.visual50.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(255)))), ((int)(((byte)(255)))));
             this.visual50.ColumnCount = 1;
-            this.visual50.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.visual50.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.visual50.Controls.Add(this.visual51, 0, 0);
             this.visual50.Controls.Add(this._history, 0, 1);
             this.visual50.Controls.Add(this._pager, 0, 2);

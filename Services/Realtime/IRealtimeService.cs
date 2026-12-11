@@ -18,7 +18,7 @@ namespace OccupancyMonitor.Services.Realtime
         event EventHandler<RealtimeEventReceivedEventArgs<NotificationCreatedData>> NotificationCreated;
         event EventHandler<RealtimeEventReceivedEventArgs<EmergencyBroadcastUpdatedData>> EmergencyBroadcastUpdated;
 
-        Task ConnectAsync(string accessToken);
+        Task ConnectAsync();
         Task DisconnectAsync();
     }
 }

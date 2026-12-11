@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using OccupancyMonitor.Models;
 
@@ -17,6 +18,20 @@ namespace OccupancyMonitor.Services
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
             return _apiClient.PostAsync<LoginRequest, LoginResponse>("api/auth/login", request);
+        }
+
+        public Task<TokenPairResponse> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(refreshToken))
+                throw new ArgumentException("A refresh token is required.", nameof(refreshToken));
+            return _apiClient.PostAsync<TokenPairResponse>("api/auth/refresh", refreshToken, cancellationToken);
+        }
+
+        public Task LogoutAsync(string accessToken, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(accessToken))
+                throw new ArgumentException("An access token is required.", nameof(accessToken));
+            return _apiClient.PostAsync<object>("api/auth/logout", accessToken, cancellationToken);
         }
     }
 }

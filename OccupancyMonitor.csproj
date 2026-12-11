@@ -329,6 +329,8 @@
     <Compile Include="Services\AssistanceService.cs" />
     <Compile Include="Services\EmergencyService.cs" />
     <Compile Include="Services\LoginService.cs" />
+    <Compile Include="Services\IAuthenticationSession.cs" />
+    <Compile Include="Services\AuthenticationSession.cs" />
     <Compile Include="Services\ApiClient.cs" />
     <Compile Include="Services\UserService.cs" />
     <Compile Include="Services\RoomService.cs" />

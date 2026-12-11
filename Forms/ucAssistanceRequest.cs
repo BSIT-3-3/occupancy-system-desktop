@@ -52,7 +52,6 @@ namespace OccupancyMonitor.Forms
         private readonly AssistanceService _service;
         private readonly RoomService _roomService;
         private readonly DeviceMonitoringService _deviceService;
-        private readonly string _accessToken;
         private readonly bool _canManage;
         private readonly IRealtimeService _realtimeService;
         private readonly Timer _refreshTimer;
@@ -116,21 +115,20 @@ namespace OccupancyMonitor.Forms
         }
 
         public ucAssistanceRequest(AssistanceService service, RoomService roomService,
-            DeviceMonitoringService deviceService, string accessToken) :
-            this(service, roomService, deviceService, accessToken, false) { }
+            DeviceMonitoringService deviceService) :
+            this(service, roomService, deviceService, false) { }
 
         public ucAssistanceRequest(AssistanceService service, RoomService roomService,
-            DeviceMonitoringService deviceService, string accessToken, bool canManage) :
-            this(service, roomService, deviceService, accessToken, canManage, null) { }
+            DeviceMonitoringService deviceService, bool canManage) :
+            this(service, roomService, deviceService, canManage, null) { }
 
         public ucAssistanceRequest(AssistanceService service, RoomService roomService,
-            DeviceMonitoringService deviceService, string accessToken, bool canManage,
+            DeviceMonitoringService deviceService, bool canManage,
             IRealtimeService realtimeService) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _roomService = roomService ?? throw new ArgumentNullException(nameof(roomService));
             _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
-            _accessToken = accessToken;
             _canManage = canManage;
             _realtimeService = realtimeService;
             _adminActions.Visible = canManage;
@@ -156,7 +154,6 @@ namespace OccupancyMonitor.Forms
                 if (_eventRefreshCancellation != null)
                 {
                     _eventRefreshCancellation.Cancel();
-                    _eventRefreshCancellation.Dispose();
                     _eventRefreshCancellation = null;
                 }
                 if (_realtimeService != null)
@@ -203,9 +200,9 @@ namespace OccupancyMonitor.Forms
         {
             try
             {
-                var requestsTask = _service.GetRequestsAsync(_accessToken);
-                var roomsTask = _roomService.GetRoomsAsync(_accessToken);
-                var devicesTask = _deviceService.GetDeviceStatusesAsync(_accessToken);
+                var requestsTask = _service.GetRequestsAsync(null);
+                var roomsTask = _roomService.GetRoomsAsync(null);
+                var devicesTask = _deviceService.GetDeviceStatusesAsync(null);
                 await Task.WhenAll(requestsTask, roomsTask, devicesTask);
                 if (_disposed || IsDisposed || Disposing) return;
 
@@ -322,6 +319,7 @@ namespace OccupancyMonitor.Forms
             _resolveButton.Click += async (sender, args) =>
                 await ChangeSelectedStatusAsync(RequestStatus.Resolved);
             _editButton.Click += async (sender, args) => await EditSelectedAsync();
+            _editButton.Text = "Edit Notes";
             _deleteButton.Click += async (sender, args) => await DeleteSelectedAsync();
         }
 
@@ -509,8 +507,8 @@ namespace OccupancyMonitor.Forms
                 item.DeviceStatus == "OFFLINE" ? AppUiPalette.Amber : AppUiPalette.Muted;
             _acknowledgeButton.Enabled = _loaded && !_saving && item != null && item.Status == RequestStatus.Pending;
             _resolveButton.Enabled = _loaded && !_saving && item != null && item.Status == RequestStatus.Acknowledged;
-            _editButton.Enabled = _canManage && _loaded && !_saving && item != null;
-            _deleteButton.Enabled = _canManage && _loaded && !_saving && item != null;
+            _editButton.Enabled = _canManage && _loaded && !_saving && !_editDialogOpen && item != null;
+            _deleteButton.Enabled = _canManage && _loaded && !_saving && !_editDialogOpen && item != null;
             _timeline.SuspendLayout();
             while (_timeline.Controls.Count > 0) _timeline.Controls[0].Dispose();
             if (item != null)
@@ -555,7 +553,7 @@ namespace OccupancyMonitor.Forms
             try
             {
                 AssistanceRequestModel updated = await _service.UpdateStatusAsync(
-                    requestId, status.ToString().ToUpperInvariant(), _accessToken);
+                    requestId, status.ToString().ToUpperInvariant(), null);
                 if (IsDisposed || Disposing) return;
                 if (updated == null || updated.assistance_request_id != requestId ||
                     !string.Equals(updated.status, status.ToString(), StringComparison.OrdinalIgnoreCase))
@@ -581,10 +579,11 @@ namespace OccupancyMonitor.Forms
 
         private async Task EditSelectedAsync()
         {
-            if (!_canManage || !_loaded || _saving || _selected == null) return;
+            if (!_canManage || !_loaded || _saving || _editDialogOpen || _selected == null) return;
             AssistanceRow selected = _selected;
             string adminNotes;
             _editDialogOpen = true;
+            UpdateDetails();
             try
             {
                 using (var dialog = new EditAssistanceRequestForm(selected.BackendId, selected.Room, selected.AdminNotes))
@@ -596,6 +595,7 @@ namespace OccupancyMonitor.Forms
             finally
             {
                 _editDialogOpen = false;
+                if (!IsDisposed && !Disposing) UpdateDetails();
                 if (_automaticRefreshDeferred && !_disposed && !IsDisposed && !Disposing)
                     await RefreshAfterOperationAsync();
             }
@@ -604,7 +604,7 @@ namespace OccupancyMonitor.Forms
             string result;
             try
             {
-                AssistanceRequestModel updated = await _service.UpdateAdminNotesAsync(selected.BackendId, adminNotes, _accessToken);
+                AssistanceRequestModel updated = await _service.UpdateAdminNotesAsync(selected.BackendId, adminNotes, null);
                 if (IsDisposed || Disposing) return;
                 if (updated == null || updated.assistance_request_id != selected.BackendId)
                     throw new InvalidOperationException("The server did not confirm the request update.");
@@ -626,7 +626,7 @@ namespace OccupancyMonitor.Forms
 
         private async Task DeleteSelectedAsync()
         {
-            if (!_canManage || !_loaded || _saving || _selected == null) return;
+            if (!_canManage || !_loaded || _saving || _editDialogOpen || _selected == null) return;
             int requestId = _selected.BackendId;
             if (MessageBox.Show(FindForm(),
                     "Delete request #" + requestId + "? Its original event remains in the activity history.",
@@ -637,7 +637,7 @@ namespace OccupancyMonitor.Forms
             string result;
             try
             {
-                AssistanceDeleteResponse deleted = await _service.DeleteRequestAsync(requestId, _accessToken);
+                AssistanceDeleteResponse deleted = await _service.DeleteRequestAsync(requestId, null);
                 if (IsDisposed || Disposing) return;
                 if (deleted == null || deleted.assistance_request_id != requestId)
                     throw new InvalidOperationException("The server did not confirm deletion.");

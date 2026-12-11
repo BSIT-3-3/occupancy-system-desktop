@@ -15,7 +15,6 @@ namespace OccupancyMonitor.Forms
     public partial class DeviceHistoryForm : Form
     {
         private DeviceMonitoringService _service;
-        private string _accessToken;
         private string _deviceId;
         private List<DeviceStatusHistoryModel> _history = new List<DeviceStatusHistoryModel>();
         private bool _loading;
@@ -30,11 +29,10 @@ namespace OccupancyMonitor.Forms
             pager.PageChanged += (sender, args) => ApplyFilters();
         }
 
-        public DeviceHistoryForm(DeviceMonitoringService service, string accessToken, string deviceId,
+        public DeviceHistoryForm(DeviceMonitoringService service, string deviceId,
             IRealtimeService realtimeService = null) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
-            _accessToken = accessToken;
             _deviceId = deviceId ?? throw new ArgumentNullException(nameof(deviceId));
             lblDevice.Text = "Device " + deviceId + " · Connectivity transitions";
             _realtimeService = realtimeService;
@@ -73,7 +71,7 @@ namespace OccupancyMonitor.Forms
                     lblState.Text = "Loading history...";
                     try
                     {
-                        List<DeviceStatusHistoryModel> rows = await _service.GetDeviceHistoryAsync(_deviceId, _accessToken);
+                        List<DeviceStatusHistoryModel> rows = await _service.GetDeviceHistoryAsync(_deviceId, null);
                         if (IsDisposed || Disposing) return;
                         if (rows == null || rows.Any(row => row == null || row.device_id != _deviceId))
                             throw new InvalidOperationException("The device history response is incomplete.");

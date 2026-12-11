@@ -22,7 +22,6 @@ namespace OccupancyMonitor.Forms
         private readonly ClientGridSort<DeviceMonitoringDisplayRow> _sort;
         private DeviceMonitoringService _monitoringService;
         private IRealtimeService _realtimeService;
-        private string _accessToken;
         private List<DeviceMonitoringStatusModel> _devices = new List<DeviceMonitoringStatusModel>();
         private bool _isRefreshing;
         private bool _fullRefreshQueued;
@@ -32,6 +31,12 @@ namespace OccupancyMonitor.Forms
         public ucDeviceMonitoring()
         {
             InitializeComponent();
+            AutoScroll = true;
+            AutoScrollMinSize = new Size(1037, 612);
+            dgvDeviceMonitoring.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            _pager.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            btnViewHistory.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnViewDetails.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _pager.PageChanged += (sender, args) => ApplyFilters();
             _sort = new ClientGridSort<DeviceMonitoringDisplayRow>(dgvDeviceMonitoring, () => ApplyFilters(true));
             InitializeMonitoringUi();
@@ -51,12 +56,11 @@ namespace OccupancyMonitor.Forms
             };
         }
 
-        public ucDeviceMonitoring(DeviceMonitoringService monitoringService, string accessToken,
+        public ucDeviceMonitoring(DeviceMonitoringService monitoringService,
             IRealtimeService realtimeService = null)
             : this()
         {
             _monitoringService = monitoringService ?? throw new ArgumentNullException(nameof(monitoringService));
-            _accessToken = accessToken;
             _realtimeService = realtimeService;
             if (_realtimeService != null)
             {
@@ -130,7 +134,7 @@ namespace OccupancyMonitor.Forms
                         try
                         {
                             List<DeviceMonitoringStatusModel> devices =
-                                await _monitoringService.GetDeviceStatusesAsync(_accessToken);
+                                await _monitoringService.GetDeviceStatusesAsync(null);
                             if (IsDisposed || Disposing) return;
                             if (devices == null)
                                 throw new InvalidOperationException("The device monitoring endpoint returned an empty response.");
@@ -155,7 +159,7 @@ namespace OccupancyMonitor.Forms
                             try
                             {
                                 DeviceMonitoringStatusModel device =
-                                    await _monitoringService.GetDeviceStatusAsync(deviceId, _accessToken);
+                                    await _monitoringService.GetDeviceStatusAsync(deviceId, null);
                                 if (IsDisposed || Disposing) return;
                                 if (device == null || !string.Equals(device.device_id, deviceId, StringComparison.OrdinalIgnoreCase))
                                 {
@@ -356,7 +360,7 @@ namespace OccupancyMonitor.Forms
         {
             var row = dgvDeviceMonitoring.CurrentRow?.DataBoundItem as DeviceMonitoringDisplayRow;
             if (row == null || _monitoringService == null) return;
-            using (var dialog = new DeviceDetailsForm(_monitoringService, _accessToken, row.DeviceId, _realtimeService))
+            using (var dialog = new DeviceDetailsForm(_monitoringService, row.DeviceId, _realtimeService))
                 dialog.ShowDialog(FindForm());
         }
 
@@ -364,7 +368,7 @@ namespace OccupancyMonitor.Forms
         {
             var row = dgvDeviceMonitoring.CurrentRow?.DataBoundItem as DeviceMonitoringDisplayRow;
             if (row == null || _monitoringService == null) return;
-            using (var dialog = new DeviceHistoryForm(_monitoringService, _accessToken, row.DeviceId, _realtimeService))
+            using (var dialog = new DeviceHistoryForm(_monitoringService, row.DeviceId, _realtimeService))
                 dialog.ShowDialog(FindForm());
         }
 

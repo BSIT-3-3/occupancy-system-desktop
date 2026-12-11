@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
@@ -15,7 +16,6 @@ namespace OccupancyMonitor.Forms
     public partial class ucUserProfile : UserControl
     {
         private readonly UserService _service;
-        private readonly string _accessToken;
         private readonly Dictionary<int, User> _usersById = new Dictionary<int, User>();
         private readonly Dictionary<int, UserProfile> _profilesById = new Dictionary<int, UserProfile>();
         private List<UserManagementRow> _allRows = new List<UserManagementRow>();
@@ -24,6 +24,9 @@ namespace OccupancyMonitor.Forms
         private int? _selectedUserId;
         private bool _isBusy;
         private bool _isSaving;
+        private bool _refreshDeferred;
+        private bool _bindingFilters;
+        private int? _selectionBeforeAdd;
         private UserFormMode _formMode = UserFormMode.View;
 
         private enum UserFormMode
@@ -32,13 +35,19 @@ namespace OccupancyMonitor.Forms
             Add,
             Edit
         }
+        public bool HasOpenEditor => _formMode != UserFormMode.View;
 
         public ucUserProfile()
         {
             InitializeComponent();
+            AutoScrollMinSize = new Size(985, 626);
+            dgvUserManagement.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            dgvUserManagement.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            _pager.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            groupBox1.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         }
 
-        public ucUserProfile(UserService service, string accessToken) : this()
+        public ucUserProfile(UserService service) : this()
         {
             _pager.PageChanged += (sender, args) => ApplyFilters();
             _sort = new ClientGridSort<UserManagementRow>(dgvUserManagement, () => ApplyFilters(true));
@@ -47,7 +56,6 @@ namespace OccupancyMonitor.Forms
 
 
             _service = service ?? throw new ArgumentNullException(nameof(service));
-            _accessToken = accessToken;
 
             txtPassword.UseSystemPasswordChar = true;
             txtUsername.MaxLength = 50;
@@ -57,6 +65,9 @@ namespace OccupancyMonitor.Forms
             txtContactNumber.MaxLength = 20;
             cbStatus.Items.AddRange(new object[] { "ACTIVE", "INACTIVE" });
             cbStatus.SelectedItem = "ACTIVE";
+            txtFirstName.TextChanged += UpdateNewFullName;
+            txtMiddleName.TextChanged += UpdateNewFullName;
+            txtLastName.TextChanged += UpdateNewFullName;
 
             dgvUserManagement.AutoGenerateColumns = true;
             dgvUserManagement.MultiSelect = false;
@@ -71,25 +82,26 @@ namespace OccupancyMonitor.Forms
         private async void ucUserProfile_Load(object sender, EventArgs e)
         {
             if (_service == null) return;
-            if (string.IsNullOrWhiteSpace(_accessToken))
-            {
-                MessageBox.Show("Please log in first.");
-                return;
-            }
-
             await RefreshUsersAsync();
         }
 
-        private async Task RefreshUsersAsync()
+        public Task<bool> RefreshDataAsync() { return RefreshUsersAsync(); }
+
+        private async Task<bool> RefreshUsersAsync(bool allowEditing = false, bool showErrors = true)
         {
-            if (_isBusy) return;
+            if (_isBusy || (_formMode != UserFormMode.View && !allowEditing))
+            {
+                _refreshDeferred = true;
+                return false;
+            }
             _isBusy = true;
             UpdateControlStates();
             try
             {
-                var users = await _service.GetUsersAsync(_accessToken);
-                var profiles = await _service.GetProfilesAsync(_accessToken);
-                var roles = await _service.GetRolesAsync(_accessToken);
+                var users = await _service.GetUsersAsync(null);
+                var profiles = await _service.GetProfilesAsync(null);
+                var roles = await _service.GetRolesAsync(null);
+                if (IsDisposed || Disposing) return false;
 
                 _usersById.Clear();
                 foreach (var user in users)
@@ -120,22 +132,25 @@ namespace OccupancyMonitor.Forms
                         UserId = user.user_id,
                         Username = user.username,
                         FullName = user.full_name,
-                        FirstName = profile == null ? string.Empty : profile.first_name,
-                        MiddleName = profile == null ? string.Empty : profile.middle_name,
-                        LastName = profile == null ? string.Empty : profile.last_name,
+                        //FirstName = profile == null ? string.Empty : profile.first_name,
+                        //MiddleName = profile == null ? string.Empty : profile.middle_name,
+                        //LastName = profile == null ? string.Empty : profile.last_name,
                         ContactNumber = profile == null ? string.Empty : profile.contact_number,
-                        Role = roleName ?? user.role_id.ToString(),
+                        //Role = roleName ?? user.role_id.ToString(),
                         Status = user.status,
-                        CreatedAt = user.created_at
+                        //CreatedAt = user.created_at
                     };
                 }).ToList();
 
                 ApplyFilters();
-                ResetToDefaultState();
+                _refreshDeferred = false;
+                return true;
             }
-            catch (Exception ex) when (ex is HttpRequestException || ex is JsonException || ex is InvalidOperationException)
+            catch (AuthenticationSessionEndedException) { return false; }
+            catch (Exception ex)
             {
-                ShowApiError(ex);
+                if (showErrors) ShowApiError(ex);
+                return false;
             }
             finally
             {
@@ -146,6 +161,11 @@ namespace OccupancyMonitor.Forms
 
         private void ConfigureRoleControls(List<UserRole> roles)
         {
+            int? selectedRoleId = cbRole.SelectedValue as int?;
+            string selectedFilter = kryptonComboBox1.SelectedItem as string;
+            _bindingFilters = true;
+            try
+            {
             var roleNames = roles.Select(role => role.role_name).Where(name => !string.IsNullOrWhiteSpace(name))
                 .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => name).ToList();
 
@@ -155,7 +175,7 @@ namespace OccupancyMonitor.Forms
             cbRole.DataSource = _adminRoles;
             if (cbRole.Items.Count > 0)
             {
-                cbRole.SelectedIndex = 0;
+                cbRole.SelectedValue = selectedRoleId ?? _adminRoles[0].role_id;
             }
 
             // Selecting the filter raises SelectedIndexChanged and clears the editor.
@@ -163,11 +183,15 @@ namespace OccupancyMonitor.Forms
             kryptonComboBox1.Items.Clear();
             kryptonComboBox1.Items.Add("All Roles");
             kryptonComboBox1.Items.AddRange(roleNames.Cast<object>().ToArray());
-            kryptonComboBox1.SelectedIndex = 0;
+            kryptonComboBox1.SelectedItem = selectedFilter ?? "All Roles";
+            if (kryptonComboBox1.SelectedIndex < 0) kryptonComboBox1.SelectedIndex = 0;
+            }
+            finally { _bindingFilters = false; }
         }
 
-        private void ApplyFilters(bool resetPage = false)
+        private void ApplyFilters(bool resetPage = false, int? selectUserId = null)
         {
+            int? selectedId = selectUserId ?? _selectedUserId;
             var search = kryptonTextBox1.Text.Trim();
             var roleFilter = kryptonComboBox1.SelectedItem as string;
             var rows = _allRows.Where(row =>
@@ -182,6 +206,11 @@ namespace OccupancyMonitor.Forms
             rows = _sort.Sort(rows);
 
             _pager.SetTotalItems(rows.Count, resetPage);
+            if (selectedId.HasValue)
+            {
+                int index = rows.FindIndex(row => row.UserId == selectedId.Value);
+                if (index >= 0) _pager.ShowItemAt(index);
+            }
             rows = rows.Skip((_pager.CurrentPage - 1) * _pager.PageSize)
                 .Take(_pager.PageSize).ToList();
 
@@ -191,13 +220,37 @@ namespace OccupancyMonitor.Forms
             ConfigureGridColumns();
             _sort.ApplySortGlyph();
             dgvUserManagement.ClearSelection();
+            if (selectedId.HasValue)
+            {
+                foreach (DataGridViewRow row in dgvUserManagement.Rows)
+                {
+                    var item = row.DataBoundItem as UserManagementRow;
+                    if (item == null || item.UserId != selectedId.Value) continue;
+                    row.Selected = true;
+                    if (row.Cells.Count > 0) dgvUserManagement.CurrentCell = row.Cells[0];
+                    break;
+                }
+            }
             dgvUserManagement.SelectionChanged += dgvUserManagement_SelectionChanged;
-            _selectedUserId = null;
-            if (_formMode == UserFormMode.View) ClearEditorFields();
+            if (_formMode == UserFormMode.View)
+            {
+                _selectedUserId = null;
+                if (dgvUserManagement.SelectedRows.Count > 0) dgvUserManagement_SelectionChanged(this, EventArgs.Empty);
+                else ClearEditorFields();
+            }
         }
 
         private void ConfigureGridColumns()
         {
+            dgvUserManagement.CurrentCell = null;
+
+            dgvUserManagement.Columns[nameof(UserManagementRow.UserId)].Visible = false;
+            dgvUserManagement.Columns[nameof(UserManagementRow.FirstName)].Visible = false;
+            dgvUserManagement.Columns[nameof(UserManagementRow.MiddleName)].Visible = false;
+            dgvUserManagement.Columns[nameof(UserManagementRow.LastName)].Visible = false;
+            dgvUserManagement.Columns[nameof(UserManagementRow.CreatedAt)].Visible = false;
+            dgvUserManagement.Columns[nameof(UserManagementRow.Role)].Visible = false;
+
             if (dgvUserManagement.Columns.Count == 0) return;
             dgvUserManagement.Columns[nameof(UserManagementRow.UserId)].HeaderText = "ID";
             dgvUserManagement.Columns[nameof(UserManagementRow.FullName)].HeaderText = "Full Name";
@@ -216,6 +269,7 @@ namespace OccupancyMonitor.Forms
 
         private void FilterControls_Changed(object sender, EventArgs e)
         {
+            if (_bindingFilters) return;
             ApplyFilters(true);
         }
 
@@ -297,8 +351,15 @@ namespace OccupancyMonitor.Forms
                 return false;
             }
 
-            var fullName = string.Join(" ", new[] { firstName, middleName, lastName }.Where(value => !string.IsNullOrWhiteSpace(value)));
-            txtFullname.Text = fullName;
+            var fullName = creating
+                ? string.Join(" ", new[] { firstName, middleName, lastName }.Where(value => !string.IsNullOrWhiteSpace(value)))
+                : _usersById[_selectedUserId.Value].full_name;
+            if (fullName != null && fullName.Length > 100)
+            {
+                MessageBox.Show("Full name must not exceed 100 characters.");
+                return false;
+            }
+            if (creating) txtFullname.Text = fullName;
             user = new User
             {
                 user_id = _selectedUserId.GetValueOrDefault(),
@@ -333,14 +394,18 @@ namespace OccupancyMonitor.Forms
             dtpCreatedAt.Value = DateTime.Today;
         }
 
+        private void UpdateNewFullName(object sender, EventArgs e)
+        {
+            if (_formMode != UserFormMode.Add) return;
+            txtFullname.Text = string.Join(" ", new[] {
+                txtFirstName.Text.Trim(), txtMiddleName.Text.Trim(), txtLastName.Text.Trim()
+            }.Where(value => !string.IsNullOrWhiteSpace(value)));
+        }
+
         private void ResetToDefaultState()
         {
-            _selectedUserId = null;
-            ClearEditorFields();
-            kryptonTextBox1.Clear();
-            if (kryptonComboBox1.Items.Count > 0) kryptonComboBox1.SelectedIndex = 0;
-            dgvUserManagement.ClearSelection();
             SetFormMode(UserFormMode.View);
+            ApplyFilters(false, _selectedUserId ?? _selectionBeforeAdd);
         }
 
         private void SetFormMode(UserFormMode mode)
@@ -360,8 +425,8 @@ namespace OccupancyMonitor.Forms
             var busy = _isBusy || _isSaving;
             var editing = _formMode != UserFormMode.View;
             btnAdd.Enabled = !busy && !editing;
-            btnEdit.Enabled = !busy && !editing;
-            btnDelete.Enabled = !busy && !editing;
+            btnEdit.Enabled = !busy && !editing && _selectedUserId.HasValue;
+            btnDelete.Enabled = !busy && !editing && _selectedUserId.HasValue;
             btnSave.Enabled = !busy && editing;
             btnCancel.Enabled = !busy && editing;
             dgvUserManagement.Enabled = !busy && !editing;
@@ -390,15 +455,17 @@ namespace OccupancyMonitor.Forms
         }
 
     
-        private void CancelButton_Click(object sender, EventArgs e)
+        private async void CancelButton_Click(object sender, EventArgs e)
         {
             if (_formMode == UserFormMode.View || _isBusy || _isSaving) return;
             ResetToDefaultState();
+            if (_refreshDeferred) await RefreshUsersAsync();
         }
 
         private void AddButton_Click(object sender, EventArgs e)
         {
             if (_formMode != UserFormMode.View || _isBusy || _isSaving) return;
+            _selectionBeforeAdd = _selectedUserId;
             _selectedUserId = null;
             ClearEditorFields();
             SetFormMode(UserFormMode.Add);
@@ -420,7 +487,7 @@ namespace OccupancyMonitor.Forms
 
         private async void DeleteButton_Click(object sender, EventArgs e)
         {
-            if (_formMode != UserFormMode.View || !_selectedUserId.HasValue)
+            if (_isSaving || _isBusy || _formMode != UserFormMode.View || !_selectedUserId.HasValue)
             {
                 MessageBox.Show("Select a user to delete.");
                 return;
@@ -435,10 +502,15 @@ namespace OccupancyMonitor.Forms
             SetBusy(true);
             try
             {
-                await _service.DeleteUserAsync(user.user_id, _accessToken);
-                MessageBox.Show("User deleted successfully.", "User Management", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                await RefreshUsersAsync();
+                await _service.DeleteUserAsync(user.user_id, null);
+                _selectedUserId = null;
+                bool refreshed = await RefreshUsersAsync(showErrors: false);
+                MessageBox.Show(refreshed ? "User deleted successfully." :
+                    "User deleted, but the list could not be refreshed. Reopen this page to reload it.",
+                    "User Management", MessageBoxButtons.OK,
+                    refreshed ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
             }
+            catch (AuthenticationSessionEndedException) { }
             catch (Exception ex) when (ex is HttpRequestException || ex is JsonException || ex is InvalidOperationException)
             {
                 ShowApiError(ex);
@@ -451,7 +523,7 @@ namespace OccupancyMonitor.Forms
 
         private async void SaveButton_Click(object sender, EventArgs e)
         {
-            if (_formMode == UserFormMode.View)
+            if (_isSaving || _isBusy || _formMode == UserFormMode.View)
             {
                 return;
             }
@@ -475,19 +547,37 @@ namespace OccupancyMonitor.Forms
             SetBusy(true);
             try
             {
+                string successMessage;
                 if (creating)
                 {
-                    await _service.CreateUserAsync(user, profile, password, _accessToken);
-                    MessageBox.Show("User created successfully.", "User Management", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    var created = await _service.CreateUserAsync(user, profile, password, null);
+                    _selectedUserId = created.user_id;
+                    successMessage = "User and profile created successfully.";
                 }
                 else
                 {
                     await _service.UpdateUserAsync(
-                        user, profile, password, _profilesById.ContainsKey(user.user_id), _accessToken);
-                    MessageBox.Show("User updated successfully.", "User Management", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        user, profile, password, _profilesById.ContainsKey(user.user_id), null);
+                    successMessage = "User and profile updated successfully.";
                 }
-
-                await RefreshUsersAsync();
+                SetFormMode(UserFormMode.View);
+                bool refreshed = await RefreshUsersAsync(showErrors: false);
+                MessageBox.Show(refreshed ? successMessage :
+                    "Changes were saved, but current records could not be reloaded. Reopen this page to refresh.",
+                    "User Management", MessageBoxButtons.OK,
+                    refreshed ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            }
+            catch (AuthenticationSessionEndedException) { }
+            catch (UserWriteOperationException ex)
+            {
+                bool refreshed = true;
+                if (ex.AccountSaved || ex.OutcomeUncertain)
+                    refreshed = await RefreshUsersAsync(allowEditing: true, showErrors: false);
+                MessageBox.Show(ex.Message + (refreshed ?
+                    " Current records were reloaded; review them before saving again." :
+                    " Current records could not be reloaded; reopen this page before saving again."),
+                    "User Management", MessageBoxButtons.OK,
+                    ex.AccountSaved || ex.OutcomeUncertain ? MessageBoxIcon.Warning : MessageBoxIcon.Error);
             }
             catch (Exception ex) when (ex is HttpRequestException || ex is JsonException || ex is InvalidOperationException)
             {

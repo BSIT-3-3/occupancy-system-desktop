@@ -18,6 +18,7 @@ namespace WindowsFormsApp1
     {
         private readonly LoginService _loginService;
         private readonly ApiClient _apiClient;
+        private bool _authenticating;
 
         public frmLogin()
         {
@@ -35,18 +36,36 @@ namespace WindowsFormsApp1
 
         private async void btnLogin_Click(object sender, EventArgs e)
         {
+            if (_authenticating || _loginService == null) return;
+            _authenticating = true;
+            btnLogin.Enabled = false;
             var request = new LoginRequest()
             {
                 username = txtUser.Text,
                 password = txtPass.Text
             };
 
+            AuthenticationSession session = null;
+            IRealtimeService realtimeService = null;
             try
             {
                 var result = await _loginService.LoginAsync(request);
-                var realtimeService = new SocketIoRealtimeService(_apiClient.BaseAddress);
-                var mainForm = new MainForm(result.access_token, _apiClient, result.User, realtimeService);
-                mainForm.FormClosed += (closedForm, args) => { if (!IsDisposed) Show(); };
+                session = new AuthenticationSession(_loginService, result);
+                var authenticatedClient = _apiClient.CreateForSession(session);
+                realtimeService = new SocketIoRealtimeService(_apiClient.BaseAddress, session);
+                var mainForm = new MainForm(session, _loginService, authenticatedClient,
+                    result.User, realtimeService);
+                session = null;
+                realtimeService = null;
+                mainForm.FormClosed += (closedForm, args) =>
+                {
+                    if (!IsDisposed)
+                    {
+                        txtPass.Clear();
+                        Show();
+                    }
+                };
+                txtPass.Clear();
                 this.Hide();
                 mainForm.Show();
             }
@@ -57,6 +76,23 @@ namespace WindowsFormsApp1
             catch (HttpRequestException ex)
             {
                 MessageBox.Show(ex.Message);
+            }
+
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                ex.ToString(),
+                "Login Debug Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error
+                );
+            }
+            finally
+            {
+                if (realtimeService != null) realtimeService.Dispose();
+                if (session != null) session.Dispose();
+                _authenticating = false;
+                btnLogin.Enabled = true;
             }
 
         }

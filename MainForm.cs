@@ -5,8 +5,10 @@ using System.Data;
 using System.Drawing;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Timer = System.Windows.Forms.Timer;
 using System.Diagnostics;
 using System.Net;
 using System.Text.RegularExpressions;
@@ -23,12 +25,14 @@ namespace OccupancyMonitor
 {
     public partial class MainForm : Form
     {
+        internal bool IsSessionClosing => _isClosingForSessionEnd;
         private Dashboard _dashboard;
         private ucRoom _room;
         private uccDeviceManagement _deviceManagement;
         private ucUserProfile _userManagement;
         private readonly DeviceMonitoringService _deviceMonitoringService;
-        private readonly string _accessToken;
+        private readonly LoginService _loginService;
+        private readonly IAuthenticationSession _session;
         private readonly IRealtimeService _realtimeService;
         private readonly Timer _deviceMonitoringTimer;
         private bool _isRefreshingDeviceMonitoring;
@@ -42,21 +46,21 @@ namespace OccupancyMonitor
         private bool _deviceSubmenuExpanded;
         private bool _isClosingForSessionEnd;
         private bool _sessionShutdownComplete;
+        private bool _sessionResourcesReleased;
         public IRealtimeService RealtimeService { get { return _realtimeService; } }
         public MainForm()
         {
             InitializeComponent();
         }
 
-        public MainForm(string accesstoken, ApiClient apiClient) : this(accesstoken, apiClient, null) { }
-
-        public MainForm(string accesstoken, ApiClient apiClient, LoginUser currentUser)
-            : this(accesstoken, apiClient, currentUser, apiClient == null ? null : new SocketIoRealtimeService(apiClient.BaseAddress)) { }
-
-        public MainForm(string accesstoken, ApiClient apiClient, LoginUser currentUser, IRealtimeService realtimeService) : this()
+        public MainForm(IAuthenticationSession session, LoginService loginService, ApiClient apiClient,
+            LoginUser currentUser, IRealtimeService realtimeService) : this()
         {
+            _session = session ?? throw new ArgumentNullException(nameof(session));
+            _loginService = loginService ?? throw new ArgumentNullException(nameof(loginService));
             _realtimeService = realtimeService;
-            InitializeSharedHeader(apiClient, accesstoken);
+            _session.AuthenticationEnded += Session_AuthenticationEnded;
+            InitializeSharedHeader(apiClient);
             if (_realtimeService != null)
             {
                 _realtimeService.DeviceStatusChanged += RealtimeService_DeviceStatusChanged;
@@ -65,37 +69,33 @@ namespace OccupancyMonitor
             kbtnAssistance.Click += kbtnAssistance_Click;
             _deviceSubmenuAnimationTimer = new Timer { Interval = 15 };
             _deviceSubmenuAnimationTimer.Tick += AnimateDeviceSubmenu;
-            FormClosed += (sender, args) => _deviceSubmenuAnimationTimer.Dispose();
             FormClosing += MainForm_FormClosing;
             FormClosed += MainForm_FormClosed;
-            FormClosed += (sender, args) => { if (_realtimeService != null) _realtimeService.Dispose(); };
-            _accessToken = accesstoken;
             _deviceMonitoringService = new DeviceMonitoringService(apiClient);
             _deviceMonitoringTimer = new Timer { Interval = 30000 };
             _deviceMonitoringTimer.Tick += async (sender, args) => await RefreshDeviceMonitoringAsync();
-            FormClosed += (sender, args) => _deviceMonitoringTimer.Stop();
             lblTotal.Text = "--";
             toolStripLabel2.Text = "--";
             lblInactive.Text = "--";
             lblConnection.Text = "Device status loading";
             var dashboardService = new DashboardService(apiClient);
             _dashboard = dashboard1;
-            _dashboard.ConfigureRuntime(dashboardService, accesstoken, _realtimeService);
+            _dashboard.ConfigureRuntime(dashboardService, _realtimeService);
             var roomService = new RoomService(apiClient);
             _assistanceRequests = new ucAssistanceRequest(new AssistanceService(apiClient),
-                roomService, _deviceMonitoringService, accesstoken,
+                roomService, _deviceMonitoringService,
                 currentUser != null && string.Equals(currentUser.Role_Name, "ADMIN", StringComparison.OrdinalIgnoreCase)
                     && string.Equals(currentUser.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase),
                 _realtimeService);
-            _room = new ucRoom(roomService, accesstoken, _realtimeService);
+            _room = new ucRoom(roomService, _realtimeService);
             _emergencyControl = new ucEmergencyControl(new EmergencyService(apiClient),
-                roomService, _deviceMonitoringService, accesstoken, _realtimeService);
+                roomService, _deviceMonitoringService, _realtimeService);
             kbtnEmergency.Click += kBtnActiveEmergency_Click;
-            _deviceManagement = new uccDeviceManagement(new DeviceService(apiClient), roomService, accesstoken);
+            _deviceManagement = new uccDeviceManagement(new DeviceService(apiClient), roomService);
             UserService _userService = new UserService(apiClient);
-            _userManagement = new ucUserProfile(_userService, accesstoken);
+            _userManagement = new ucUserProfile(_userService);
             ShowScreen(_dashboard);
-            _roomMonitoring = new ucDeviceMonitoring(_deviceMonitoringService, accesstoken, _realtimeService);
+            _roomMonitoring = new ucDeviceMonitoring(_deviceMonitoringService, _realtimeService);
             Visible = false;
         AutoSize = false;
 
@@ -106,44 +106,87 @@ namespace OccupancyMonitor
             if (_deviceMonitoringService == null) return;
             if (_realtimeService != null)
             {
-                try { await _realtimeService.ConnectAsync(_accessToken); }
+                try { await _realtimeService.ConnectAsync(); }
                 catch (Exception error) { Trace.TraceWarning("Realtime startup failed with {0}; REST operations remain available.", error.GetType().Name); }
             }
+            if (!_session.IsActive) { Close(); return; }
             kbtnDashboard.StateCommon.Content.ShortText.TextH = Krypton.Toolkit.PaletteRelativeAlign.Center;
             kbtnDashboard.StateCommon.Content.ShortText.TextV = Krypton.Toolkit.PaletteRelativeAlign.Center;
             kbtnDashboard.OverrideFocus.Border.Draw = InheritBool.False;
 
             await RefreshDeviceMonitoringAsync();
+            if (IsDisposed || Disposing || _isClosingForSessionEnd) return;
             await _notificationCenter.RefreshAsync();
+            if (IsDisposed || Disposing || _isClosingForSessionEnd) return;
             _deviceMonitoringTimer.Start();
+        }
+
+        private void Session_AuthenticationEnded(object sender, EventArgs e)
+        {
+            if (IsDisposed || Disposing || _isClosingForSessionEnd) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action(() => Session_AuthenticationEnded(sender, e))); }
+                catch (InvalidOperationException) { }
+                return;
+            }
+            if (!IsHandleCreated) return;
+            Trace.TraceWarning("Authentication session ended; returning to login.");
+            Close();
         }
 
         private async void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            if (_sessionShutdownComplete || _realtimeService == null) return;
+            if (_sessionShutdownComplete || _loginService == null) return;
             e.Cancel = true;
             if (_isClosingForSessionEnd) return;
+            if (_session.IsActive &&
+                ((_deviceManagement != null && _deviceManagement.HasOpenEditor) ||
+                 (_userManagement != null && _userManagement.HasOpenEditor)) &&
+                MessageBox.Show(this, "An editor is open. Discard unsaved changes and sign out?",
+                    "Confirm sign out", MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning) != DialogResult.Yes) return;
 
             _isClosingForSessionEnd = true;
+            _deviceMonitoringTimer.Stop();
+            _deviceSubmenuAnimationTimer.Stop();
+            Enabled = false;
+            string logoutToken = _session.BeginLogout();
             try
             {
-                await _realtimeService.DisconnectAsync();
+                if (!string.IsNullOrWhiteSpace(logoutToken))
+                {
+                    using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+                    {
+                        await _loginService.LogoutAsync(logoutToken, timeout.Token);
+                        Trace.TraceInformation("Desktop logout revoked the server session.");
+                    }
+                }
             }
             catch (Exception error)
             {
-                Trace.TraceWarning("Realtime shutdown failed with {0}.", error.GetType().Name);
+                Trace.TraceWarning("Server logout failed with {0}; local sign-out will continue.",
+                    error.GetType().Name);
             }
             finally
             {
-                _realtimeService.Dispose();
+                if (_realtimeService != null)
+                {
+                    try { await _realtimeService.DisconnectAsync(); }
+                    catch (Exception error)
+                    {
+                        Trace.TraceWarning("Realtime shutdown failed with {0}.", error.GetType().Name);
+                    }
+                }
                 _sessionShutdownComplete = true;
                 if (!IsDisposed && IsHandleCreated) BeginInvoke(new Action(Close));
+                else ReleaseSessionResources();
             }
         }
 
         private async Task RefreshDeviceMonitoringAsync()
         {
-            if (IsDisposed || Disposing)
+            if (IsDisposed || Disposing || _isClosingForSessionEnd)
             {
                 return;
             }
@@ -162,8 +205,8 @@ namespace OccupancyMonitor
                     try
                     {
                         Trace.TraceInformation("Device connectivity summary REST refresh started.");
-                        DeviceMonitoringSummary summary = await _deviceMonitoringService.GetSummaryAsync(_accessToken);
-                        if (IsDisposed || Disposing) return;
+                        DeviceMonitoringSummary summary = await _deviceMonitoringService.GetSummaryAsync(null);
+                        if (IsDisposed || Disposing || _isClosingForSessionEnd) return;
                         if (!IsValidSummary(summary))
                             throw new InvalidOperationException("The device monitoring response is incomplete or inconsistent.");
 
@@ -203,7 +246,8 @@ namespace OccupancyMonitor
                         if (!_hasLoadedDeviceMonitoringSummary) ShowDeviceMonitoringUnavailable();
                     }
                 }
-                while (_deviceMonitoringRefreshQueued && !IsDisposed && !Disposing);
+                while (_deviceMonitoringRefreshQueued && !IsDisposed && !Disposing &&
+                    !_isClosingForSessionEnd);
             }
             finally
             {
@@ -214,7 +258,7 @@ namespace OccupancyMonitor
         private void RealtimeService_DeviceStatusChanged(object sender,
             RealtimeEventReceivedEventArgs<DeviceStatusChangedData> args)
         {
-            if (IsDisposed || Disposing) return;
+            if (IsDisposed || Disposing || _isClosingForSessionEnd) return;
             if (InvokeRequired)
             {
                 try { BeginInvoke(new Action<object, RealtimeEventReceivedEventArgs<DeviceStatusChangedData>>(RealtimeService_DeviceStatusChanged), sender, args); }
@@ -227,21 +271,52 @@ namespace OccupancyMonitor
 
         private void RealtimeService_ConnectionRestored(object sender, RealtimeConnectionRestoredEventArgs args)
         {
-            if (IsDisposed || Disposing) return;
+            if (IsDisposed || Disposing || _isClosingForSessionEnd) return;
             Trace.TraceInformation("MainForm received Socket.IO restoration; refreshing device connectivity summary.");
             _ = RefreshDeviceMonitoringAsync();
         }
 
         private void MainForm_FormClosed(object sender, FormClosedEventArgs e)
         {
+            ReleaseSessionResources();
+        }
+
+        private void ReleaseSessionResources()
+        {
+            if (_sessionResourcesReleased) return;
+            _sessionResourcesReleased = true;
+            if (_session != null) _session.AuthenticationEnded -= Session_AuthenticationEnded;
             if (_notificationCenter != null)
-                _notificationCenter.UnreadCountChanged -= NotificationCenter_UnreadCountChanged;
+                _notificationCenter.UnseenCountChanged -= NotificationCenter_UnseenCountChanged;
             if (_realtimeService != null)
             {
                 _realtimeService.DeviceStatusChanged -= RealtimeService_DeviceStatusChanged;
                 _realtimeService.ConnectionRestored -= RealtimeService_ConnectionRestored;
             }
-            _deviceMonitoringTimer.Dispose();
+            foreach (Form dialog in OwnedForms.ToArray())
+            {
+                try { if (!dialog.IsDisposed) dialog.Close(); }
+                catch (Exception error)
+                {
+                    Trace.TraceWarning("Owned dialog cleanup failed with {0}.", error.GetType().Name);
+                }
+            }
+            foreach (UserControl module in new UserControl[]
+            {
+                _dashboard, _room, _assistanceRequests, _roomMonitoring,
+                _emergencyControl, _deviceManagement, _userManagement, _notificationCenter
+            }.Where(module => module != null).Distinct())
+            {
+                try { if (!module.IsDisposed) module.Dispose(); }
+                catch (Exception error)
+                {
+                    Trace.TraceWarning("Session module cleanup failed with {0}.", error.GetType().Name);
+                }
+            }
+            if (_deviceMonitoringTimer != null) _deviceMonitoringTimer.Dispose();
+            if (_deviceSubmenuAnimationTimer != null) _deviceSubmenuAnimationTimer.Dispose();
+            if (_realtimeService != null) _realtimeService.Dispose();
+            if (_session != null) _session.Dispose();
         }
 
         private void ShowDeviceMonitoringUnavailable()
@@ -314,6 +389,7 @@ namespace OccupancyMonitor
         private void ShowScreen(UserControl screen)
         {
             if (_notificationPopup != null) _notificationPopup.Visible = false;
+            _notificationCenter?.ClosePanel();
             foreach (UserControl currentScreen in plContent.Controls.OfType<UserControl>().ToList())
             {
                 plContent.Controls.Remove(currentScreen);
@@ -334,41 +410,42 @@ namespace OccupancyMonitor
                      screen == _userManagement ? "Users" : "Overview");
         }
 
-        private void InitializeSharedHeader(ApiClient apiClient, string accessToken)
+        private void InitializeSharedHeader(ApiClient apiClient)
         {
             _notificationPopup.Visible = false;
-            _notificationCenter.ConfigureRuntime(new NotificationService(apiClient), accessToken, _realtimeService);
-            UpdateNotificationBadge(_notificationCenter.UnreadCount);
-            _notificationCenter.UnreadCountChanged += NotificationCenter_UnreadCountChanged;
+            _notificationCenter.ConfigureRuntime(new NotificationService(apiClient), _realtimeService);
+            UpdateNotificationBadge(_notificationCenter.UnseenCount);
+            _notificationCenter.UnseenCountChanged += NotificationCenter_UnseenCountChanged;
             _notificationBell.Click += async (sender, args) =>
             {
                 _notificationPopup.Visible = !_notificationPopup.Visible;
                 if (_notificationPopup.Visible)
                 {
                     _notificationPopup.BringToFront();
-                    await _notificationCenter.RefreshAsync();
+                    await _notificationCenter.OpenAsync();
                 }
+                else _notificationCenter.ClosePanel();
             };
             PositionNotificationPopup();
             Resize += (sender, args) => PositionNotificationPopup();
         }
 
-        private void NotificationCenter_UnreadCountChanged(object sender, EventArgs e)
+        private void NotificationCenter_UnseenCountChanged(object sender, EventArgs e)
         {
             if (IsDisposed || Disposing) return;
             if (InvokeRequired)
             {
-                BeginInvoke(new Action<object, EventArgs>(NotificationCenter_UnreadCountChanged), sender, e);
+                BeginInvoke(new Action<object, EventArgs>(NotificationCenter_UnseenCountChanged), sender, e);
                 return;
             }
-            UpdateNotificationBadge(_notificationCenter.UnreadCount);
+            UpdateNotificationBadge(_notificationCenter.UnseenCount);
         }
 
-        private void UpdateNotificationBadge(int unreadCount)
+        private void UpdateNotificationBadge(int unseenCount)
         {
-            _notificationCountLabel.Text = unreadCount > 9 ? "9+" : unreadCount.ToString();
-            _notificationCountLabel.Visible = unreadCount > 0;
-            _notificationBell.ToolTipText = unreadCount + " unread notifications";
+            _notificationCountLabel.Text = unseenCount > 9 ? "9+" : unseenCount.ToString();
+            _notificationCountLabel.Visible = unseenCount > 0;
+            _notificationBell.ToolTipText = unseenCount + " new notifications";
         }
 
         private void PositionNotificationPopup()
@@ -402,9 +479,10 @@ namespace OccupancyMonitor
             await _emergencyControl.ActivateAsync();
         }
 
-        private void kbtnUserManagement_Click(object sender, EventArgs e)
+        private async void kbtnUserManagement_Click(object sender, EventArgs e)
         {
             ShowScreen(_userManagement);
+            await _userManagement.RefreshDataAsync();
         }
 
         private async void btnRoomManagement_Click(object sender, EventArgs e)

@@ -12,15 +12,19 @@ namespace OccupancyMonitor.Models
         public string password { get; set; } = string.Empty;
     }
 
-    public class LoginResponse
+    public class TokenPairResponse
     {
         public string message { get; set; } = string.Empty;
-        public LoginUser User { get; set; }
         public string access_token { get; set; } = string.Empty;
         public string refresh_token { get; set; } = string.Empty;
-        public DateTime access_token_expires_at { get; set; }
-        public DateTime refresh_token_expires_at { get; set; }
-        public int session_id { get; set; }
+        public int access_token_expires_in { get; set; }
+        public DateTimeOffset refresh_token_expires_at { get; set; }
+        public DateTimeOffset session_expires_at { get; set; }
+    }
+
+    public class LoginResponse : TokenPairResponse
+    {
+        public LoginUser User { get; set; }
     }
 
 

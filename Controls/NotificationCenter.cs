@@ -20,21 +20,32 @@ namespace OccupancyMonitor.Controls
     {
         private NotificationService _service;
         private IRealtimeService _realtimeService;
-        private string _accessToken;
         private readonly List<NotificationDto> _items = new List<NotificationDto>();
         private readonly HashSet<int> _markingRead = new HashSet<int>();
         private readonly HashSet<int> _deleting = new HashSet<int>();
         private readonly HashSet<int> _deletedIds = new HashSet<int>();
+        private readonly HashSet<int> _knownIds = new HashSet<int>();
+        private readonly HashSet<int> _unseenIds = new HashSet<int>();
+        private readonly HashSet<int> _pendingEventIds = new HashSet<int>();
         private Timer _refreshTimer;
         private int _unreadCount;
+        private int _initialUnseenCount;
+        private int _cursor;
+        private int _initialCursor;
+        private bool _initialized;
+        private bool _panelOpen;
         private bool _refreshing;
         private bool _refreshQueued;
+        private TaskCompletionSource<bool> _refreshCompletion;
         private int _mutationVersion;
+        private readonly DateTime _sessionStartedAtUtc = DateTime.UtcNow;
         private string _statusText = "Loading notifications...";
 
         public event EventHandler UnreadCountChanged;
+        public event EventHandler UnseenCountChanged;
 
         public int UnreadCount => _unreadCount;
+        public int UnseenCount => _initialUnseenCount + _unseenIds.Count;
 
         public NotificationCenter()
         {
@@ -46,23 +57,22 @@ namespace OccupancyMonitor.Controls
         private bool IsInDesignMode => LicenseManager.UsageMode == LicenseUsageMode.Designtime ||
             DesignMode || (Site != null && Site.DesignMode);
 
-        public NotificationCenter(NotificationService service, string accessToken) : this()
+        public NotificationCenter(NotificationService service) : this()
         {
-            ConfigureRuntime(service, accessToken);
+            ConfigureRuntime(service);
         }
 
-        public void ConfigureRuntime(NotificationService service, string accessToken)
+        public void ConfigureRuntime(NotificationService service)
         {
-            ConfigureRuntime(service, accessToken, null);
+            ConfigureRuntime(service, null);
         }
 
-        public void ConfigureRuntime(NotificationService service, string accessToken,
+        public void ConfigureRuntime(NotificationService service,
             IRealtimeService realtimeService)
         {
             if (IsInDesignMode) return;
             if (_refreshTimer != null) throw new InvalidOperationException("Notifications are already configured.");
             _service = service ?? throw new ArgumentNullException(nameof(service));
-            _accessToken = accessToken;
             _realtimeService = realtimeService;
             if (_realtimeService != null)
             {
@@ -76,45 +86,60 @@ namespace OccupancyMonitor.Controls
             Disposed += NotificationCenter_Disposed;
         }
 
-        public async Task RefreshAsync()
+        public async Task<bool> RefreshAsync()
         {
-            if (IsInDesignMode || _service == null) return;
-            if (IsDisposed || Disposing) return;
+            if (IsInDesignMode || _service == null || IsDisposed || Disposing) return false;
             if (InvokeRequired)
             {
-                BeginInvoke(new Action(async () => await RefreshAsync()));
-                return;
+                try
+                {
+                    BeginInvoke(new Action(async () => await RefreshAsync()));
+                }
+                catch (InvalidOperationException) { return false; }
+                return false;
             }
             if (_refreshing)
             {
                 _refreshQueued = true;
-                return;
+                return await _refreshCompletion.Task;
             }
 
             _refreshing = true;
+            _refreshCompletion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            bool success = false;
             try
             {
                 do
                 {
                     _refreshQueued = false;
-                    await RefreshOnceAsync();
+                    success = await RefreshOnceAsync();
                 }
                 while (_refreshQueued && !IsDisposed && !Disposing);
+                return success;
             }
             finally
             {
                 _refreshing = false;
+                _refreshCompletion.TrySetResult(success);
             }
         }
 
-        private async Task RefreshOnceAsync()
+        public Task<bool> OpenAsync()
+        {
+            _panelOpen = true;
+            return RefreshAsync();
+        }
+
+        public void ClosePanel() { _panelOpen = false; }
+
+        private async Task<bool> RefreshOnceAsync()
         {
             int mutationVersion = _mutationVersion;
             try
             {
                 Trace.TraceInformation("Notification REST refresh started.");
-                NotificationPageDto page = await _service.GetNotificationsAsync(_accessToken);
-                if (IsDisposed || Disposing) return;
+                NotificationPageDto page = await _service.GetNotificationsAsync(null);
+                if (IsDisposed || Disposing) return false;
                 if (page == null || page.Items == null || !page.UnreadCount.HasValue ||
                     page.UnreadCount.Value < 0 ||
                     page.Items.Any(item => item == null || item.Id <= 0 || !item.IsRead.HasValue))
@@ -123,7 +148,15 @@ namespace OccupancyMonitor.Controls
                 {
                     _refreshQueued = true;
                     Trace.TraceInformation("Notification REST response discarded because a read/delete operation completed during refresh.");
-                    return;
+                    return false;
+                }
+
+                await SynchronizeUnseenAsync(page);
+                if (IsDisposed || Disposing) return false;
+                if (mutationVersion != _mutationVersion)
+                {
+                    _refreshQueued = true;
+                    return false;
                 }
 
                 _items.Clear();
@@ -132,13 +165,20 @@ namespace OccupancyMonitor.Controls
                     page.Items.Count(item => _deletedIds.Contains(item.Id) && item.IsRead == false));
                 _statusText = null;
                 Render();
+                if (_panelOpen)
+                {
+                    _initialUnseenCount = 0;
+                    foreach (var item in _items) _unseenIds.Remove(item.Id);
+                }
                 UnreadCountChanged?.Invoke(this, EventArgs.Empty);
+                UnseenCountChanged?.Invoke(this, EventArgs.Empty);
                 Trace.TraceInformation("Notification REST refresh completed: {0} record(s), unread_count={1}.",
                     _items.Count, _unreadCount);
+                return true;
             }
             catch (Exception error)
             {
-                if (IsDisposed || Disposing) return;
+                if (IsDisposed || Disposing) return false;
                 Trace.TraceError("Notification REST refresh failed: {0}.", error.GetType().Name);
                 // Keep the last successful records and unread count on background failures.
                 if (_items.Count == 0)
@@ -146,7 +186,71 @@ namespace OccupancyMonitor.Controls
                     _statusText = ErrorText(error);
                     Render();
                 }
+                return false;
             }
+        }
+
+        private async Task SynchronizeUnseenAsync(NotificationPageDto latest)
+        {
+            int latestId = latest.Items.Count == 0 ? 0 : latest.Items.Max(item => item.Id);
+            int[] eventIds = _pendingEventIds.ToArray();
+            if (!_initialized)
+            {
+                _initialUnseenCount = latest.UnreadCount.Value;
+                _cursor = latestId;
+                _initialCursor = latestId;
+                _knownIds.UnionWith(latest.Items.Select(item => item.Id));
+                _initialized = true;
+                _pendingEventIds.ExceptWith(eventIds);
+                return;
+            }
+
+            int nextCursor = _cursor;
+            var discovered = new HashSet<int>();
+            if (latestId > nextCursor)
+            {
+                while (true)
+                {
+                    NotificationPageDto page = await _service.GetNotificationsAfterAsync(nextCursor, null);
+                    if (page?.Items == null || page.Items.Count > 100 ||
+                        page.Items.Any(item => item == null || item.Id <= nextCursor))
+                        throw new InvalidOperationException("The notification cursor response is incomplete.");
+                    if (page.Items.Count == 0) break;
+                    int advanced = page.Items.Max(item => item.Id);
+                    if (page.NextCursor != advanced)
+                        throw new InvalidOperationException("The notification cursor did not advance correctly.");
+                    discovered.UnionWith(page.Items.Select(item => item.Id));
+                    nextCursor = advanced;
+                    if (page.Items.Count < 100) break;
+                }
+            }
+            foreach (var item in latest.Items)
+                if (!_knownIds.Contains(item.Id) &&
+                    (item.Id > _initialCursor ||
+                     item.CreatedAt?.ToUniversalTime() >= _sessionStartedAtUtc))
+                    discovered.Add(item.Id);
+            foreach (int id in eventIds)
+            {
+                if (_knownIds.Contains(id) || discovered.Contains(id) || _deletedIds.Contains(id)) continue;
+                try
+                {
+                    NotificationDto item = await _service.GetNotificationAsync(id, null);
+                    if (item != null && item.Id == id &&
+                        (id > _initialCursor || item.CreatedAt?.ToUniversalTime() >= _sessionStartedAtUtc))
+                        discovered.Add(id);
+                }
+                catch (ApiException error) when (error.StatusCode == HttpStatusCode.NotFound)
+                {
+                    // A notification deleted before its event was processed is not unseen.
+                }
+            }
+            if (IsDisposed || Disposing) return;
+            foreach (int id in discovered)
+                if (!_knownIds.Contains(id) && !_deletedIds.Contains(id)) _unseenIds.Add(id);
+            _knownIds.UnionWith(discovered);
+            _knownIds.UnionWith(latest.Items.Select(item => item.Id));
+            _pendingEventIds.ExceptWith(eventIds);
+            _cursor = Math.Max(_cursor, nextCursor);
         }
 
         private async void RefreshTimer_Tick(object sender, EventArgs e)
@@ -166,6 +270,9 @@ namespace OccupancyMonitor.Controls
             }
             Trace.TraceInformation("Notification-created event received for notification_id={0}; refreshing authoritative data.",
                 args.Envelope.data.notification_id);
+            int notificationId = args.Envelope.data.notification_id;
+            if (notificationId <= 0 || _knownIds.Contains(notificationId) ||
+                !_pendingEventIds.Add(notificationId)) return;
             _ = RefreshAsync();
         }
 
@@ -198,6 +305,10 @@ namespace OccupancyMonitor.Controls
                 _refreshTimer.Dispose();
                 _refreshTimer = null;
             }
+            _knownIds.Clear();
+            _unseenIds.Clear();
+            _pendingEventIds.Clear();
+            _initialUnseenCount = 0;
             Disposed -= NotificationCenter_Disposed;
         }
 
@@ -207,7 +318,7 @@ namespace OccupancyMonitor.Controls
                 !_items.Contains(item) || !_markingRead.Add(item.Id)) return;
             try
             {
-                NotificationReadResultDto result = await _service.MarkReadAsync(item.Id, _accessToken);
+                NotificationReadResultDto result = await _service.MarkReadAsync(item.Id, null);
                 if (IsDisposed || Disposing || !_items.Contains(item)) return;
                 if (result == null || result.Id != item.Id || result.IsRead != true ||
                     !result.UnreadCount.HasValue || result.UnreadCount.Value < 0)
@@ -239,10 +350,12 @@ namespace OccupancyMonitor.Controls
             if (_service == null || !_deleting.Add(item.Id)) return;
             try
             {
-                await _service.DeleteNotificationAsync(item.Id, _accessToken);
+                await _service.DeleteNotificationAsync(item.Id, null);
                 if (IsDisposed || Disposing) return;
 
                 _deletedIds.Add(item.Id);
+                _unseenIds.Remove(item.Id);
+                _pendingEventIds.Remove(item.Id);
                 _mutationVersion++;
                 if (_refreshing) _refreshQueued = true;
                 int removed = _items.RemoveAll(notification => notification.Id == item.Id);
@@ -251,6 +364,7 @@ namespace OccupancyMonitor.Controls
                 _statusText = null;
                 Render();
                 UnreadCountChanged?.Invoke(this, EventArgs.Empty);
+                UnseenCountChanged?.Invoke(this, EventArgs.Empty);
             }
             catch (Exception error)
             {

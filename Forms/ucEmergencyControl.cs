@@ -24,7 +24,6 @@ namespace OccupancyMonitor.Forms
         private readonly EmergencyService _service;
         private readonly RoomService _roomService;
         private readonly DeviceMonitoringService _deviceService;
-        private readonly string _accessToken;
         private readonly Timer _refreshTimer;
         private readonly Timer _eventRefreshTimer;
         private readonly Font _rowFont = new Font("Segoe UI", 8F);
@@ -42,42 +41,113 @@ namespace OccupancyMonitor.Forms
         private bool _submitting;
         private bool _loadedRecipients;
         private bool _updatingChecks;
+        private bool _sizingTargetRows;
         private int? _viewBroadcastId;
         private EmergencyBroadcastModel _viewBroadcast;
         public ucEmergencyControl()
         {
             InitializeComponent();
+            ArrangeActionArea();
+            ConfigureSendAppearance();
             Disposed += (sender, args) => _rowFont.Dispose();
             _scrollHost.Resize += (sender, args) => SizeLayout();
-            _targetList.Resize += (sender, args) =>
-            {
-                foreach (Control row in _targetList.Controls)
-                    row.Width = Math.Max(100, _targetList.ClientSize.Width - 24);
-            };
+            _targetList.Resize += (sender, args) => SizeTargetRows();
             SizeLayout();
+        }
+
+        private void ConfigureSendAppearance()
+        {
+            _send.EnabledChanged += (sender, args) => UpdateSendAppearance();
+            _send.GotFocus += (sender, args) => UpdateSendAppearance();
+            _send.LostFocus += (sender, args) => UpdateSendAppearance();
+            UpdateSendAppearance();
+        }
+
+        private void UpdateSendAppearance()
+        {
+            _send.BackColor = _send.Enabled ? AppUiPalette.Red : Color.FromArgb(231, 218, 220);
+            _send.ForeColor = _send.Enabled ? Color.White : AppUiPalette.Muted;
+            _send.FlatAppearance.BorderSize = _send.Focused && _send.Enabled ? 2 : 0;
+            _send.FlatAppearance.BorderColor = Color.FromArgb(101, 34, 40);
+        }
+
+        private void SizeTargetRows()
+        {
+            if (_sizingTargetRows || IsDisposed || Disposing) return;
+            _sizingTargetRows = true;
+            try
+            {
+                _targetList.SuspendLayout();
+                int width = Math.Max(100, _targetList.ClientSize.Width - 24);
+                foreach (Control row in _targetList.Controls)
+                {
+                    row.Width = width;
+                    int textHeight = TextRenderer.MeasureText(row.Text, _rowFont,
+                        new Size(Math.Max(40, width - 16), int.MaxValue),
+                        TextFormatFlags.WordBreak | TextFormatFlags.NoPadding).Height;
+                    row.Height = Math.Max(36, textHeight + 12);
+                }
+            }
+            finally
+            {
+                _targetList.ResumeLayout();
+                _sizingTargetRows = false;
+            }
+        }
+
+        private void ArrangeActionArea()
+        {
+            // Keep the existing selection summary and Send button visible while the
+            // recipient editor, monitoring details, and history scroll independently.
+            visual25.Controls.Remove(visual36);
+            visual25.RowStyles.RemoveAt(7);
+            visual25.RowCount = 7;
+            Controls.Remove(_scrollHost);
+
+            var shell = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                Margin = Padding.Empty,
+                Padding = Padding.Empty,
+                BackColor = BackColor
+            };
+            shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            shell.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F));
+
+            _scrollHost.Dock = DockStyle.Fill;
+            _scrollHost.Margin = Padding.Empty;
+            visual36.Dock = DockStyle.Fill;
+            visual36.Margin = new Padding(18, 8, 18, 8);
+            visual36.ColumnStyles[0] = new ColumnStyle(SizeType.Percent, 100F);
+            visual36.ColumnStyles[1] = new ColumnStyle(SizeType.Absolute, 320F);
+            shell.Controls.Add(_scrollHost, 0, 0);
+            shell.Controls.Add(visual36, 0, 1);
+            Controls.Add(shell);
         }
 
         private void SizeLayout()
         {
             if (_layout == null || _scrollHost == null) return;
-            _layout.Size = new Size(Math.Max(870, _scrollHost.ClientSize.Width),
-                Math.Max(840, _scrollHost.ClientSize.Height));
+            _layout.Size = new Size(Math.Max(1046, _scrollHost.ClientSize.Width - 6),
+                Math.Max(840, _scrollHost.ClientSize.Height - 6));
         }
 
         public ucEmergencyControl(EmergencyService service, RoomService roomService,
-            DeviceMonitoringService deviceService, string accessToken)
-            : this(service, roomService, deviceService, accessToken, null)
+            DeviceMonitoringService deviceService)
+            : this(service, roomService, deviceService, null)
         {
         }
 
         public ucEmergencyControl(EmergencyService service, RoomService roomService,
-            DeviceMonitoringService deviceService, string accessToken,
+            DeviceMonitoringService deviceService,
             IRealtimeService realtimeService) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _roomService = roomService ?? throw new ArgumentNullException(nameof(roomService));
             _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
-            _accessToken = accessToken;
             _realtimeService = realtimeService;
             WireRuntimeEvents();
             if (_realtimeService != null)
@@ -129,9 +199,9 @@ namespace OccupancyMonitor.Forms
                     refreshRecipients |= !_loadedRecipients;
                     _recipientRefreshQueued = false;
                     Trace.TraceInformation("Emergency Control REST refresh started.");
-                    var roomsTask = refreshRecipients ? _roomService.GetRoomsAsync(_accessToken) : null;
-                    var devicesTask = refreshRecipients ? _deviceService.GetDeviceStatusesAsync(_accessToken) : null;
-                    var broadcastsTask = _service.GetBroadcastsAsync(_accessToken);
+                    var roomsTask = refreshRecipients ? _roomService.GetRoomsAsync(null) : null;
+                    var devicesTask = refreshRecipients ? _deviceService.GetDeviceStatusesAsync(null) : null;
+                    var broadcastsTask = _service.GetBroadcastsAsync(null);
                     if (refreshRecipients)
                         await Task.WhenAll(roomsTask, devicesTask, broadcastsTask);
                     else
@@ -467,7 +537,7 @@ namespace OccupancyMonitor.Forms
                     message_text = message,
                     target_room_ids = rooms.Select(r => r.room_id).ToList(),
                     confirmed = true
-                }, _accessToken);
+                }, null);
                 if (IsDisposed || Disposing) return;
                 if (created == null || created.broadcast_id <= 0)
                     throw new InvalidOperationException("The server did not return a broadcast ID.");
@@ -569,16 +639,16 @@ namespace OccupancyMonitor.Forms
                 if (status == "FAILED" && !string.IsNullOrWhiteSpace(target.failure_reason))
                     detail += ": " + target.failure_reason;
                 var row = new Label { AutoSize = false, Height = 36,
-                    Width = Math.Max(100, _targetList.ClientSize.Width - 24),
-                    Margin = new Padding(0, 0, 0, 3),
+                    Margin = new Padding(0, 0, 0, 3), Padding = new Padding(8, 5, 8, 5),
                     Text = RoomName(target.room_id) + "  •  " + detail,
-                    TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true,
+                    TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = false,
                     BorderStyle = BorderStyle.FixedSingle,
                     BackColor = status == "FAILED" ? AppUiPalette.AmberSoft : AppUiPalette.Page,
                     ForeColor = status == "FAILED" ? AppUiPalette.Amber : AppUiPalette.Text,
                     Font = _rowFont };
                 _targetList.Controls.Add(row);
             }
+            SizeTargetRows();
         }
 
         private static string DeliveryStatus(List<EmergencyTargetModel> targets)

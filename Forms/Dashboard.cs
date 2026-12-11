@@ -18,7 +18,6 @@ namespace OccupancyMonitor.Forms
     public partial class Dashboard : UserControl
     {
         private DashboardService _service;
-        private string _accessToken;
         private IRealtimeService _realtimeService;
         private Timer _refreshTimer;
         private bool _isRefreshing;
@@ -33,26 +32,25 @@ namespace OccupancyMonitor.Forms
             InitializeComponent();
         }
 
-        public Dashboard(DashboardService service, string accessToken) : this()
+        public Dashboard(DashboardService service) : this()
         {
-            ConfigureRuntime(service, accessToken);
+            ConfigureRuntime(service);
         }
 
         private bool IsInDesignMode => LicenseManager.UsageMode == LicenseUsageMode.Designtime ||
             DesignMode || (Site != null && Site.DesignMode);
 
-        public void ConfigureRuntime(DashboardService service, string accessToken)
+        public void ConfigureRuntime(DashboardService service)
         {
-            ConfigureRuntime(service, accessToken, null);
+            ConfigureRuntime(service, null);
         }
 
-        public void ConfigureRuntime(DashboardService service, string accessToken,
+        public void ConfigureRuntime(DashboardService service,
             IRealtimeService realtimeService)
         {
             if (IsInDesignMode) return;
             if (_refreshTimer != null)
                 throw new InvalidOperationException("Dashboard runtime services are already configured.");
-            _accessToken = accessToken;
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _realtimeService = realtimeService;
             ShowSummaryUnavailable();
@@ -73,6 +71,7 @@ namespace OccupancyMonitor.Forms
                 _realtimeService.OccupancyChanged += RealtimeService_OccupancyChanged;
                 _realtimeService.AssistanceCreated += RealtimeService_AssistanceChanged;
                 _realtimeService.AssistanceUpdated += RealtimeService_AssistanceChanged;
+                _realtimeService.NotificationCreated += RealtimeService_NotificationCreated;
                 _realtimeService.ConnectionRestored += RealtimeService_ConnectionRestored;
                 _realtimeService.StateChanged += RealtimeService_StateChanged;
             }
@@ -86,6 +85,7 @@ namespace OccupancyMonitor.Forms
                     _realtimeService.OccupancyChanged -= RealtimeService_OccupancyChanged;
                     _realtimeService.AssistanceCreated -= RealtimeService_AssistanceChanged;
                     _realtimeService.AssistanceUpdated -= RealtimeService_AssistanceChanged;
+                    _realtimeService.NotificationCreated -= RealtimeService_NotificationCreated;
                     _realtimeService.ConnectionRestored -= RealtimeService_ConnectionRestored;
                     _realtimeService.StateChanged -= RealtimeService_StateChanged;
                 }
@@ -129,7 +129,7 @@ namespace OccupancyMonitor.Forms
             {
                 try
                 {
-                    DashboardSummaryDto summary = await _service.GetSummaryAsync(_accessToken);
+                    DashboardSummaryDto summary = await _service.GetSummaryAsync(null);
                     if (IsDisposed || Disposing) return;
                     if (summary == null || summary.RoomCounts == null ||
                         summary.AssistanceCounts == null || summary.Rooms == null ||
@@ -162,7 +162,7 @@ namespace OccupancyMonitor.Forms
 
                 try
                 {
-                    NotificationPageDto page = await _service.GetRecentNotificationsAsync(_accessToken);
+                    NotificationPageDto page = await _service.GetRecentNotificationsAsync(null);
                     if (IsDisposed || Disposing) return;
                     if (page == null || page.Items == null)
                         throw new InvalidOperationException("The notifications response is incomplete.");
@@ -194,6 +194,13 @@ namespace OccupancyMonitor.Forms
             RealtimeEventReceivedEventArgs<AssistanceEventData> args)
         {
             Trace.TraceInformation("Dashboard received an assistance realtime event.");
+            QueueRealtimeRefresh();
+        }
+
+        private void RealtimeService_NotificationCreated(object sender,
+            RealtimeEventReceivedEventArgs<NotificationCreatedData> args)
+        {
+            Trace.TraceInformation("Dashboard received notification.created.");
             QueueRealtimeRefresh();
         }
 

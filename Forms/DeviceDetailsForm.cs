@@ -16,7 +16,6 @@ namespace OccupancyMonitor.Forms
     public partial class DeviceDetailsForm : Form
     {
         private DeviceMonitoringService _service;
-        private string _accessToken;
         private string _deviceId;
         private IRealtimeService _realtimeService;
         private bool _loading;
@@ -27,11 +26,10 @@ namespace OccupancyMonitor.Forms
             InitializeComponent();
         }
 
-        public DeviceDetailsForm(DeviceMonitoringService service, string accessToken, string deviceId,
+        public DeviceDetailsForm(DeviceMonitoringService service, string deviceId,
             IRealtimeService realtimeService = null) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
-            _accessToken = accessToken;
             _deviceId = deviceId ?? throw new ArgumentNullException(nameof(deviceId));
             _realtimeService = realtimeService;
             if (_realtimeService != null)
@@ -77,8 +75,8 @@ namespace OccupancyMonitor.Forms
             lblState.Text = "Loading device details...";
             try
             {
-                Task<DeviceModel> detailTask = _service.GetDeviceDetailsAsync(_deviceId, _accessToken);
-                Task<DeviceMonitoringStatusModel> statusTask = _service.GetDeviceStatusAsync(_deviceId, _accessToken);
+                Task<DeviceModel> detailTask = _service.GetDeviceDetailsAsync(_deviceId, null);
+                Task<DeviceMonitoringStatusModel> statusTask = _service.GetDeviceStatusAsync(_deviceId, null);
                 await Task.WhenAll(detailTask, statusTask);
                 if (IsDisposed || Disposing) return;
                 DeviceModel detail = detailTask.Result;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,22 +16,33 @@ namespace OccupancyMonitor.Forms
     {
         private readonly DeviceService _deviceService;
         private readonly RoomService _roomService;
-        private readonly string _accessToken;
         private readonly List<DeviceModel> _devices = new List<DeviceModel>();
         private readonly List<RoomModel> _rooms = new List<RoomModel>();
         private readonly List<RoomModel> _availableRooms = new List<RoomModel>();
         private readonly ClientGridSort<DeviceManagementRow> _sort;
         private DeviceFormMode _mode = DeviceFormMode.View;
         private bool _isBusy;
+        private bool _refreshDeferred;
+        private string _selectionBeforeEdit;
 
         private enum DeviceFormMode { View, Add, Edit }
+        public bool HasOpenEditor => _mode != DeviceFormMode.View;
 
         public uccDeviceManagement()
         {
             InitializeComponent();
+            AutoScroll = true;
+            AutoScrollMinSize = new Size(1080, 630);
+            dgvDevices.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            _pager.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            foreach (Control control in Controls)
+            {
+                if (control.Left >= 750 && control != dgvDevices)
+                    control.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            }
         }
 
-        public uccDeviceManagement(DeviceService deviceService, RoomService roomService, string accessToken) : this()
+        public uccDeviceManagement(DeviceService deviceService, RoomService roomService) : this()
         {
             _pager.PageChanged += (sender, args) => ApplyFilters();
             _sort = new ClientGridSort<DeviceManagementRow>(dgvDevices, () => ApplyFilters(resetPage: true));
@@ -40,7 +52,6 @@ namespace OccupancyMonitor.Forms
 
             _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
             _roomService = roomService ?? throw new ArgumentNullException(nameof(roomService));
-            _accessToken = accessToken;
 
             txtDeviceId.MaxLength = 20;
             txtDeviceCode.MaxLength = 50;
@@ -56,6 +67,7 @@ namespace OccupancyMonitor.Forms
             cbStatusFilter.SelectedIndexChanged += filterControls_Changed;
             btnAdd.Click += btnAdd_Click;
             btnEdit.Click += btnEdit_Click;
+            btnDelete.Text = "Deactivate";
             UpdateControlStates();
         }
 
@@ -70,23 +82,22 @@ namespace OccupancyMonitor.Forms
             await LoadDataAsync();
         }
 
-        private async Task<bool> LoadDataAsync(string selectDeviceId = null)
+        private async Task<bool> LoadDataAsync(string selectDeviceId = null,
+            bool allowEditing = false, bool showErrors = true)
         {
-            if (_isBusy) return false;
-            if (string.IsNullOrWhiteSpace(_accessToken))
+            if (_isBusy || (_mode != DeviceFormMode.View && !allowEditing))
             {
-                MessageBox.Show(this, "Please log in again to manage devices.", "Device Management",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _refreshDeferred = true;
                 return false;
             }
-
+            selectDeviceId = selectDeviceId ?? SelectedDevice?.device_id;
             _isBusy = true;
             UpdateControlStates();
             try
             {
-                var rooms = await _roomService.GetRoomsAsync(_accessToken);
-                var devices = await _deviceService.GetDevicesAsync(_accessToken);
-                var availableRooms = await _deviceService.GetAvailableRoomsAsync(_accessToken);
+                var rooms = await _roomService.GetRoomsAsync(null);
+                var devices = await _deviceService.GetDevicesAsync(null);
+                var availableRooms = await _deviceService.GetAvailableRoomsAsync(null);
                 _rooms.Clear();
                 _rooms.AddRange(rooms ?? new List<RoomModel>());
                 _devices.Clear();
@@ -96,11 +107,12 @@ namespace OccupancyMonitor.Forms
                 BindRoomChoices();
                 _mode = DeviceFormMode.View;
                 ApplyFilters(selectDeviceId);
+                _refreshDeferred = false;
                 return true;
             }
             catch (Exception ex)
             {
-                ShowError(ex);
+                if (showErrors) ShowError(ex);
                 return false;
             }
             finally
@@ -149,7 +161,6 @@ namespace OccupancyMonitor.Forms
             var search = txtSearch.Text.Trim();
             var statusFilter = cbStatusFilter.SelectedItem as string;
             var rows = _devices.Where(device =>
-                    string.Equals(device.device_id, selectDeviceId, StringComparison.Ordinal) ||
                     ((string.IsNullOrWhiteSpace(search) ||
                         Contains(device.device_id, search) ||
                         Contains(device.device_code, search) ||
@@ -276,11 +287,12 @@ namespace OccupancyMonitor.Forms
         private async void btnAdd_Click(object sender, EventArgs e)
         {
             if (_isBusy || !await LoadDataAsync()) return;
+            _selectionBeforeEdit = SelectedDevice?.device_id;
             BindRoomChoices(onlyEligible: true);
             dgvDevices.ClearSelection();
             ClearFields();
             cbStatus.Items.Clear();
-            cbStatus.Items.Add("PENDING");
+            cbStatus.Items.Add("REGISTERED");
             cbStatus.SelectedIndex = 0;
             _mode = DeviceFormMode.Add;
             UpdateControlStates();
@@ -300,10 +312,12 @@ namespace OccupancyMonitor.Forms
                     "Device Management", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+            _selectionBeforeEdit = deviceId;
             BindRoomChoices(onlyEligible: true, currentDeviceId: deviceId);
             ShowDevice(selected);
             cbStatus.Items.Clear();
-            cbStatus.Items.AddRange(new object[] { "Keep current", "PENDING", "DEACTIVATED" });
+            cbStatus.Items.AddRange(new object[] {
+                "Keep current (" + selected.registration_status + ")", "PENDING", "DEACTIVATED" });
             cbStatus.SelectedIndex = 0;
             _mode = DeviceFormMode.Edit;
             UpdateControlStates();
@@ -339,13 +353,6 @@ namespace OccupancyMonitor.Forms
             MessageBox.Show(this, message, "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
-
-        private async Task ReloadAfterChangeAsync()
-        {
-            _mode = DeviceFormMode.View;
-            _isBusy = false;
-            await LoadDataAsync();
-        }
 
         private void ClearFields()
         {
@@ -387,6 +394,7 @@ namespace OccupancyMonitor.Forms
 
         private void ShowError(Exception exception)
         {
+            if (exception is AuthenticationSessionEndedException || IsDisposed || Disposing) return;
             var apiException = exception as ApiException;
             var message = apiException != null ? apiException.GetDisplayMessage() : exception.Message;
             MessageBox.Show(this, message, "Device Management", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -410,10 +418,12 @@ namespace OccupancyMonitor.Forms
             UpdateControlStates();
             try
             {
-                await _deviceService.DeactivateDeviceAsync(selected.device_id, _accessToken);
-                MessageBox.Show(this, "Device deactivated successfully.", "Device Management",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-                await ReloadAfterChangeAsync();
+                await _deviceService.DeactivateDeviceAsync(selected.device_id, null);
+                _isBusy = false;
+                bool refreshed = await LoadDataAsync(selected.device_id, showErrors: false);
+                MessageBox.Show(this, refreshed ? "Device deactivated successfully." :
+                    "Device deactivated, but the list could not be refreshed. Reopen this page to reload it.",
+                    "Device Management", MessageBoxButtons.OK, refreshed ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
@@ -430,8 +440,11 @@ namespace OccupancyMonitor.Forms
         {
             if (_isBusy || !ValidateForm()) return;
             var roomId = (int)cbRoom.SelectedValue;
+            bool creating = _mode == DeviceFormMode.Add;
+            string savedDeviceId = creating ? txtDeviceId.Text.Trim() : SelectedDevice?.device_id;
             _isBusy = true;
             UpdateControlStates();
+            bool saved = false;
             try
             {
                 if (_mode == DeviceFormMode.Add)
@@ -443,9 +456,8 @@ namespace OccupancyMonitor.Forms
                         device_name = txtDeviceName.Text.Trim(),
                         room_id = roomId
                     };
-                    await _deviceService.CreateDeviceAsync(request, _accessToken);
-                    MessageBox.Show(this, "Device registered and is pending provisioning.", "Device Management",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    await _deviceService.CreateDeviceAsync(request, null);
+                    saved = true;
                 }
                 else if (_mode == DeviceFormMode.Edit)
                 {
@@ -461,7 +473,7 @@ namespace OccupancyMonitor.Forms
                             room_id = roomId,
                             registration_status = status
                         };
-                        await _deviceService.UpdateDeviceWithStatusAsync(selected.device_id, requestWithStatus, _accessToken);
+                        await _deviceService.UpdateDeviceWithStatusAsync(selected.device_id, requestWithStatus, null);
                     }
                     else
                     {
@@ -471,14 +483,10 @@ namespace OccupancyMonitor.Forms
                             device_name = txtDeviceName.Text.Trim(),
                             room_id = roomId
                         };
-                        await _deviceService.UpdateDeviceAsync(selected.device_id, request, _accessToken);
+                        await _deviceService.UpdateDeviceAsync(selected.device_id, request, null);
                     }
-                    MessageBox.Show(this, "Device updated successfully.", "Device Management",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    saved = true;
                 }
-
-                _mode = DeviceFormMode.View;
-                await ReloadAfterChangeAsync();
             }
             catch (Exception ex)
             {
@@ -489,13 +497,27 @@ namespace OccupancyMonitor.Forms
                 _isBusy = false;
                 UpdateControlStates();
             }
+            if (!saved || IsDisposed || Disposing) return;
+            _mode = DeviceFormMode.View;
+            bool refreshed = await LoadDataAsync(savedDeviceId, showErrors: false);
+            string message = refreshed ?
+                (creating ? "Device registered successfully with REGISTERED status." :
+                    "Device updated successfully.") :
+                "Device saved, but the list could not be refreshed. Reopen this page to reload it.";
+            MessageBox.Show(this, message, "Device Management", MessageBoxButtons.OK,
+                refreshed ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
         }
 
-        private void btnCancel_Click_1(object sender, EventArgs e)
+        private async void btnCancel_Click_1(object sender, EventArgs e)
         {
+            if (_isBusy || _mode == DeviceFormMode.View) return;
             _mode = DeviceFormMode.View;
-            ClearFields();
-            dgvDevices.ClearSelection();
+            if (_refreshDeferred)
+            {
+                if (!await LoadDataAsync(_selectionBeforeEdit)) ApplyFilters(_selectionBeforeEdit);
+                return;
+            }
+            ApplyFilters(_selectionBeforeEdit);
             UpdateControlStates();
         }
     }
