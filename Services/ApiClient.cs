@@ -50,6 +50,23 @@ namespace OccupancyMonitor.Services
             }, accessToken, false, CancellationToken.None);
         }
 
+        public Task<TResponse> PostIdempotentAsync<TRequest, TResponse>(
+            string path, TRequest body, string idempotencyKey)
+        {
+            if (string.IsNullOrWhiteSpace(idempotencyKey))
+                throw new ArgumentException("An idempotency key is required.", nameof(idempotencyKey));
+            var json = JsonSerializer.Serialize(body, JsonOptions);
+            return SendAsync<TResponse>(() =>
+            {
+                var request = new HttpRequestMessage(HttpMethod.Post, path)
+                {
+                    Content = new StringContent(json, Encoding.UTF8, "application/json")
+                };
+                request.Headers.Add("Idempotency-Key", idempotencyKey);
+                return request;
+            }, null, true, CancellationToken.None);
+        }
+
         public Task<TResponse> PostAsync<TResponse>(string path, string accessToken,
             CancellationToken cancellationToken)
         {

@@ -17,6 +17,7 @@ namespace OccupancyMonitor.Services.Realtime
         event EventHandler<RealtimeEventReceivedEventArgs<DeviceStatusChangedData>> DeviceStatusChanged;
         event EventHandler<RealtimeEventReceivedEventArgs<NotificationCreatedData>> NotificationCreated;
         event EventHandler<RealtimeEventReceivedEventArgs<EmergencyBroadcastUpdatedData>> EmergencyBroadcastUpdated;
+        event EventHandler<RealtimeEventReceivedEventArgs<EmergencyLifecycleUpdatedData>> EmergencyLifecycleUpdated;
 
         Task ConnectAsync();
         Task DisconnectAsync();

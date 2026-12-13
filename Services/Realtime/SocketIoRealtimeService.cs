@@ -73,6 +73,7 @@ namespace OccupancyMonitor.Services.Realtime
         public event EventHandler<RealtimeEventReceivedEventArgs<DeviceStatusChangedData>> DeviceStatusChanged;
         public event EventHandler<RealtimeEventReceivedEventArgs<NotificationCreatedData>> NotificationCreated;
         public event EventHandler<RealtimeEventReceivedEventArgs<EmergencyBroadcastUpdatedData>> EmergencyBroadcastUpdated;
+        public event EventHandler<RealtimeEventReceivedEventArgs<EmergencyLifecycleUpdatedData>> EmergencyLifecycleUpdated;
 
         public async Task ConnectAsync()
         {
@@ -566,6 +567,24 @@ namespace OccupancyMonitor.Services.Realtime
                 {
                     Trace.TraceWarning("Could not deserialize realtime event {0}: {1}.",
                         RealtimeEventNames.EmergencyBroadcastUpdated, error.GetType().Name);
+                }
+                return Task.CompletedTask;
+            });
+            client.On(RealtimeEventNames.EmergencyLifecycleUpdated, response =>
+            {
+                try
+                {
+                    RealtimeEventEnvelope<EmergencyLifecycleUpdatedData> envelope =
+                        response.GetValue<RealtimeEventEnvelope<EmergencyLifecycleUpdatedData>>(0);
+                    if (envelope?.data == null || envelope.data.broadcast_id <= 0)
+                        throw new JsonException("Emergency lifecycle event payload is incomplete.");
+                    Raise(EmergencyLifecycleUpdated,
+                        new RealtimeEventReceivedEventArgs<EmergencyLifecycleUpdatedData>(envelope), epoch, client);
+                }
+                catch (Exception error)
+                {
+                    Trace.TraceWarning("Could not deserialize realtime event {0}: {1}.",
+                        RealtimeEventNames.EmergencyLifecycleUpdated, error.GetType().Name);
                 }
                 return Task.CompletedTask;
             });

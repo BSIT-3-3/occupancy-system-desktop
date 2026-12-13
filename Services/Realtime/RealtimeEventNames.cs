@@ -8,5 +8,6 @@ namespace OccupancyMonitor.Services.Realtime
         public const string DeviceStatusChanged = "device.status_changed";
         public const string NotificationCreated = "notification.created";
         public const string EmergencyBroadcastUpdated = "emergency.broadcast_updated";
+        public const string EmergencyLifecycleUpdated = "emergency.lifecycle_updated";
     }
 }

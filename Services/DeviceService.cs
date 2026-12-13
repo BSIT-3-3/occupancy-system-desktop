@@ -31,7 +31,18 @@ namespace OccupancyMonitor.Services
 
         public Task<DeviceModel> CreateDeviceAsync(DeviceCreateRequest request, string accessToken)
         {
+            if (string.IsNullOrEmpty(request.device_kind))
+            {
+                return _apiClient.PostAsync<object, DeviceModel>("devices", new {
+                    request.device_id, request.device_code, request.device_name, request.room_id
+                }, accessToken);
+            }
             return _apiClient.PostAsync<DeviceCreateRequest, DeviceModel>("devices", request, accessToken);
+        }
+
+        public Task<DeviceProvisioningCapabilities> GetProvisioningCapabilitiesAsync()
+        {
+            return _apiClient.GetAsync<DeviceProvisioningCapabilities>("devices/provisioning-capabilities");
         }
 
         public Task<DeviceModel> UpdateDeviceAsync(string deviceId, DeviceUpdateRequest request, string accessToken)
@@ -47,6 +58,69 @@ namespace OccupancyMonitor.Services
         public Task<DeviceDeactivationResponse> DeactivateDeviceAsync(string deviceId, string accessToken)
         {
             return _apiClient.DeleteAsync<DeviceDeactivationResponse>("devices/" + Uri.EscapeDataString(deviceId), accessToken);
+        }
+
+        private static string ProvisioningPath(string deviceId)
+        {
+            return "devices/" + Uri.EscapeDataString(deviceId);
+        }
+
+        private static string EnrollmentPath(string deviceId, long enrollmentId)
+        {
+            return ProvisioningPath(deviceId) + "/enrollments/" + enrollmentId;
+        }
+
+        public Task<DeviceProvisioningStatus> GetProvisioningStatusAsync(string deviceId)
+        {
+            return _apiClient.GetAsync<DeviceProvisioningStatus>(ProvisioningPath(deviceId) + "/provisioning");
+        }
+
+        public Task<DeviceEnrollmentModel> StartEnrollmentAsync(string deviceId, string kind, string key)
+        {
+            return _apiClient.PostIdempotentAsync<DeviceEnrollmentRequest, DeviceEnrollmentModel>(
+                ProvisioningPath(deviceId) + "/enrollments",
+                new DeviceEnrollmentRequest { device_kind = kind }, key);
+        }
+
+        public Task<DeviceEnrollmentModel> ResumeEnrollmentAsync(string deviceId, long enrollmentId)
+        {
+            return _apiClient.PostAsync<object, DeviceEnrollmentModel>(
+                EnrollmentPath(deviceId, enrollmentId) + "/resume", new { });
+        }
+
+        public Task<DeviceEnrollmentModel> IssueConfigurationAsync(
+            string deviceId, long enrollmentId, string reference)
+        {
+            return _apiClient.PostAsync<DeviceConfigurationRequest, DeviceEnrollmentModel>(
+                EnrollmentPath(deviceId, enrollmentId) + "/configuration",
+                new DeviceConfigurationRequest { reference = reference });
+        }
+
+        public Task<DeviceEnrollmentModel> ActivateEnrollmentAsync(string deviceId, long enrollmentId)
+        {
+            return _apiClient.PostAsync<object, DeviceEnrollmentModel>(
+                EnrollmentPath(deviceId, enrollmentId) + "/activate", new { });
+        }
+
+        public Task<DeviceEnrollmentModel> RotateCredentialsAsync(string deviceId, string key)
+        {
+            return _apiClient.PostIdempotentAsync<object, DeviceEnrollmentModel>(
+                ProvisioningPath(deviceId) + "/credentials/rotate", new { }, key);
+        }
+
+        public Task<DeviceEnrollmentModel> CancelEnrollmentAsync(
+            string deviceId, long enrollmentId, string reason)
+        {
+            return _apiClient.PostAsync<DeviceReasonRequest, DeviceEnrollmentModel>(
+                EnrollmentPath(deviceId, enrollmentId) + "/cancel",
+                new DeviceReasonRequest { reason = reason });
+        }
+
+        public Task<object> RevokeCredentialsAsync(string deviceId, string reason)
+        {
+            return _apiClient.PostAsync<DeviceReasonRequest, object>(
+                ProvisioningPath(deviceId) + "/credentials/revoke",
+                new DeviceReasonRequest { reason = reason });
         }
     }
 }

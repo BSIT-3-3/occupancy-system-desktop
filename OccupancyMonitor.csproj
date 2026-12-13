@@ -220,6 +220,9 @@
     <Compile Include="Forms\DeviceHistoryForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\DeviceProvisioningForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Forms\DeviceHistoryForm.Designer.cs">
       <DependentUpon>DeviceHistoryForm.cs</DependentUpon>
     </Compile>
@@ -299,6 +302,7 @@
     <Compile Include="Models\Realtime\AssistanceEventData.cs" />
     <Compile Include="Models\Realtime\DeviceStatusChangedData.cs" />
     <Compile Include="Models\Realtime\EmergencyBroadcastUpdatedData.cs" />
+    <Compile Include="Models\Realtime\EmergencyLifecycleUpdatedData.cs" />
     <Compile Include="Models\Realtime\NotificationCreatedData.cs" />
     <Compile Include="Models\Realtime\OccupancyChangedData.cs" />
     <Compile Include="Models\Realtime\RealtimeEventEnvelope.cs" />
@@ -317,6 +321,7 @@
     <Compile Include="Models\LoginRequest.cs" />
     <Compile Include="Models\RoomModel.cs" />
     <Compile Include="Models\DeviceModels.cs" />
+    <Compile Include="Models\DeviceProvisioningModels.cs" />
     <Compile Include="Models\User.cs" />
     <Compile Include="Models\ErrorResponse.cs" />
     <Compile Include="Models\UserManagementModels.cs" />

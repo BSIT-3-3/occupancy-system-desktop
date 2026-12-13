@@ -28,6 +28,7 @@ namespace OccupancyMonitor.Models
         public string device_code { get; set; }
         public string device_name { get; set; }
         public int room_id { get; set; }
+        public string device_kind { get; set; }
     }
 
     public sealed class DeviceUpdateRequest

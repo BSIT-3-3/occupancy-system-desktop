@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Krypton.Toolkit;
 using OccupancyMonitor.Models;
 using OccupancyMonitor.Services;
 using OccupancyMonitor.Styles;
@@ -24,6 +25,10 @@ namespace OccupancyMonitor.Forms
         private bool _isBusy;
         private bool _refreshDeferred;
         private string _selectionBeforeEdit;
+        private bool _provisioningEnabled;
+        private readonly KryptonComboBox _kindSelector;
+        private readonly Label _kindLabel;
+        private readonly Button _provisioningButton;
 
         private enum DeviceFormMode { View, Add, Edit }
         public bool HasOpenEditor => _mode != DeviceFormMode.View;
@@ -31,6 +36,20 @@ namespace OccupancyMonitor.Forms
         public uccDeviceManagement()
         {
             InitializeComponent();
+            _kindLabel = new Label { Text = "Node Kind:", AutoSize = true,
+                Location = new Point(752, 296), Visible = false };
+            _kindSelector = new KryptonComboBox { DropDownStyle = ComboBoxStyle.DropDownList,
+                Location = new Point(831, 294), Size = new Size(165, 23), Visible = false };
+            _kindSelector.Items.AddRange(new object[] { "SIMULATED", "PHYSICAL" });
+            _kindSelector.SelectedIndex = 0;
+            _kindSelector.SelectedIndexChanged += (sender, args) => UpdateControlStates();
+            _provisioningButton = new Button { Text = "Provisioning…",
+                Location = new Point(757, 552), Size = new Size(276, 36) };
+            AppButtonStyle.Apply(_provisioningButton, AppButtonType.Secondary);
+            _provisioningButton.Click += btnProvisioning_Click;
+            Controls.Add(_kindLabel);
+            Controls.Add(_kindSelector);
+            Controls.Add(_provisioningButton);
             AutoScroll = true;
             AutoScrollMinSize = new Size(1080, 630);
             dgvDevices.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -98,6 +117,8 @@ namespace OccupancyMonitor.Forms
                 var rooms = await _roomService.GetRoomsAsync(null);
                 var devices = await _deviceService.GetDevicesAsync(null);
                 var availableRooms = await _deviceService.GetAvailableRoomsAsync(null);
+                var capabilities = await _deviceService.GetProvisioningCapabilitiesAsync();
+                _provisioningEnabled = capabilities?.enabled == true;
                 _rooms.Clear();
                 _rooms.AddRange(rooms ?? new List<RoomModel>());
                 _devices.Clear();
@@ -292,7 +313,7 @@ namespace OccupancyMonitor.Forms
             dgvDevices.ClearSelection();
             ClearFields();
             cbStatus.Items.Clear();
-            cbStatus.Items.Add("REGISTERED");
+            cbStatus.Items.Add(_provisioningEnabled ? "PENDING" : "REGISTERED");
             cbStatus.SelectedIndex = 0;
             _mode = DeviceFormMode.Add;
             UpdateControlStates();
@@ -362,6 +383,7 @@ namespace OccupancyMonitor.Forms
             cbStatus.Items.Clear();
             dtpCreatedAt.Checked = false;
             cbRoom.SelectedIndex = -1;
+            _kindSelector.SelectedIndex = 0;
         }
 
         private void filterControls_Changed(object sender, EventArgs e)
@@ -382,6 +404,8 @@ namespace OccupancyMonitor.Forms
             btnEdit.Enabled = !busy && !editing && selected;
             btnDelete.Enabled = !busy && !editing && selected &&
                 !string.Equals(SelectedDevice?.registration_status, "DEACTIVATED", StringComparison.OrdinalIgnoreCase);
+            _provisioningButton.Enabled = !busy && !editing && selected && _provisioningEnabled;
+            _provisioningButton.Visible = _provisioningEnabled;
             btnSave.Enabled = !busy && editing;
             btnCancel.Enabled = !busy && editing;
             txtDeviceId.Enabled = !busy && _mode == DeviceFormMode.Add;
@@ -389,6 +413,12 @@ namespace OccupancyMonitor.Forms
             txtDeviceName.Enabled = !busy && editing;
             cbRoom.Enabled = !busy && editing;
             cbStatus.Enabled = !busy && _mode == DeviceFormMode.Edit;
+            bool choosingKind = _provisioningEnabled && _mode == DeviceFormMode.Add;
+            _kindLabel.Visible = choosingKind;
+            _kindSelector.Visible = choosingKind;
+            _kindSelector.Enabled = choosingKind && !busy;
+            label4.Visible = !choosingKind;
+            dtpCreatedAt.Visible = !choosingKind;
             dtpCreatedAt.Enabled = false;
         }
 
@@ -454,7 +484,8 @@ namespace OccupancyMonitor.Forms
                         device_id = txtDeviceId.Text.Trim(),
                         device_code = txtDeviceCode.Text.Trim(),
                         device_name = txtDeviceName.Text.Trim(),
-                        room_id = roomId
+                        room_id = roomId,
+                        device_kind = _provisioningEnabled ? _kindSelector.SelectedItem as string : null
                     };
                     await _deviceService.CreateDeviceAsync(request, null);
                     saved = true;
@@ -501,7 +532,9 @@ namespace OccupancyMonitor.Forms
             _mode = DeviceFormMode.View;
             bool refreshed = await LoadDataAsync(savedDeviceId, showErrors: false);
             string message = refreshed ?
-                (creating ? "Device registered successfully with REGISTERED status." :
+                (creating ? (_provisioningEnabled
+                    ? "Device created as PENDING. Open Provisioning to configure and verify it."
+                    : "Device registered successfully with REGISTERED status.") :
                     "Device updated successfully.") :
                 "Device saved, but the list could not be refreshed. Reopen this page to reload it.";
             MessageBox.Show(this, message, "Device Management", MessageBoxButtons.OK,
@@ -519,6 +552,18 @@ namespace OccupancyMonitor.Forms
             }
             ApplyFilters(_selectionBeforeEdit);
             UpdateControlStates();
+        }
+
+        private async void btnProvisioning_Click(object sender, EventArgs e)
+        {
+            var selected = SelectedDevice;
+            if (_isBusy || !_provisioningEnabled || selected == null) return;
+            using (var dialog = new DeviceProvisioningForm(_deviceService, selected.device_id))
+            {
+                dialog.ShowDialog(this);
+            }
+            if (!IsDisposed && !Disposing)
+                await LoadDataAsync(selected.device_id, showErrors: false);
         }
     }
 }
