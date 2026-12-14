@@ -85,9 +85,7 @@
     <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
       <HintPath>packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll</HintPath>
     </Reference>
-    <Reference Include="System">
-      <HintPath>..\..\..\..\..\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.6.1\System.dll</HintPath>
-    </Reference>
+    <Reference Include="System" />
     <Reference Include="System.Buffers, Version=4.0.5.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>packages\System.Buffers.4.6.1\lib\net462\System.Buffers.dll</HintPath>
     </Reference>
@@ -223,6 +221,15 @@
     <Compile Include="Forms\DeviceProvisioningForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\DeviceProvisioningForm.Designer.cs">
+      <DependentUpon>DeviceProvisioningForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\ActionReasonForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\ActionReasonForm.Designer.cs">
+      <DependentUpon>ActionReasonForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\DeviceHistoryForm.Designer.cs">
       <DependentUpon>DeviceHistoryForm.cs</DependentUpon>
     </Compile>
@@ -258,6 +265,12 @@
     </Compile>
     <Compile Include="Forms\frmLogin.Designer.cs">
       <DependentUpon>frmLogin.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\frmRegister.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmRegister.Designer.cs">
+      <DependentUpon>frmRegister.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\frmRoomManagementDetails.cs">
       <SubType>Form</SubType>
@@ -319,6 +332,7 @@
     <Compile Include="Models\AssistanceRequestModel.cs" />
     <Compile Include="Models\EmergencyModels.cs" />
     <Compile Include="Models\LoginRequest.cs" />
+    <Compile Include="Models\RegistrationModels.cs" />
     <Compile Include="Models\RoomModel.cs" />
     <Compile Include="Models\DeviceModels.cs" />
     <Compile Include="Models\DeviceProvisioningModels.cs" />
@@ -374,6 +388,9 @@
     <EmbeddedResource Include="Forms\DeviceHistoryForm.resx">
       <DependentUpon>DeviceHistoryForm.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="Forms\DeviceProvisioningForm.resx">
+      <DependentUpon>DeviceProvisioningForm.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Forms\EditAssistanceRequestForm.resx">
       <DependentUpon>EditAssistanceRequestForm.cs</DependentUpon>
     </EmbeddedResource>
@@ -382,6 +399,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\frmLogin.resx">
       <DependentUpon>frmLogin.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\frmRegister.resx">
+      <DependentUpon>frmRegister.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\frmRoomManagementDetails.resx">
       <DependentUpon>frmRoomManagementDetails.cs</DependentUpon>

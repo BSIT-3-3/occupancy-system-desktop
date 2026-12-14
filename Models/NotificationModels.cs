@@ -45,4 +45,13 @@ namespace OccupancyMonitor.Models
         [JsonPropertyName("unread_count")]
         public int? UnreadCount { get; set; }
     }
+
+    public sealed class NotificationClearResultDto
+    {
+        [JsonPropertyName("cleared_count")]
+        public int? ClearedCount { get; set; }
+
+        [JsonPropertyName("cleared_through_id")]
+        public int? ClearedThroughId { get; set; }
+    }
 }

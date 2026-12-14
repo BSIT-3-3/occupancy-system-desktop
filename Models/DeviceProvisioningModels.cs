@@ -7,7 +7,6 @@ namespace OccupancyMonitor.Models
     {
         public bool enabled { get; set; }
         public string new_device_status { get; set; }
-        public int simulated_capacity { get; set; }
         public bool physical_activation_enabled { get; set; }
     }
 
@@ -17,6 +16,7 @@ namespace OccupancyMonitor.Models
         public DeviceRoomModel room { get; set; }
         public string registration_status { get; set; }
         public string device_kind { get; set; }
+        public bool physical_onboarding_enabled { get; set; }
         public int? radio_address { get; set; }
         public int? radio_key_id { get; set; }
         public int? active_http_version { get; set; }
@@ -66,5 +66,37 @@ namespace OccupancyMonitor.Models
     public sealed class DeviceReasonRequest
     {
         public string reason { get; set; }
+    }
+
+    public sealed class PhysicalUsbPortsResponse
+    {
+        public List<PhysicalUsbPort> ports { get; set; }
+    }
+
+    public sealed class PhysicalUsbPort
+    {
+        public string port { get; set; }
+        public string description { get; set; }
+        public string DisplayName => port + " - " + description;
+    }
+
+    public sealed class PhysicalUsbInstallResponse
+    {
+        public string device_id { get; set; }
+        public long enrollment_id { get; set; }
+        public bool radio_verified { get; set; }
+        public bool gateway_configuration_ready { get; set; }
+        public string next_step { get; set; }
+    }
+
+    public sealed class PhysicalConnectionStatus
+    {
+        public string device_id { get; set; }
+        public bool manifest_ready { get; set; }
+        public bool manifest_conflict { get; set; }
+        public bool gateway_reporting { get; set; }
+        public bool gateway_loaded { get; set; }
+        public string device_status { get; set; }
+        public DateTimeOffset? last_communication_at { get; set; }
     }
 }

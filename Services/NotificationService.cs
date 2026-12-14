@@ -46,5 +46,11 @@ namespace OccupancyMonitor.Services
             return _apiClient.DeleteAsync<object>(
                 "api/notifications/" + notificationId, accessToken);
         }
+
+        public Task<NotificationClearResultDto> ClearAllAsync(string accessToken)
+        {
+            return _apiClient.DeleteAsync<NotificationClearResultDto>(
+                "api/notifications", accessToken);
+        }
     }
 }

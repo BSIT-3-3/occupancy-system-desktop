@@ -20,6 +20,7 @@ namespace OccupancyMonitor.Models
         public int? created_by { get; set; }
         public DateTimeOffset? created_at { get; set; }
         public string schedule_state { get; set; }
+        public string lifecycle_status { get; set; }
         public int version { get; set; }
         public int? supersedes_broadcast_id { get; set; }
         public int? replacement_broadcast_id { get; set; }

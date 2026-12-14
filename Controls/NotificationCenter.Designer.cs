@@ -5,6 +5,7 @@ namespace OccupancyMonitor.Controls
         private System.ComponentModel.IContainer components = null;
         private System.Windows.Forms.Label lblTitle;
         private System.Windows.Forms.Label _unreadLabel;
+        private System.Windows.Forms.Button btnClearAll;
         private System.Windows.Forms.FlowLayoutPanel _list;
         private System.Windows.Forms.Label _emptyLabel;
         private OccupancyMonitor.Controls.NotificationRow _previewRow;
@@ -19,6 +20,7 @@ namespace OccupancyMonitor.Controls
         {
             this.lblTitle = new System.Windows.Forms.Label();
             this._unreadLabel = new System.Windows.Forms.Label();
+            this.btnClearAll = new System.Windows.Forms.Button();
             this._list = new System.Windows.Forms.FlowLayoutPanel();
             this._emptyLabel = new System.Windows.Forms.Label();
             this._previewRow = new OccupancyMonitor.Controls.NotificationRow();
@@ -47,6 +49,19 @@ namespace OccupancyMonitor.Controls
             this._unreadLabel.TabIndex = 1;
             this._unreadLabel.Text = "Loading notifications...";
             this._unreadLabel.Click += new System.EventHandler(this._unreadLabel_Click);
+            // btnClearAll
+            this.btnClearAll.BackColor = System.Drawing.Color.White;
+            this.btnClearAll.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(164, 63, 70);
+            this.btnClearAll.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnClearAll.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
+            this.btnClearAll.ForeColor = System.Drawing.Color.FromArgb(164, 63, 70);
+            this.btnClearAll.Location = new System.Drawing.Point(245, 15);
+            this.btnClearAll.Name = "btnClearAll";
+            this.btnClearAll.Size = new System.Drawing.Size(88, 29);
+            this.btnClearAll.TabIndex = 2;
+            this.btnClearAll.Text = "Clear All";
+            this.btnClearAll.UseVisualStyleBackColor = false;
+            this.btnClearAll.Click += new System.EventHandler(this.btnClearAll_Click);
             // 
             // _list
             // 
@@ -87,6 +102,7 @@ namespace OccupancyMonitor.Controls
             // 
             this.BackColor = System.Drawing.Color.White;
             this.Controls.Add(this.lblTitle);
+            this.Controls.Add(this.btnClearAll);
             this.Controls.Add(this._unreadLabel);
             this.Controls.Add(this._list);
             this.Font = new System.Drawing.Font("Segoe UI", 9F);

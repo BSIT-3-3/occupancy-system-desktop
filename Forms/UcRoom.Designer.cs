@@ -28,6 +28,7 @@ namespace OccupancyMonitor.Forms
         private KryptonTextBox txtRoomName;
         private KryptonTextBox txtRoomID;
         private Button btnDelete;
+        private Button btnPermanentlyDelete;
         private Button btnEdit;
         private Button btnAdd;
         private Label label9;
@@ -52,6 +53,7 @@ namespace OccupancyMonitor.Forms
             this.txtRoomName = new Krypton.Toolkit.KryptonTextBox();
             this.txtRoomID = new Krypton.Toolkit.KryptonTextBox();
             this.btnDelete = new System.Windows.Forms.Button();
+            this.btnPermanentlyDelete = new System.Windows.Forms.Button();
             this.btnEdit = new System.Windows.Forms.Button();
             this.btnAdd = new System.Windows.Forms.Button();
             this.label9 = new System.Windows.Forms.Label();
@@ -176,6 +178,7 @@ namespace OccupancyMonitor.Forms
             this.groupBox1.Controls.Add(this.txtRoomID);
             this.groupBox1.Controls.Add(this.cbStatus);
             this.groupBox1.Controls.Add(this.btnDelete);
+            this.groupBox1.Controls.Add(this.btnPermanentlyDelete);
             this.groupBox1.Controls.Add(this.btnEdit);
             this.groupBox1.Controls.Add(this.btnAdd);
             this.groupBox1.Controls.Add(this.label7);
@@ -192,7 +195,7 @@ namespace OccupancyMonitor.Forms
             // btnCancel
             // 
             this.btnCancel.Enabled = false;
-            this.btnCancel.Location = new System.Drawing.Point(162, 466);
+            this.btnCancel.Location = new System.Drawing.Point(162, 518);
             this.btnCancel.Name = "btnCancel";
             this.btnCancel.Size = new System.Drawing.Size(132, 36);
             this.btnCancel.TabIndex = 21;
@@ -202,7 +205,7 @@ namespace OccupancyMonitor.Forms
             // btnSave
             // 
             this.btnSave.Enabled = false;
-            this.btnSave.Location = new System.Drawing.Point(18, 466);
+            this.btnSave.Location = new System.Drawing.Point(18, 518);
             this.btnSave.Name = "btnSave";
             this.btnSave.Size = new System.Drawing.Size(132, 36);
             this.btnSave.TabIndex = 22;
@@ -229,9 +232,17 @@ namespace OccupancyMonitor.Forms
             this.btnDelete.Name = "btnDelete";
             this.btnDelete.Size = new System.Drawing.Size(276, 36);
             this.btnDelete.TabIndex = 12;
-            this.btnDelete.Text = "Delete";
+            this.btnDelete.Text = "Deactivate";
             this.btnDelete.UseVisualStyleBackColor = true;
             this.btnDelete.Click += new System.EventHandler(this.btnDelete_Click);
+            // btnPermanentlyDelete
+            this.btnPermanentlyDelete.Location = new System.Drawing.Point(18, 470);
+            this.btnPermanentlyDelete.Name = "btnPermanentlyDelete";
+            this.btnPermanentlyDelete.Size = new System.Drawing.Size(276, 36);
+            this.btnPermanentlyDelete.TabIndex = 23;
+            this.btnPermanentlyDelete.Text = "Delete Permanently";
+            this.btnPermanentlyDelete.UseVisualStyleBackColor = false;
+            this.btnPermanentlyDelete.Click += new System.EventHandler(this.btnPermanentlyDelete_Click);
             // 
             // btnEdit
             // 
@@ -376,6 +387,14 @@ namespace OccupancyMonitor.Forms
             this.btnDelete.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnDelete.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnDelete.UseVisualStyleBackColor = false;
+            this.btnPermanentlyDelete.BackColor = System.Drawing.Color.FromArgb(164, 63, 70);
+            this.btnPermanentlyDelete.ForeColor = System.Drawing.Color.White;
+            this.btnPermanentlyDelete.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnPermanentlyDelete.FlatAppearance.BorderSize = 0;
+            this.btnPermanentlyDelete.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(143, 49, 57);
+            this.btnPermanentlyDelete.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(119, 40, 47);
+            this.btnPermanentlyDelete.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnPermanentlyDelete.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnSave.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
             this.btnSave.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
             this.btnSave.FlatStyle = System.Windows.Forms.FlatStyle.Flat;

@@ -30,6 +30,7 @@ namespace OccupancyMonitor
         private ucRoom _room;
         private uccDeviceManagement _deviceManagement;
         private ucUserProfile _userManagement;
+        private readonly bool _canManageUsers;
         private readonly DeviceMonitoringService _deviceMonitoringService;
         private readonly LoginService _loginService;
         private readonly IAuthenticationSession _session;
@@ -37,7 +38,6 @@ namespace OccupancyMonitor
         private readonly Timer _deviceMonitoringTimer;
         private bool _isRefreshingDeviceMonitoring;
         private bool _deviceMonitoringRefreshQueued;
-        private bool _hasLoadedDeviceMonitoringSummary;
         private ucDeviceMonitoring _roomMonitoring;
         private ucAssistanceRequest _assistanceRequests;
         private ucEmergencyControl _emergencyControl;
@@ -57,6 +57,10 @@ namespace OccupancyMonitor
             LoginUser currentUser, IRealtimeService realtimeService) : this()
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
+            _canManageUsers = currentUser != null &&
+                string.Equals(currentUser.Role_Name, "ADMIN", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(currentUser.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase);
+            kbtnUserManagement.Visible = _canManageUsers;
             _loginService = loginService ?? throw new ArgumentNullException(nameof(loginService));
             _realtimeService = realtimeService;
             _session.AuthenticationEnded += Session_AuthenticationEnded;
@@ -77,7 +81,7 @@ namespace OccupancyMonitor
             lblTotal.Text = "--";
             toolStripLabel2.Text = "--";
             lblInactive.Text = "--";
-            lblConnection.Text = "Device status loading";
+            lblConnection.Text = "Room Node status: Loading";
             var dashboardService = new DashboardService(apiClient);
             _dashboard = dashboard1;
             _dashboard.ConfigureRuntime(dashboardService, _realtimeService);
@@ -88,12 +92,14 @@ namespace OccupancyMonitor
                     && string.Equals(currentUser.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase),
                 _realtimeService);
             _room = new ucRoom(roomService, _realtimeService);
+            _room.RoomDeleted += async (sender, args) => await _dashboard.RefreshDataAsync();
             _emergencyControl = new ucEmergencyControl(new EmergencyService(apiClient),
                 roomService, _deviceMonitoringService, _realtimeService);
             kbtnEmergency.Click += kBtnActiveEmergency_Click;
-            _deviceManagement = new uccDeviceManagement(new DeviceService(apiClient), roomService);
-            UserService _userService = new UserService(apiClient);
-            _userManagement = new ucUserProfile(_userService);
+            _deviceManagement = new uccDeviceManagement(new DeviceService(apiClient), roomService,
+                _deviceMonitoringService, _realtimeService);
+            if (_canManageUsers)
+                _userManagement = new ucUserProfile(new UserService(apiClient));
             ShowScreen(_dashboard);
             _roomMonitoring = new ucDeviceMonitoring(_deviceMonitoringService, _realtimeService);
             Visible = false;
@@ -220,30 +226,31 @@ namespace OccupancyMonitor
                         toolStripLabel2.Text = active.ToString();
                         lblInactive.Text = (registered - active).ToString();
                         lblConnection.Text = string.Format(
-                            "Online: {0} | Offline: {1} | Unknown: {2}", online, offline, unknown);
-                        lblConnection.ToolTipText = "Device connection state from the monitoring API";
-                        _hasLoadedDeviceMonitoringSummary = true;
+                            "Room Nodes  Online: {0}  |  Offline: {1}  |  Unknown: {2}",
+                            online, offline, unknown);
+                        lblConnection.ToolTipText =
+                            "Room Node connectivity from verified heartbeats. This does not indicate Gateway or backend health.";
                         Trace.TraceInformation("Device connectivity summary REST refresh completed.");
                     }
                     catch (ApiResponseDeserializationException error)
                     {
                         LogDeviceMonitoringFailure(error, error.StatusCode, error.ResponseBody);
-                        if (!_hasLoadedDeviceMonitoringSummary) ShowDeviceMonitoringUnavailable();
+                        ShowDeviceMonitoringUnavailable();
                     }
                     catch (ApiException error)
                     {
                         LogDeviceMonitoringFailure(error, error.StatusCode, error.ResponseBody);
-                        if (!_hasLoadedDeviceMonitoringSummary) ShowDeviceMonitoringUnavailable();
+                        ShowDeviceMonitoringUnavailable();
                     }
                     catch (TaskCanceledException error)
                     {
                         LogDeviceMonitoringFailure(error);
-                        if (!_hasLoadedDeviceMonitoringSummary) ShowDeviceMonitoringUnavailable();
+                        ShowDeviceMonitoringUnavailable();
                     }
                     catch (Exception error)
                     {
                         LogDeviceMonitoringFailure(error);
-                        if (!_hasLoadedDeviceMonitoringSummary) ShowDeviceMonitoringUnavailable();
+                        ShowDeviceMonitoringUnavailable();
                     }
                 }
                 while (_deviceMonitoringRefreshQueued && !IsDisposed && !Disposing &&
@@ -272,6 +279,13 @@ namespace OccupancyMonitor
         private void RealtimeService_ConnectionRestored(object sender, RealtimeConnectionRestoredEventArgs args)
         {
             if (IsDisposed || Disposing || _isClosingForSessionEnd) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action<object, RealtimeConnectionRestoredEventArgs>(
+                    RealtimeService_ConnectionRestored), sender, args); }
+                catch (InvalidOperationException) { }
+                return;
+            }
             Trace.TraceInformation("MainForm received Socket.IO restoration; refreshing device connectivity summary.");
             _ = RefreshDeviceMonitoringAsync();
         }
@@ -287,7 +301,10 @@ namespace OccupancyMonitor
             _sessionResourcesReleased = true;
             if (_session != null) _session.AuthenticationEnded -= Session_AuthenticationEnded;
             if (_notificationCenter != null)
+            {
                 _notificationCenter.UnseenCountChanged -= NotificationCenter_UnseenCountChanged;
+                _notificationCenter.NotificationsCleared -= NotificationCenter_NotificationsCleared;
+            }
             if (_realtimeService != null)
             {
                 _realtimeService.DeviceStatusChanged -= RealtimeService_DeviceStatusChanged;
@@ -329,8 +346,8 @@ namespace OccupancyMonitor
             lblTotal.Text = "--";
             toolStripLabel2.Text = "--";
             lblInactive.Text = "--";
-            lblConnection.Text = "Device status unavailable";
-            lblConnection.ToolTipText = "Could not load device status from the monitoring API";
+            lblConnection.Text = "Room Node status: Unknown";
+            lblConnection.ToolTipText = "Could not load current Room Node status from the monitoring API";
         }
 
         private static void LogDeviceMonitoringFailure(
@@ -388,6 +405,7 @@ namespace OccupancyMonitor
 
         private void ShowScreen(UserControl screen)
         {
+            if (screen == null || (screen == _userManagement && !_canManageUsers)) return;
             if (_notificationPopup != null) _notificationPopup.Visible = false;
             _notificationCenter?.ClosePanel();
             foreach (UserControl currentScreen in plContent.Controls.OfType<UserControl>().ToList())
@@ -399,6 +417,7 @@ namespace OccupancyMonitor
 
             plContent.Controls.Add(screen);
             toolStrip1.BringToFront();
+            UpdateActiveNavigation(screen);
             if (_breadcrumb != null)
                 _breadcrumb.Text = "Monitoring / " +
                     (screen == _assistanceRequests ? "Assistance" :
@@ -410,12 +429,35 @@ namespace OccupancyMonitor
                      screen == _userManagement ? "Users" : "Overview");
         }
 
+        private void UpdateActiveNavigation(UserControl screen)
+        {
+            var entries = new[]
+            {
+                new { Button = kbtnDashboard, Selected = screen == _dashboard },
+                new { Button = btnRoomManagement, Selected = screen == _room },
+                new { Button = kbtnAssistance, Selected = screen == _assistanceRequests },
+                new { Button = btnDevice, Selected = screen == _deviceManagement || screen == _roomMonitoring },
+                new { Button = btnDeviceManagement, Selected = screen == _deviceManagement },
+                new { Button = btnDeviceMonitoring, Selected = screen == _roomMonitoring },
+                new { Button = kbtnEmergency, Selected = screen == _emergencyControl },
+                new { Button = kbtnUserManagement, Selected = screen == _userManagement && _canManageUsers }
+            };
+            foreach (var entry in entries)
+            {
+                Color background = entry.Selected
+                    ? Color.FromArgb(45, 96, 126) : Color.FromArgb(39, 60, 78);
+                entry.Button.StateNormal.Back.Color1 = background;
+                entry.Button.StateNormal.Back.Color2 = background;
+            }
+        }
+
         private void InitializeSharedHeader(ApiClient apiClient)
         {
             _notificationPopup.Visible = false;
             _notificationCenter.ConfigureRuntime(new NotificationService(apiClient), _realtimeService);
             UpdateNotificationBadge(_notificationCenter.UnseenCount);
             _notificationCenter.UnseenCountChanged += NotificationCenter_UnseenCountChanged;
+            _notificationCenter.NotificationsCleared += NotificationCenter_NotificationsCleared;
             _notificationBell.Click += async (sender, args) =>
             {
                 _notificationPopup.Visible = !_notificationPopup.Visible;
@@ -439,6 +481,12 @@ namespace OccupancyMonitor
                 return;
             }
             UpdateNotificationBadge(_notificationCenter.UnseenCount);
+        }
+
+        private void NotificationCenter_NotificationsCleared(object sender, EventArgs e)
+        {
+            if (_dashboard != null && !IsDisposed && !Disposing)
+                _ = _dashboard.RefreshDataAsync();
         }
 
         private void UpdateNotificationBadge(int unseenCount)
@@ -481,6 +529,7 @@ namespace OccupancyMonitor
 
         private async void kbtnUserManagement_Click(object sender, EventArgs e)
         {
+            if (!_canManageUsers || _userManagement == null || !_session.IsActive) return;
             ShowScreen(_userManagement);
             await _userManagement.RefreshDataAsync();
         }

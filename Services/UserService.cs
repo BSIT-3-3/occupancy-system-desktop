@@ -149,6 +149,16 @@ namespace OccupancyMonitor.Services
             return _apiClient.DeleteAsync<object>("users/" + userId, accessToken);
         }
 
+        public Task<User> ChangeAccountStatusAsync(int userId, string action)
+        {
+            if (userId <= 0) throw new ArgumentOutOfRangeException(nameof(userId));
+            if (action != "approve" && action != "reject" &&
+                action != "activate" && action != "deactivate")
+                throw new ArgumentException("Unsupported account action.", nameof(action));
+            return _apiClient.PostAsync<object, User>("users/" + userId + "/" + action,
+                new { });
+        }
+
         private static UserProfileRequest ToProfileRequest(int userId, UserProfile profile)
         {
             return new UserProfileRequest

@@ -36,9 +36,12 @@ namespace OccupancyMonitor.Forms
             this.label1 = new System.Windows.Forms.Label();
             this.kryptonComboBox1 = new Krypton.Toolkit.KryptonComboBox();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
+            this.btnApprove = new System.Windows.Forms.Button();
+            this.btnReject = new System.Windows.Forms.Button();
+            this.btnActivate = new System.Windows.Forms.Button();
+            this.btnDeactivate = new System.Windows.Forms.Button();
             this.btnCancel = new System.Windows.Forms.Button();
             this.btnSave = new System.Windows.Forms.Button();
-            this.dtpCreatedAt = new Krypton.Toolkit.KryptonDateTimePicker();
             this.txtContactNumber = new Krypton.Toolkit.KryptonTextBox();
             this.txtLastName = new Krypton.Toolkit.KryptonTextBox();
             this.txtMiddleName = new Krypton.Toolkit.KryptonTextBox();
@@ -47,10 +50,8 @@ namespace OccupancyMonitor.Forms
             this.cbStatus = new Krypton.Toolkit.KryptonComboBox();
             this.cbRole = new Krypton.Toolkit.KryptonComboBox();
             this.txtUsername = new Krypton.Toolkit.KryptonTextBox();
-            this.btnDelete = new System.Windows.Forms.Button();
             this.btnEdit = new System.Windows.Forms.Button();
             this.btnAdd = new System.Windows.Forms.Button();
-            this.label7 = new System.Windows.Forms.Label();
             this.label6 = new System.Windows.Forms.Label();
             this.label5 = new System.Windows.Forms.Label();
             this.label4 = new System.Windows.Forms.Label();
@@ -83,9 +84,11 @@ namespace OccupancyMonitor.Forms
             this.dgvUserManagement.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.dgvUserManagement.Size = new System.Drawing.Size(636, 438);
             this.dgvUserManagement.TabIndex = 0;
+            this.dgvUserManagement.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvUserManagement_CellFormatting);
             // 
             // kryptonTextBox1
             // 
+            this.kryptonTextBox1.AccessibleName = "Search users";
             this.kryptonTextBox1.Location = new System.Drawing.Point(34, 73);
             this.kryptonTextBox1.Name = "kryptonTextBox1";
             this.kryptonTextBox1.Size = new System.Drawing.Size(281, 27);
@@ -103,7 +106,7 @@ namespace OccupancyMonitor.Forms
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(40, 16);
             this.label1.TabIndex = 2;
-            this.label1.Text = "Role:";
+            this.label1.Text = "Status:";
             // 
             // kryptonComboBox1
             // 
@@ -111,6 +114,7 @@ namespace OccupancyMonitor.Forms
             this.kryptonComboBox1.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.kryptonComboBox1.DropDownWidth = 137;
             this.kryptonComboBox1.IntegralHeight = false;
+            this.kryptonComboBox1.AccessibleName = "Filter by account status";
             this.kryptonComboBox1.Location = new System.Drawing.Point(402, 73);
             this.kryptonComboBox1.Name = "kryptonComboBox1";
             this.kryptonComboBox1.Size = new System.Drawing.Size(141, 25);
@@ -125,7 +129,10 @@ namespace OccupancyMonitor.Forms
             // 
             this.groupBox1.Controls.Add(this.btnCancel);
             this.groupBox1.Controls.Add(this.btnSave);
-            this.groupBox1.Controls.Add(this.dtpCreatedAt);
+            this.groupBox1.Controls.Add(this.btnApprove);
+            this.groupBox1.Controls.Add(this.btnReject);
+            this.groupBox1.Controls.Add(this.btnActivate);
+            this.groupBox1.Controls.Add(this.btnDeactivate);
             this.groupBox1.Controls.Add(this.txtContactNumber);
             this.groupBox1.Controls.Add(this.txtLastName);
             this.groupBox1.Controls.Add(this.txtMiddleName);
@@ -134,10 +141,8 @@ namespace OccupancyMonitor.Forms
             this.groupBox1.Controls.Add(this.cbStatus);
             this.groupBox1.Controls.Add(this.cbRole);
             this.groupBox1.Controls.Add(this.txtUsername);
-            this.groupBox1.Controls.Add(this.btnDelete);
             this.groupBox1.Controls.Add(this.btnEdit);
             this.groupBox1.Controls.Add(this.btnAdd);
-            this.groupBox1.Controls.Add(this.label7);
             this.groupBox1.Controls.Add(this.label6);
             this.groupBox1.Controls.Add(this.label5);
             this.groupBox1.Controls.Add(this.label4);
@@ -152,7 +157,30 @@ namespace OccupancyMonitor.Forms
             this.groupBox1.Size = new System.Drawing.Size(300, 602);
             this.groupBox1.TabIndex = 4;
             this.groupBox1.TabStop = false;
-            this.groupBox1.Text = "User Details";
+            this.groupBox1.Text = "Account details";
+            //
+            // Account actions
+            //
+            this.btnApprove.Location = new System.Drawing.Point(18, 410);
+            this.btnApprove.Name = "btnApprove";
+            this.btnApprove.Size = new System.Drawing.Size(132, 36);
+            this.btnApprove.Text = "Approve";
+            this.btnApprove.Click += new System.EventHandler(this.ApproveButton_Click);
+            this.btnReject.Location = new System.Drawing.Point(162, 410);
+            this.btnReject.Name = "btnReject";
+            this.btnReject.Size = new System.Drawing.Size(132, 36);
+            this.btnReject.Text = "Reject";
+            this.btnReject.Click += new System.EventHandler(this.RejectButton_Click);
+            this.btnActivate.Location = new System.Drawing.Point(18, 458);
+            this.btnActivate.Name = "btnActivate";
+            this.btnActivate.Size = new System.Drawing.Size(132, 36);
+            this.btnActivate.Text = "Activate";
+            this.btnActivate.Click += new System.EventHandler(this.ActivateButton_Click);
+            this.btnDeactivate.Location = new System.Drawing.Point(162, 458);
+            this.btnDeactivate.Name = "btnDeactivate";
+            this.btnDeactivate.Size = new System.Drawing.Size(132, 36);
+            this.btnDeactivate.Text = "Deactivate";
+            this.btnDeactivate.Click += new System.EventHandler(this.DeactivateButton_Click);
             // 
             // btnCancel
             // 
@@ -175,20 +203,6 @@ namespace OccupancyMonitor.Forms
             this.btnSave.Text = "Save";
             this.btnSave.UseVisualStyleBackColor = true;
             this.btnSave.Click += new System.EventHandler(this.SaveButton_Click);
-            // 
-            // dtpCreatedAt
-            // 
-            this.dtpCreatedAt.CustomFormat = "yyyy-MM-dd";
-            this.dtpCreatedAt.Enabled = false;
-            this.dtpCreatedAt.Format = System.Windows.Forms.DateTimePickerFormat.Custom;
-            this.dtpCreatedAt.Location = new System.Drawing.Point(114, 319);
-            this.dtpCreatedAt.Name = "dtpCreatedAt";
-            this.dtpCreatedAt.Size = new System.Drawing.Size(165, 23);
-            this.dtpCreatedAt.StateCommon.Border.DrawBorders = ((Krypton.Toolkit.PaletteDrawBorders)((((Krypton.Toolkit.PaletteDrawBorders.Top | Krypton.Toolkit.PaletteDrawBorders.Bottom) 
-            | Krypton.Toolkit.PaletteDrawBorders.Left) 
-            | Krypton.Toolkit.PaletteDrawBorders.Right)));
-            this.dtpCreatedAt.StateCommon.Border.Rounding = 2F;
-            this.dtpCreatedAt.TabIndex = 15;
             // 
             // txtContactNumber
             // 
@@ -268,21 +282,11 @@ namespace OccupancyMonitor.Forms
             this.txtUsername.StateCommon.Border.Rounding = 2F;
             this.txtUsername.TabIndex = 5;
             // 
-            // btnDelete
-            // 
-            this.btnDelete.Location = new System.Drawing.Point(18, 506);
-            this.btnDelete.Name = "btnDelete";
-            this.btnDelete.Size = new System.Drawing.Size(276, 36);
-            this.btnDelete.TabIndex = 12;
-            this.btnDelete.Text = "Delete";
-            this.btnDelete.UseVisualStyleBackColor = true;
-            this.btnDelete.Click += new System.EventHandler(this.DeleteButton_Click);
-            // 
             // btnEdit
             // 
-            this.btnEdit.Location = new System.Drawing.Point(18, 458);
+            this.btnEdit.Location = new System.Drawing.Point(162, 506);
             this.btnEdit.Name = "btnEdit";
-            this.btnEdit.Size = new System.Drawing.Size(276, 36);
+            this.btnEdit.Size = new System.Drawing.Size(132, 36);
             this.btnEdit.TabIndex = 11;
             this.btnEdit.Text = "Edit";
             this.btnEdit.UseVisualStyleBackColor = true;
@@ -290,23 +294,13 @@ namespace OccupancyMonitor.Forms
             // 
             // btnAdd
             // 
-            this.btnAdd.Location = new System.Drawing.Point(18, 410);
+            this.btnAdd.Location = new System.Drawing.Point(18, 506);
             this.btnAdd.Name = "btnAdd";
-            this.btnAdd.Size = new System.Drawing.Size(276, 36);
+            this.btnAdd.Size = new System.Drawing.Size(132, 36);
             this.btnAdd.TabIndex = 10;
             this.btnAdd.Text = "Add";
             this.btnAdd.UseVisualStyleBackColor = true;
             this.btnAdd.Click += new System.EventHandler(this.AddButton_Click);
-            // 
-            // label7
-            // 
-            this.label7.AutoSize = true;
-            this.label7.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label7.Location = new System.Drawing.Point(15, 319);
-            this.label7.Name = "label7";
-            this.label7.Size = new System.Drawing.Size(74, 16);
-            this.label7.TabIndex = 9;
-            this.label7.Text = "Created At:";
             // 
             // label6
             // 
@@ -439,7 +433,7 @@ namespace OccupancyMonitor.Forms
             this.lblPageDescription.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
             this.lblPageDescription.Location = new System.Drawing.Point(14, 44);
             this.lblPageDescription.Name = "lblPageDescription";
-            this.lblPageDescription.Text = "Manage administrator accounts and access.";
+            this.lblPageDescription.Text = "Review registrations and manage administrator access.";
             // 
             // ucUserProfile
             // 
@@ -501,6 +495,30 @@ namespace OccupancyMonitor.Forms
             this.btnAdd.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnAdd.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnAdd.UseVisualStyleBackColor = false;
+            this.btnApprove.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.btnApprove.ForeColor = System.Drawing.Color.White;
+            this.btnApprove.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnApprove.FlatAppearance.BorderSize = 0;
+            this.btnApprove.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnApprove.UseVisualStyleBackColor = false;
+            this.btnReject.BackColor = System.Drawing.Color.FromArgb(164, 63, 70);
+            this.btnReject.ForeColor = System.Drawing.Color.White;
+            this.btnReject.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnReject.FlatAppearance.BorderSize = 0;
+            this.btnReject.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnReject.UseVisualStyleBackColor = false;
+            this.btnActivate.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.btnActivate.ForeColor = System.Drawing.Color.White;
+            this.btnActivate.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnActivate.FlatAppearance.BorderSize = 0;
+            this.btnActivate.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnActivate.UseVisualStyleBackColor = false;
+            this.btnDeactivate.BackColor = System.Drawing.Color.FromArgb(164, 63, 70);
+            this.btnDeactivate.ForeColor = System.Drawing.Color.White;
+            this.btnDeactivate.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnDeactivate.FlatAppearance.BorderSize = 0;
+            this.btnDeactivate.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnDeactivate.UseVisualStyleBackColor = false;
             this.btnEdit.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
             this.btnEdit.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
             this.btnEdit.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
@@ -511,16 +529,6 @@ namespace OccupancyMonitor.Forms
             this.btnEdit.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnEdit.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnEdit.UseVisualStyleBackColor = false;
-            this.btnDelete.BackColor = System.Drawing.Color.FromArgb(164, 63, 70);
-            this.btnDelete.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
-            this.btnDelete.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnDelete.FlatAppearance.BorderSize = 0;
-            this.btnDelete.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(164, 63, 70);
-            this.btnDelete.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(143, 49, 57);
-            this.btnDelete.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(119, 40, 47);
-            this.btnDelete.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.btnDelete.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnDelete.UseVisualStyleBackColor = false;
             this.btnSave.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
             this.btnSave.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
             this.btnSave.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
@@ -578,7 +586,10 @@ namespace OccupancyMonitor.Forms
         private System.Windows.Forms.Label label1;
         private Krypton.Toolkit.KryptonComboBox kryptonComboBox1;
         private System.Windows.Forms.GroupBox groupBox1;
-        private Krypton.Toolkit.KryptonDateTimePicker dtpCreatedAt;
+        private System.Windows.Forms.Button btnApprove;
+        private System.Windows.Forms.Button btnReject;
+        private System.Windows.Forms.Button btnActivate;
+        private System.Windows.Forms.Button btnDeactivate;
         private Krypton.Toolkit.KryptonTextBox txtContactNumber;
         private Krypton.Toolkit.KryptonTextBox txtLastName;
         private Krypton.Toolkit.KryptonTextBox txtMiddleName;
@@ -587,10 +598,8 @@ namespace OccupancyMonitor.Forms
         private Krypton.Toolkit.KryptonComboBox cbStatus;
         private Krypton.Toolkit.KryptonComboBox cbRole;
         private Krypton.Toolkit.KryptonTextBox txtUsername;
-        private System.Windows.Forms.Button btnDelete;
         private System.Windows.Forms.Button btnEdit;
         private System.Windows.Forms.Button btnAdd;
-        private System.Windows.Forms.Label label7;
         private System.Windows.Forms.Label label5;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Label label2;

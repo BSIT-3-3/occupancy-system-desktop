@@ -308,7 +308,7 @@ namespace OccupancyMonitor.Forms
             this.visual10.Name = "visual10";
             this.visual10.Size = new System.Drawing.Size(305, 20);
             this.visual10.TabIndex = 0;
-            this.visual10.Text = "Active emergencies";
+            this.visual10.Text = "Unresolved (this page)";
             this.visual10.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // _activeCount

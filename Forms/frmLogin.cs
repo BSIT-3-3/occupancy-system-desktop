@@ -1,10 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using OccupancyMonitor;
@@ -24,6 +18,8 @@ namespace WindowsFormsApp1
         {
             InitializeComponent();
             this.AcceptButton = btnLogin;
+            this.ActiveControl = txtUser;
+            ResetPasswordVisibility();
         }
 
         public frmLogin(ApiClient apiClient) : this()
@@ -31,7 +27,6 @@ namespace WindowsFormsApp1
             _apiClient = apiClient;
             _loginService = new LoginService(apiClient);
 
-            txtPass.UseSystemPasswordChar = true;
         }
 
         private async void btnLogin_Click(object sender, EventArgs e)
@@ -62,30 +57,30 @@ namespace WindowsFormsApp1
                     if (!IsDisposed)
                     {
                         txtPass.Clear();
+                        ResetPasswordVisibility();
                         Show();
                     }
                 };
                 txtPass.Clear();
+                ResetPasswordVisibility();
                 this.Hide();
                 mainForm.Show();
             }
             catch (ApiException ex)
             {
-                MessageBox.Show(ex.GetDisplayMessage());
+                MessageBox.Show(this, ex.GetDisplayMessage(), "Sign in",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             catch (HttpRequestException ex)
             {
-                MessageBox.Show(ex.Message);
+                MessageBox.Show(this, ex.Message, "Sign in",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
 
-            catch (Exception ex)
+            catch (Exception)
             {
-                MessageBox.Show(
-                ex.ToString(),
-                "Login Debug Error",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error
-                );
+                MessageBox.Show(this, "Sign in could not be completed. Please try again.",
+                    "Sign in", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
@@ -97,32 +92,29 @@ namespace WindowsFormsApp1
 
         }
 
-        private void Form1_Load(object sender, EventArgs e)
-        {
-
-        }
-
-        private void txtUsername_Click(object sender, EventArgs e)
-        {
-
-        }
-
         private void btnShow_Click(object sender, EventArgs e)
         {
-            if (txtPass.UseSystemPasswordChar)
-            {
-                txtPass.UseSystemPasswordChar = false;
-                txtPass.PasswordChar = '\0';
-            }
-            else
-            {
-                txtPass.UseSystemPasswordChar = true;
-            }
+            txtPass.UseSystemPasswordChar = !txtPass.UseSystemPasswordChar;
+            btnShow.Text = txtPass.UseSystemPasswordChar ? "Show" : "Hide";
+            btnShow.AccessibleName = txtPass.UseSystemPasswordChar
+                ? "Show password" : "Hide password";
+            txtPass.Focus();
         }
 
-        private void frmLogin_Load(object sender, EventArgs e)
+        private void ResetPasswordVisibility()
         {
+            txtPass.UseSystemPasswordChar = true;
+            btnShow.Text = "Show";
+            btnShow.AccessibleName = "Show password";
+        }
 
+        private void registerLink_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            if (_apiClient == null) return;
+            using (var registration = new OccupancyMonitor.Forms.frmRegister(_apiClient))
+            {
+                registration.ShowDialog(this);
+            }
         }
     }
 }

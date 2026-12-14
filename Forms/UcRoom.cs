@@ -20,6 +20,7 @@ namespace OccupancyMonitor.Forms
 {
     public partial class ucRoom : UserControl
     {
+        public event EventHandler RoomDeleted;
         private const int DisconnectedRefreshIntervalMilliseconds = 30000;
         private const int ConnectedRefreshIntervalMilliseconds = 120000;
         private readonly RoomService _service;
@@ -79,6 +80,7 @@ namespace OccupancyMonitor.Forms
             kdgvRooms.AutoGenerateColumns = true;
             _editButton.Enabled = false;
             _deactivateButton.Enabled = false;
+            btnPermanentlyDelete.Enabled = false;
             kdgvRooms.SelectionChanged += RoomsGrid_SelectionChanged;
             kdgvRooms.CellDoubleClick += async (sender, args) =>
             {
@@ -423,6 +425,7 @@ namespace OccupancyMonitor.Forms
             var room = SelectedRoom;
             _editButton.Enabled = room != null;
             _deactivateButton.Enabled = room != null && room.is_active;
+            btnPermanentlyDelete.Enabled = room != null && room.device == null;
             txtRoomID.Text = room == null ? string.Empty : room.room_id.ToString(CultureInfo.InvariantCulture);
             txtRoomName.Text = room == null ? string.Empty : room.room_name;
             cbStatus.Items.Clear();
@@ -492,6 +495,26 @@ namespace OccupancyMonitor.Forms
             finally { await FinishRoomOperationAsync(); }
         }
 
+        private async Task PermanentlyDeleteSelectedRoomAsync()
+        {
+            var selected = SelectedRoom;
+            if (selected == null) return;
+            string message = "Permanently delete room " + selected.room_number +
+                "? This cannot be undone. Rooms with an assigned device, assistance requests, " +
+                "emergency records, or protected history cannot be deleted.";
+            if (MessageBox.Show(this, message, "Permanently delete room",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            _roomOperationInProgress = true;
+            try
+            {
+                await _service.PermanentlyDeleteRoomAsync(selected.room_id, null);
+                await LoadRoomsAsync(true);
+                RoomDeleted?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception ex) { ShowError(ex); }
+            finally { await FinishRoomOperationAsync(); }
+        }
+
         private async Task OpenDetailsAsync()
         {
             var selected = SelectedRoom;
@@ -528,6 +551,11 @@ namespace OccupancyMonitor.Forms
         private async void btnDelete_Click(object sender, EventArgs e)
         {
             await DeactivateSelectedRoomAsync();
+        }
+
+        private async void btnPermanentlyDelete_Click(object sender, EventArgs e)
+        {
+            await PermanentlyDeleteSelectedRoomAsync();
         }
     }
 }

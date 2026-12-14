@@ -52,7 +52,7 @@ namespace OccupancyMonitor.Controls
             this.lblStatus.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(250)))));
             this.lblStatus.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
             this.lblStatus.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
-            this.lblStatus.Location = new System.Drawing.Point(16, 49);
+            this.lblStatus.Location = new System.Drawing.Point(16, 40);
             this.lblStatus.Name = "lblStatus";
             this.lblStatus.Padding = new System.Windows.Forms.Padding(8, 3, 8, 3);
             this.lblStatus.Size = new System.Drawing.Size(55, 19);
@@ -61,16 +61,18 @@ namespace OccupancyMonitor.Controls
             // 
             // lblHeartBeat
             // 
-            this.lblHeartBeat.AutoSize = true;
+            this.lblHeartBeat.AutoSize = false;
             this.lblHeartBeat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(248)))), ((int)(((byte)(250)))));
             this.lblHeartBeat.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
             this.lblHeartBeat.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
-            this.lblHeartBeat.Location = new System.Drawing.Point(120, 5);
+            this.lblHeartBeat.AccessibleDescription = "Room Node connection based on its last heartbeat";
+            this.lblHeartBeat.Location = new System.Drawing.Point(16, 65);
             this.lblHeartBeat.Name = "lblHeartBeat";
-            this.lblHeartBeat.Padding = new System.Windows.Forms.Padding(8, 3, 8, 3);
-            this.lblHeartBeat.Size = new System.Drawing.Size(74, 19);
+            this.lblHeartBeat.Padding = new System.Windows.Forms.Padding(4, 2, 4, 2);
+            this.lblHeartBeat.Size = new System.Drawing.Size(161, 19);
             this.lblHeartBeat.TabIndex = 3;
-            this.lblHeartBeat.Text = "HeartBeat";
+            this.lblHeartBeat.Text = "Room Node: Unknown";
+            this.lblHeartBeat.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // DashboardRoomCard
             // 

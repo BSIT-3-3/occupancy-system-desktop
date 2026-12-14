@@ -8,6 +8,7 @@ using System.Windows.Forms;
 using Krypton.Toolkit;
 using OccupancyMonitor.Models;
 using OccupancyMonitor.Services;
+using OccupancyMonitor.Services.Realtime;
 using OccupancyMonitor.Styles;
 using OccupancyMonitor.Controls;
 
@@ -17,6 +18,8 @@ namespace OccupancyMonitor.Forms
     {
         private readonly DeviceService _deviceService;
         private readonly RoomService _roomService;
+        private readonly DeviceMonitoringService _monitoringService;
+        private readonly IRealtimeService _realtimeService;
         private readonly List<DeviceModel> _devices = new List<DeviceModel>();
         private readonly List<RoomModel> _rooms = new List<RoomModel>();
         private readonly List<RoomModel> _availableRooms = new List<RoomModel>();
@@ -26,9 +29,8 @@ namespace OccupancyMonitor.Forms
         private bool _refreshDeferred;
         private string _selectionBeforeEdit;
         private bool _provisioningEnabled;
-        private readonly KryptonComboBox _kindSelector;
-        private readonly Label _kindLabel;
-        private readonly Button _provisioningButton;
+        private bool _physicalOnboardingEnabled;
+        private bool _roomAssignmentLocked;
 
         private enum DeviceFormMode { View, Add, Edit }
         public bool HasOpenEditor => _mode != DeviceFormMode.View;
@@ -36,22 +38,10 @@ namespace OccupancyMonitor.Forms
         public uccDeviceManagement()
         {
             InitializeComponent();
-            _kindLabel = new Label { Text = "Node Kind:", AutoSize = true,
-                Location = new Point(752, 296), Visible = false };
-            _kindSelector = new KryptonComboBox { DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new Point(831, 294), Size = new Size(165, 23), Visible = false };
-            _kindSelector.Items.AddRange(new object[] { "SIMULATED", "PHYSICAL" });
-            _kindSelector.SelectedIndex = 0;
-            _kindSelector.SelectedIndexChanged += (sender, args) => UpdateControlStates();
-            _provisioningButton = new Button { Text = "Provisioning…",
-                Location = new Point(757, 552), Size = new Size(276, 36) };
-            AppButtonStyle.Apply(_provisioningButton, AppButtonType.Secondary);
+            _detailsButton.Click += btnDetails_Click;
             _provisioningButton.Click += btnProvisioning_Click;
-            Controls.Add(_kindLabel);
-            Controls.Add(_kindSelector);
-            Controls.Add(_provisioningButton);
             AutoScroll = true;
-            AutoScrollMinSize = new Size(1080, 630);
+            AutoScrollMinSize = new Size(1080, 660);
             dgvDevices.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             _pager.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             foreach (Control control in Controls)
@@ -61,7 +51,9 @@ namespace OccupancyMonitor.Forms
             }
         }
 
-        public uccDeviceManagement(DeviceService deviceService, RoomService roomService) : this()
+        public uccDeviceManagement(DeviceService deviceService, RoomService roomService,
+            DeviceMonitoringService monitoringService = null,
+            IRealtimeService realtimeService = null) : this()
         {
             _pager.PageChanged += (sender, args) => ApplyFilters();
             _sort = new ClientGridSort<DeviceManagementRow>(dgvDevices, () => ApplyFilters(resetPage: true));
@@ -71,6 +63,8 @@ namespace OccupancyMonitor.Forms
 
             _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
             _roomService = roomService ?? throw new ArgumentNullException(nameof(roomService));
+            _monitoringService = monitoringService;
+            _realtimeService = realtimeService;
 
             txtDeviceId.MaxLength = 20;
             txtDeviceCode.MaxLength = 50;
@@ -78,7 +72,8 @@ namespace OccupancyMonitor.Forms
             dgvDevices.AutoGenerateColumns = true;
             dgvDevices.ReadOnly = true;
             dtpCreatedAt.ShowCheckBox = true;
-            cbStatusFilter.Items.AddRange(new object[] { "All Statuses", "PENDING", "REGISTERED", "DEACTIVATED" });
+            cbStatusFilter.Items.AddRange(new object[] {
+                "All devices", "Awaiting setup", "Registered", "Deactivated" });
             cbStatusFilter.SelectedIndex = 0;
 
             dgvDevices.SelectionChanged += dgvDevices_SelectionChanged;
@@ -86,6 +81,8 @@ namespace OccupancyMonitor.Forms
             cbStatusFilter.SelectedIndexChanged += filterControls_Changed;
             btnAdd.Click += btnAdd_Click;
             btnEdit.Click += btnEdit_Click;
+            btnAdd.Text = "Add Device";
+            btnEdit.Text = "Edit Device";
             btnDelete.Text = "Deactivate";
             UpdateControlStates();
         }
@@ -119,6 +116,7 @@ namespace OccupancyMonitor.Forms
                 var availableRooms = await _deviceService.GetAvailableRoomsAsync(null);
                 var capabilities = await _deviceService.GetProvisioningCapabilitiesAsync();
                 _provisioningEnabled = capabilities?.enabled == true;
+                _physicalOnboardingEnabled = capabilities?.physical_activation_enabled == true;
                 _rooms.Clear();
                 _rooms.AddRange(rooms ?? new List<RoomModel>());
                 _devices.Clear();
@@ -127,6 +125,7 @@ namespace OccupancyMonitor.Forms
                 _availableRooms.AddRange(availableRooms ?? new List<RoomModel>());
                 BindRoomChoices();
                 _mode = DeviceFormMode.View;
+                _roomAssignmentLocked = false;
                 ApplyFilters(selectDeviceId);
                 _refreshDeferred = false;
                 return true;
@@ -152,7 +151,7 @@ namespace OccupancyMonitor.Forms
                     ? null
                     : _devices.FirstOrDefault(device =>
                         string.Equals(device.device_id, currentDeviceId, StringComparison.Ordinal));
-                if (currentDevice?.room != null && currentDevice.room.is_active)
+                if (currentDevice?.room != null)
                 {
                     var currentRoom = _rooms.FirstOrDefault(room => room.room_id == currentDevice.room_id);
                     if (currentRoom != null && !rooms.Any(room => room.room_id == currentRoom.room_id))
@@ -181,6 +180,9 @@ namespace OccupancyMonitor.Forms
         {
             var search = txtSearch.Text.Trim();
             var statusFilter = cbStatusFilter.SelectedItem as string;
+            string statusValue = statusFilter == "Awaiting setup" ? "PENDING"
+                : statusFilter == "Registered" ? "REGISTERED"
+                : statusFilter == "Deactivated" ? "DEACTIVATED" : null;
             var rows = _devices.Where(device =>
                     ((string.IsNullOrWhiteSpace(search) ||
                         Contains(device.device_id, search) ||
@@ -188,8 +190,8 @@ namespace OccupancyMonitor.Forms
                         Contains(device.device_name, search) ||
                         Contains(device.room?.room_number, search) ||
                         Contains(device.room?.room_name, search)) &&
-                    (string.IsNullOrWhiteSpace(statusFilter) || statusFilter == "All Statuses" ||
-                        string.Equals(device.registration_status, statusFilter, StringComparison.OrdinalIgnoreCase))))
+                    (statusValue == null || string.Equals(device.registration_status,
+                        statusValue, StringComparison.OrdinalIgnoreCase))))
                 .Select(ToGridRow)
                 .ToList();
             rows = _sort.Sort(rows);
@@ -237,7 +239,7 @@ namespace OccupancyMonitor.Forms
                     ? device.room_id.ToString(CultureInfo.InvariantCulture) + " (Room unavailable)"
                     : device.room.room_number + " - " + device.room.room_name +
                         (device.room.is_active ? string.Empty : " (Inactive)"),
-                RegistrationStatus = device.registration_status,
+                RegistrationStatus = DisplayStatus(device.registration_status),
                 RegisteredAt = device.registered_at.HasValue
                     ? device.registered_at.Value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
                     : "—"
@@ -258,6 +260,13 @@ namespace OccupancyMonitor.Forms
         private static bool Contains(string value, string term)
         {
             return !string.IsNullOrEmpty(value) && value.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static string DisplayStatus(string status)
+        {
+            return status == "PENDING" ? "Awaiting setup"
+                : status == "REGISTERED" ? "Registered"
+                : status == "DEACTIVATED" ? "Deactivated" : status ?? "Unknown";
         }
 
         private DeviceModel SelectedDevice
@@ -301,19 +310,24 @@ namespace OccupancyMonitor.Forms
         private void SetDisplayStatus(string status)
         {
             cbStatus.Items.Clear();
-            cbStatus.Items.AddRange(new object[] { "PENDING", "REGISTERED", "DEACTIVATED" });
-            cbStatus.SelectedItem = status;
+            cbStatus.Items.Add(DisplayStatus(status));
+            cbStatus.SelectedIndex = 0;
         }
 
         private async void btnAdd_Click(object sender, EventArgs e)
         {
             if (_isBusy || !await LoadDataAsync()) return;
+            if (!_provisioningEnabled || !_physicalOnboardingEnabled)
+            {
+                ShowValidationError("Physical Room Node setup is not enabled on the backend.");
+                return;
+            }
             _selectionBeforeEdit = SelectedDevice?.device_id;
             BindRoomChoices(onlyEligible: true);
             dgvDevices.ClearSelection();
             ClearFields();
             cbStatus.Items.Clear();
-            cbStatus.Items.Add(_provisioningEnabled ? "PENDING" : "REGISTERED");
+            cbStatus.Items.Add("Awaiting setup");
             cbStatus.SelectedIndex = 0;
             _mode = DeviceFormMode.Add;
             UpdateControlStates();
@@ -333,13 +347,20 @@ namespace OccupancyMonitor.Forms
                     "Device Management", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+            try
+            {
+                var setup = _provisioningEnabled
+                    ? await _deviceService.GetProvisioningStatusAsync(deviceId) : null;
+                _roomAssignmentLocked = !string.IsNullOrEmpty(setup?.device_kind);
+            }
+            catch (Exception error)
+            {
+                ShowError(error);
+                return;
+            }
             _selectionBeforeEdit = deviceId;
             BindRoomChoices(onlyEligible: true, currentDeviceId: deviceId);
             ShowDevice(selected);
-            cbStatus.Items.Clear();
-            cbStatus.Items.AddRange(new object[] {
-                "Keep current (" + selected.registration_status + ")", "PENDING", "DEACTIVATED" });
-            cbStatus.SelectedIndex = 0;
             _mode = DeviceFormMode.Edit;
             UpdateControlStates();
             txtDeviceCode.Focus();
@@ -383,7 +404,6 @@ namespace OccupancyMonitor.Forms
             cbStatus.Items.Clear();
             dtpCreatedAt.Checked = false;
             cbRoom.SelectedIndex = -1;
-            _kindSelector.SelectedIndex = 0;
         }
 
         private void filterControls_Changed(object sender, EventArgs e)
@@ -400,25 +420,41 @@ namespace OccupancyMonitor.Forms
             txtSearch.Enabled = !busy && !editing;
             cbStatusFilter.Enabled = !busy && !editing;
             _pager.Enabled = !busy && !editing;
-            btnAdd.Enabled = !busy && !editing;
+            btnAdd.Visible = !editing;
+            btnAdd.Enabled = !busy && !editing && _provisioningEnabled && _physicalOnboardingEnabled;
+            btnEdit.Visible = !editing && selected;
             btnEdit.Enabled = !busy && !editing && selected;
+            _detailsButton.Visible = !editing && selected && _monitoringService != null;
+            _detailsButton.Enabled = !busy && !editing && selected;
+            bool canDeactivate = selected &&
+                string.Equals(SelectedDevice?.registration_status, "REGISTERED",
+                    StringComparison.OrdinalIgnoreCase);
+            btnDelete.Visible = !editing && canDeactivate;
             btnDelete.Enabled = !busy && !editing && selected &&
-                !string.Equals(SelectedDevice?.registration_status, "DEACTIVATED", StringComparison.OrdinalIgnoreCase);
+                canDeactivate;
             _provisioningButton.Enabled = !busy && !editing && selected && _provisioningEnabled;
-            _provisioningButton.Visible = _provisioningEnabled;
+            _provisioningButton.Visible = !editing && selected && _provisioningEnabled &&
+                !string.Equals(SelectedDevice?.registration_status, "DEACTIVATED",
+                    StringComparison.OrdinalIgnoreCase);
+            _provisioningButton.Text = string.Equals(SelectedDevice?.registration_status,
+                "REGISTERED", StringComparison.OrdinalIgnoreCase)
+                ? "Check Connection" : "Set Up Device";
+            btnSave.Visible = editing;
+            btnCancel.Visible = editing;
             btnSave.Enabled = !busy && editing;
             btnCancel.Enabled = !busy && editing;
+            lblPageDescription.Text = _mode == DeviceFormMode.Add
+                ? "Choose the room now. Its assignment is fixed after registration."
+                : _mode == DeviceFormMode.Edit && _roomAssignmentLocked
+                    ? "Room assignment is fixed for this device. Update its name or code here."
+                    : "Register and manage Room Node devices.";
             txtDeviceId.Enabled = !busy && _mode == DeviceFormMode.Add;
             txtDeviceCode.Enabled = !busy && editing;
             txtDeviceName.Enabled = !busy && editing;
-            cbRoom.Enabled = !busy && editing;
-            cbStatus.Enabled = !busy && _mode == DeviceFormMode.Edit;
-            bool choosingKind = _provisioningEnabled && _mode == DeviceFormMode.Add;
-            _kindLabel.Visible = choosingKind;
-            _kindSelector.Visible = choosingKind;
-            _kindSelector.Enabled = choosingKind && !busy;
-            label4.Visible = !choosingKind;
-            dtpCreatedAt.Visible = !choosingKind;
+            cbRoom.Enabled = !busy && editing && !_roomAssignmentLocked;
+            cbStatus.Enabled = false;
+            label4.Visible = !editing;
+            dtpCreatedAt.Visible = !editing;
             dtpCreatedAt.Enabled = false;
         }
 
@@ -440,15 +476,42 @@ namespace OccupancyMonitor.Forms
         {
             var selected = SelectedDevice;
             if (_isBusy || selected == null) return;
-            if (MessageBox.Show(this, "Deactivate device " + selected.device_id + "? Its history will be preserved.",
-                    "Confirm deactivation", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
-                return;
-
             _isBusy = true;
             UpdateControlStates();
             try
             {
-                await _deviceService.DeactivateDeviceAsync(selected.device_id, null);
+                DeviceProvisioningStatus setup = null;
+                if (_provisioningEnabled)
+                    setup = await _deviceService.GetProvisioningStatusAsync(selected.device_id);
+                if (setup != null && new[] {
+                    "REQUESTED", "STAGED", "CONFIGURATION_ISSUED", "VERIFIED" }
+                    .Contains(setup.enrollment_stage))
+                {
+                    MessageBox.Show(this, "Finish or cancel the current setup before deactivating this device.",
+                        "Device Management", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                if (setup != null && string.IsNullOrEmpty(setup.device_kind) &&
+                    (setup.active_http_version.HasValue || setup.active_radio_key_version.HasValue))
+                {
+                    MessageBox.Show(this, "This device has credentials without a setup profile. Contact the system administrator before deactivation.",
+                        "Device Management", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                string reason = null;
+                if (setup != null && !string.IsNullOrEmpty(setup.device_kind))
+                {
+                    reason = PromptDeactivationReason();
+                    if (reason == null) return;
+                }
+                else if (MessageBox.Show(this,
+                        "Deactivate device " + selected.device_id + "? Its history will be preserved.",
+                        "Confirm deactivation", MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Question) != DialogResult.Yes) return;
+                if (reason == null)
+                    await _deviceService.DeactivateDeviceAsync(selected.device_id, null);
+                else
+                    await _deviceService.RevokeCredentialsAsync(selected.device_id, reason);
                 _isBusy = false;
                 bool refreshed = await LoadDataAsync(selected.device_id, showErrors: false);
                 MessageBox.Show(this, refreshed ? "Device deactivated successfully." :
@@ -464,6 +527,26 @@ namespace OccupancyMonitor.Forms
                 _isBusy = false;
                 UpdateControlStates();
             }
+        }
+
+        private string PromptDeactivationReason()
+        {
+            using (var dialog = new ActionReasonForm("Deactivate Room Node",
+                "This device will stop reporting until it is activated again.",
+                "Deactivate", true, true))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return null;
+                return dialog.Reason;
+            }
+        }
+
+        private void btnDetails_Click(object sender, EventArgs e)
+        {
+            var selected = SelectedDevice;
+            if (_isBusy || selected == null || _monitoringService == null) return;
+            using (var dialog = new DeviceDetailsForm(
+                _monitoringService, selected.device_id, _realtimeService))
+                dialog.ShowDialog(this);
         }
 
         private async void btnSave_Click_1(object sender, EventArgs e)
@@ -485,7 +568,7 @@ namespace OccupancyMonitor.Forms
                         device_code = txtDeviceCode.Text.Trim(),
                         device_name = txtDeviceName.Text.Trim(),
                         room_id = roomId,
-                        device_kind = _provisioningEnabled ? _kindSelector.SelectedItem as string : null
+                        device_kind = "PHYSICAL"
                     };
                     await _deviceService.CreateDeviceAsync(request, null);
                     saved = true;
@@ -494,28 +577,13 @@ namespace OccupancyMonitor.Forms
                 {
                     var selected = SelectedDevice;
                     if (selected == null) return;
-                    var status = cbStatus.SelectedItem as string;
-                    if (status == "PENDING" || status == "DEACTIVATED")
+                    var request = new DeviceUpdateRequest
                     {
-                        var requestWithStatus = new DeviceUpdateWithStatusRequest
-                        {
-                            device_code = txtDeviceCode.Text.Trim(),
-                            device_name = txtDeviceName.Text.Trim(),
-                            room_id = roomId,
-                            registration_status = status
-                        };
-                        await _deviceService.UpdateDeviceWithStatusAsync(selected.device_id, requestWithStatus, null);
-                    }
-                    else
-                    {
-                        var request = new DeviceUpdateRequest
-                        {
-                            device_code = txtDeviceCode.Text.Trim(),
-                            device_name = txtDeviceName.Text.Trim(),
-                            room_id = roomId
-                        };
-                        await _deviceService.UpdateDeviceAsync(selected.device_id, request, null);
-                    }
+                        device_code = txtDeviceCode.Text.Trim(),
+                        device_name = txtDeviceName.Text.Trim(),
+                        room_id = roomId
+                    };
+                    await _deviceService.UpdateDeviceAsync(selected.device_id, request, null);
                     saved = true;
                 }
             }
@@ -532,10 +600,8 @@ namespace OccupancyMonitor.Forms
             _mode = DeviceFormMode.View;
             bool refreshed = await LoadDataAsync(savedDeviceId, showErrors: false);
             string message = refreshed ?
-                (creating ? (_provisioningEnabled
-                    ? "Device created as PENDING. Open Provisioning to configure and verify it."
-                    : "Device registered successfully with REGISTERED status.") :
-                    "Device updated successfully.") :
+                (creating ? "Room Node added. Select Set Up Device to provision it."
+                    : "Device updated successfully.") :
                 "Device saved, but the list could not be refreshed. Reopen this page to reload it.";
             MessageBox.Show(this, message, "Device Management", MessageBoxButtons.OK,
                 refreshed ? MessageBoxIcon.Information : MessageBoxIcon.Warning);

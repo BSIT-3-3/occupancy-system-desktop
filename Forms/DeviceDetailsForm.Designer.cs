@@ -80,9 +80,9 @@ namespace OccupancyMonitor.Forms
             this.lblTitle.AutoSize = true;
             this.lblTitle.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 17F, System.Drawing.FontStyle.Bold);
-            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
+            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(39, 60, 78);
             this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Text = "Device Details";
+            this.lblTitle.Text = "Room Node Details";
             // lblState
             this.lblState.AutoEllipsis = true;
             this.lblState.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -208,7 +208,9 @@ namespace OccupancyMonitor.Forms
             // btnClose
             this.btnClose.Anchor = System.Windows.Forms.AnchorStyles.Right;
             this.btnClose.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.btnClose.FlatAppearance.BorderSize = 0;
             this.btnClose.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnClose.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnClose.ForeColor = System.Drawing.Color.White;
             this.btnClose.Name = "btnClose";
             this.btnClose.Size = new System.Drawing.Size(110, 32);
@@ -224,8 +226,10 @@ namespace OccupancyMonitor.Forms
             this.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.MinimumSize = new System.Drawing.Size(500, 500);
             this.Name = "DeviceDetailsForm";
+            this.ShowIcon = false;
+            this.ShowInTaskbar = false;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-            this.Text = "Device Details";
+            this.Text = "Room Node Details";
             this.Load += new System.EventHandler(this.DeviceDetailsForm_Load);
             this.layout.ResumeLayout(false);
             this.layout.PerformLayout();

@@ -34,7 +34,7 @@ namespace OccupancyMonitor.Forms
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _deviceId = deviceId ?? throw new ArgumentNullException(nameof(deviceId));
-            lblDevice.Text = "Device " + deviceId + " · Connectivity transitions";
+            lblDevice.Text = "Room Node " + deviceId + " · Connectivity transitions";
             _realtimeService = realtimeService;
             if (_realtimeService != null)
             {

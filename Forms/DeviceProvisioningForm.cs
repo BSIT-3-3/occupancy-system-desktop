@@ -11,77 +11,37 @@ using OccupancyMonitor.Styles;
 
 namespace OccupancyMonitor.Forms
 {
-    public sealed class DeviceProvisioningForm : Form
+    public sealed partial class DeviceProvisioningForm : Form
     {
         private readonly DeviceService _service;
         private readonly string _deviceId;
-        private readonly KryptonComboBox _kind;
-        private readonly TextBox _details;
-        private readonly Label _notice;
-        private readonly Button _provision;
-        private readonly Button _resume;
-        private readonly Button _install;
-        private readonly Button _activate;
-        private readonly Button _rotate;
-        private readonly Button _cancel;
-        private readonly Button _revoke;
-        private readonly Button _refresh;
         private readonly Timer _refreshTimer;
         private DeviceProvisioningStatus _status;
+        private PhysicalConnectionStatus _connection;
+        private bool _connectionUnavailable;
         private bool _busy;
         private bool _stale;
         private string _pendingAction;
         private string _pendingKey;
 
-        public DeviceProvisioningForm(DeviceService service, string deviceId)
+        public DeviceProvisioningForm()
+        {
+            InitializeComponent();
+        }
+
+        public DeviceProvisioningForm(DeviceService service, string deviceId) : this()
         {
             _service = service ?? throw new ArgumentNullException(nameof(service));
             _deviceId = deviceId ?? throw new ArgumentNullException(nameof(deviceId));
-            Text = "Device Provisioning — " + deviceId;
-            StartPosition = FormStartPosition.CenterParent;
-            Size = new Size(760, 570);
-            MinimumSize = new Size(680, 500);
-            Font = new Font("Segoe UI", 9F);
-            BackColor = Color.FromArgb(245, 248, 250);
-
-            var title = new Label { Text = "Room Node provisioning", AutoSize = true,
-                Font = new Font("Segoe UI", 16F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(38, 50, 61), Location = new Point(20, 16) };
-            var kindLabel = new Label { Text = "Node kind", AutoSize = true,
-                Location = new Point(22, 58) };
-            _kind = new KryptonComboBox { DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new Point(95, 54), Size = new Size(160, 25) };
-            _kind.Items.AddRange(new object[] { "SIMULATED", "PHYSICAL" });
-            _kind.SelectedIndex = 0;
-            _details = new TextBox { ReadOnly = true, Multiline = true, ScrollBars = ScrollBars.Vertical,
-                Font = new Font("Consolas", 9F), BackColor = Color.White,
-                Location = new Point(20, 88), Size = new Size(700, 300),
-                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
-            _notice = new Label { Text = "Loading authoritative provisioning status…",
-                Location = new Point(20, 397), Size = new Size(700, 26),
-                Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
-                ForeColor = Color.FromArgb(103, 118, 130) };
-            var actions = new FlowLayoutPanel { Location = new Point(20, 426),
-                Size = new Size(700, 90), WrapContents = true,
-                Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
-            _provision = AddButton(actions, "Provision Device", AppButtonType.Primary,
-                async (sender, args) => await StartEnrollmentAsync());
-            _resume = AddButton(actions, "Resume", AppButtonType.Secondary,
-                async (sender, args) => await MutateAsync(() => _service.ResumeEnrollmentAsync(
-                    _deviceId, _status.enrollment.enrollment_id)));
-            _install = AddButton(actions, "Install on Simulator", AppButtonType.Primary,
-                async (sender, args) => await InstallAsync());
-            _activate = AddButton(actions, "Activate", AppButtonType.Primary,
-                async (sender, args) => await ActivateAsync());
-            _rotate = AddButton(actions, "Rotate Keys", AppButtonType.Secondary,
-                async (sender, args) => await RotateAsync());
-            _cancel = AddButton(actions, "Cancel Enrollment", AppButtonType.Secondary,
-                async (sender, args) => await CancelAsync());
-            _revoke = AddButton(actions, "Deactivate", AppButtonType.Danger,
-                async (sender, args) => await DeactivateAsync());
-            _refresh = AddButton(actions, "Refresh", AppButtonType.Secondary,
-                async (sender, args) => await RefreshStatusAsync(true));
-            Controls.AddRange(new Control[] { title, kindLabel, _kind, _details, _notice, actions });
+            Text = "Set Up Room Node - " + deviceId;
+            _usbPorts.SelectedIndexChanged += (sender, args) => UpdateButtons();
+            _provision.Click += async (sender, args) => await StartEnrollmentAsync();
+            _resume.Click += async (sender, args) => await MutateAsync(() => _service.ResumeEnrollmentAsync(
+                    _deviceId, _status.enrollment.enrollment_id));
+            _usbInstall.Click += async (sender, args) => await InstallUsbAsync();
+            _activate.Click += async (sender, args) => await ActivateAsync();
+            _cancel.Click += async (sender, args) => await CancelAsync();
+            _checkConnection.Click += async (sender, args) => await CheckConnectionAsync();
             _refreshTimer = new Timer { Interval = 3000 };
             _refreshTimer.Tick += async (sender, args) => await RefreshStatusAsync(false);
             Load += async (sender, args) => {
@@ -90,17 +50,6 @@ namespace OccupancyMonitor.Forms
             };
             FormClosed += (sender, args) => _refreshTimer.Dispose();
             UpdateButtons();
-        }
-
-        private static Button AddButton(FlowLayoutPanel parent, string caption,
-            AppButtonType style, EventHandler onClick)
-        {
-            var button = new Button { Text = caption, Width = 165, Height = 34,
-                Margin = new Padding(0, 0, 8, 7) };
-            AppButtonStyle.Apply(button, style);
-            button.Click += onClick;
-            parent.Controls.Add(button);
-            return button;
         }
 
         private async Task RefreshStatusAsync(bool showError)
@@ -113,7 +62,16 @@ namespace OccupancyMonitor.Forms
                 _status = await _service.GetProvisioningStatusAsync(_deviceId);
                 if (IsDisposed || Disposing) return;
                 _stale = false;
+                _connection = null;
+                _connectionUnavailable = false;
+                if (_status.device_kind == "PHYSICAL" && _status.enrollment_stage == "ACTIVE")
+                {
+                    try { _connection = await _service.GetPhysicalConnectionAsync(_deviceId); }
+                    catch (Exception) { _connectionUnavailable = true; }
+                    if (IsDisposed || Disposing) return;
+                }
                 RenderStatus();
+                if (NeedsUsbSelection()) await RefreshPortsAsync();
             }
             catch (Exception error)
             {
@@ -132,38 +90,85 @@ namespace OccupancyMonitor.Forms
         private void RenderStatus()
         {
             if (_status == null) return;
-            if (!string.IsNullOrEmpty(_status.device_kind))
-            {
-                _kind.SelectedItem = _status.device_kind;
-                _kind.Enabled = false;
-            }
-            else _kind.Enabled = true;
             var room = _status.room == null ? "Unavailable" :
                 _status.room.room_number + " — " + _status.room.room_name;
+            if (_status.device_kind == "SIMULATED")
+            {
+                _details.Text = "Room Node: " + _status.device_id + Environment.NewLine +
+                    "Room: " + room + Environment.NewLine +
+                    "Registration: " + RegistrationLabel(_status.registration_status) +
+                    Environment.NewLine + "Setup: Existing test device";
+                _notice.Text = "This existing test device is preserved. Physical setup is unavailable for this record.";
+                return;
+            }
             var checks = _status.verification ?? new DeviceVerificationStatus();
             _details.Text =
-                "Device: " + _status.device_id + Environment.NewLine +
+                "Room Node: " + _status.device_id + Environment.NewLine +
                 "Room: " + room + Environment.NewLine +
-                "Kind: " + (_status.device_kind ?? "Not selected") + Environment.NewLine +
-                "Registration: " + _status.registration_status + Environment.NewLine +
-                "Enrollment: " + (_status.enrollment_stage ?? "Not started") + Environment.NewLine +
-                "Radio address: " + (_status.radio_address?.ToString() ?? "Not assigned") + Environment.NewLine +
-                "Active HTTP version: " + (_status.active_http_version?.ToString() ?? "None") + Environment.NewLine +
-                "Active radio key version: " + (_status.active_radio_key_version?.ToString() ?? "None") + Environment.NewLine +
-                "Authenticated verification: HTTP " + (checks.http ? "Yes" : "No") +
-                ", radio " + (checks.radio ? "Yes" : "No") + Environment.NewLine +
-                "EM1 device eligibility: " + (_status.em1_eligible ? "Eligible" : "Not yet eligible") +
-                Environment.NewLine + "Missing: " + JoinReasons(_status.missing_requirements) +
-                Environment.NewLine + "Conflicts: " + JoinReasons(_status.conflict_reasons);
-            _notice.Text = _status.device_kind == "PHYSICAL"
-                ? "Physical onboarding and transmission remain disabled pending hardware qualification."
-                : _status.enrollment_stage == "CONFIGURATION_ISSUED"
-                    ? "Waiting for authenticated HTTP and radio proof from the running simulator."
-                    : _status.enrollment_stage == "VERIFIED"
-                        ? "Simulator proof verified. Administrator activation is required."
-                        : _status.enrollment_stage == "ACTIVE"
-                            ? "Active credentials are in use; EM1 eligibility is shown above."
-                            : "Select an available action. Keys are never displayed here.";
+                "Registration: " + RegistrationLabel(_status.registration_status) +
+                    Environment.NewLine +
+                "Setup: " + StageLabel(_status.enrollment_stage) + Environment.NewLine +
+                "Room Node USB verification: " + (checks.radio ? "Complete" : "Pending") +
+                    Environment.NewLine +
+                "Gateway credential verification: " + (checks.http ? "Complete" : "Pending") +
+                    Environment.NewLine +
+                "Setup issues: " + JoinReasons(_status.conflict_reasons);
+            if (_status.conflict_reasons != null && _status.conflict_reasons.Count > 0)
+                _notice.Text = "Setup is blocked. Resolve the issue shown above before continuing.";
+            else if (_status.enrollment_stage == "ACTIVE" &&
+                (!_status.active_http_version.HasValue ||
+                 !_status.active_radio_key_version.HasValue ||
+                 _status.registration_status != "REGISTERED"))
+                _notice.Text = "This Room Node's active setup is incomplete. Contact the system administrator before using it for emergency testing.";
+            else if (_status.enrollment_stage == "ACTIVE")
+                _notice.Text = _connectionUnavailable
+                    ? "Credentials are activated, but connection status could not be checked. Retry when the backend is available."
+                    : _connection == null
+                        ? "Credentials are activated. Checking the Gateway connection and first Room Node heartbeat."
+                        : _connection.manifest_conflict
+                            ? "Private Gateway configuration conflicts with this device. Contact the system operator; do not set up the hardware again."
+                            : !_connection.manifest_ready
+                                ? "Private Gateway configuration is missing. Select Check Connection to restore the verified configuration."
+                                : !_connection.gateway_reporting
+                                    ? "Gateway Bridge is not reporting. Check that the USB Gateway is connected and its Bridge process is running."
+                                    : !_connection.gateway_loaded
+                                        ? "Gateway Bridge is running but has not loaded this Room Node. Select Check Connection and wait for the next refresh."
+                                        : _connection.device_status != "ONLINE"
+                                            ? "Gateway has loaded this Room Node. Waiting for its first radio status. Check node power, antenna, and LoRa connection."
+                                            : "Room Node is online and reporting through the Gateway.";
+            else if (!_status.physical_onboarding_enabled)
+                _notice.Text = "Physical Room Node setup is not enabled on the backend.";
+            else if (_status.enrollment_stage == "REQUESTED")
+                _notice.Text = "Next: select Continue Setup to finish preparing this Room Node's credentials.";
+            else if (_status.enrollment_stage == "STAGED")
+                _notice.Text = "Connect your Room Node by USB, select its detected port, then select Set Up Device.";
+            else if (_status.enrollment_stage == "CONFIGURATION_ISSUED")
+                _notice.Text = checks.radio
+                    ? "Verifying the Gateway connection. Keep the Gateway Bridge running with the shared private device folder. If this stays pending, ask the system operator to check the Bridge."
+                    : "USB setup was interrupted. Select the same Room Node and Set Up Device to retry safely.";
+            else if (_status.enrollment_stage == "VERIFIED")
+                _notice.Text = "USB and Gateway verification are complete. Select Activate to finish setup.";
+            else if (_status.enrollment_stage == "FAILED" || _status.enrollment_stage == "CANCELLED")
+                _notice.Text = "The previous setup stopped. Select Provision Device if a new setup is available.";
+            else
+                _notice.Text = "Next: select Provision Device to prepare this physical Room Node.";
+        }
+
+        private static string RegistrationLabel(string value)
+        {
+            return value == "PENDING" ? "Awaiting setup"
+                : value == "REGISTERED" ? "Registered"
+                : value == "DEACTIVATED" ? "Deactivated" : value ?? "Unknown";
+        }
+
+        private static string StageLabel(string value)
+        {
+            return value == "REQUESTED" ? "Preparing credentials"
+                : value == "STAGED" ? "Ready for USB setup"
+                : value == "CONFIGURATION_ISSUED" ? "Verifying Gateway connection"
+                : value == "VERIFIED" ? "Ready to activate"
+                : value == "ACTIVE" ? "Active"
+                : value == "FAILED" || value == "CANCELLED" ? "Stopped" : "Not started";
         }
 
         private static string JoinReasons(System.Collections.Generic.List<string> values)
@@ -174,52 +179,138 @@ namespace OccupancyMonitor.Forms
         private void UpdateButtons()
         {
             var actions = _status?.available_actions;
-            bool ready = !_busy && !_stale && actions != null;
-            Func<string, bool> allowed = action => ready && actions.Contains(action);
-            _provision.Enabled = allowed("ENROLL") && (_kind.SelectedItem as string) == "SIMULATED";
-            _resume.Enabled = allowed("RESUME") && _status.enrollment != null;
-            _install.Enabled = allowed("ISSUE_CONFIGURATION") && _status.enrollment != null;
-            _activate.Enabled = allowed("ACTIVATE") && _status.enrollment != null;
-            _rotate.Enabled = allowed("ROTATE");
-            _cancel.Enabled = allowed("CANCEL") && _status.enrollment != null;
-            _revoke.Enabled = allowed("REVOKE");
-            _refresh.Enabled = !_busy;
+            bool physical = _status != null &&
+                (_status.device_kind == null || _status.device_kind == "PHYSICAL");
+            bool known = !_stale && physical && actions != null;
+            Func<string, bool> allowed = action => known && actions.Contains(action);
+            _provision.Visible = allowed("ENROLL") && _status.physical_onboarding_enabled;
+            _resume.Visible = allowed("RESUME") && _status.enrollment != null;
+            bool usb = NeedsUsbSelection() && known;
+            _usbPrompt.Visible = usb;
+            _usbPorts.Visible = usb;
+            _usbPorts.Enabled = usb && !_busy;
+            _usbInstall.Visible = usb;
+            _activate.Visible = allowed("ACTIVATE") && _status.enrollment != null &&
+                _status.verification?.http == true && _status.verification?.radio == true;
+            _cancel.Visible = allowed("CANCEL") && _status.enrollment != null;
+            _checkConnection.Visible = known && _status.enrollment_stage == "ACTIVE" &&
+                (_connection == null || !_connection.manifest_ready ||
+                 !_connection.gateway_loaded || _connection.device_status != "ONLINE");
+            foreach (var button in new[] {
+                _provision, _resume, _usbInstall, _activate, _cancel, _checkConnection })
+                button.Enabled = !_busy && button.Visible;
+            _usbInstall.Enabled = !_busy && usb && _usbPorts.SelectedItem is PhysicalUsbPort;
+        }
+
+        private bool NeedsUsbSelection()
+        {
+            return _status?.device_kind == "PHYSICAL" &&
+                (_status.enrollment_stage == "STAGED" ||
+                 _status.enrollment_stage == "CONFIGURATION_ISSUED" &&
+                 _status.verification?.http != true);
+        }
+
+        private async Task RefreshPortsAsync()
+        {
+            string selected = (_usbPorts.SelectedItem as PhysicalUsbPort)?.port;
+            try
+            {
+                var response = await _service.GetPhysicalUsbPortsAsync();
+                if (IsDisposed || Disposing) return;
+                _usbPorts.Items.Clear();
+                foreach (var item in response?.ports ?? new System.Collections.Generic.List<PhysicalUsbPort>())
+                    _usbPorts.Items.Add(item);
+                foreach (PhysicalUsbPort item in _usbPorts.Items)
+                    if (item.port == selected) { _usbPorts.SelectedItem = item; break; }
+                if (_usbPorts.Items.Count == 1 && _usbPorts.SelectedIndex < 0)
+                    _usbPorts.SelectedIndex = 0;
+                if (_usbPorts.Items.Count == 0)
+                    _notice.Text = "Connect your Room Node by USB. Check its cable and driver if no device appears.";
+            }
+            catch (Exception error)
+            {
+                if (!IsDisposed && !Disposing)
+                    _notice.Text = "USB device detection failed: " + error.Message;
+            }
+        }
+
+        private async Task InstallUsbAsync()
+        {
+            var port = _usbPorts.SelectedItem as PhysicalUsbPort;
+            if (_busy || _stale || !NeedsUsbSelection() || port == null) return;
+            if (!Confirm("Install this Room Node's private configuration on " + port.DisplayName +
+                "? Check the connected hardware before continuing.")) return;
+            _busy = true;
+            _notice.Text = "Setting up device. Keep the USB cable connected...";
+            UpdateButtons();
+            try
+            {
+                var result = await _service.InstallPhysicalUsbAsync(_deviceId, port.port);
+                if (!IsDisposed && !Disposing)
+                    _notice.Text = result.radio_verified
+                        ? "Room Node verified. Waiting for Gateway verification."
+                        : "Room Node setup is incomplete. Check its status before retrying.";
+            }
+            catch (Exception error)
+            {
+                if (!IsDisposed && !Disposing) ShowError(error);
+            }
+            finally
+            {
+                _busy = false;
+                if (!IsDisposed && !Disposing) UpdateButtons();
+            }
+            await RefreshStatusAsync(false);
         }
 
         private async Task StartEnrollmentAsync()
         {
-            if (!Confirm("Provision this simulated Room Node? The simulator will receive private configuration after you select Install.")) return;
+            if (_status == null || !_status.physical_onboarding_enabled ||
+                _status.device_kind == "SIMULATED") return;
+            if (!Confirm("Prepare credentials for this physical Room Node? You will install them through USB; no key is shown in the desktop.")) return;
             var key = PendingKey("ENROLL");
-            await MutateAsync(() => _service.StartEnrollmentAsync(_deviceId, "SIMULATED", key),
+            await MutateAsync(() => _service.StartEnrollmentAsync(_deviceId, "PHYSICAL", key),
                               clearPendingOnSuccess: true);
-        }
-
-        private async Task InstallAsync()
-        {
-            if (!Confirm("Authorize local simulator configuration installation? Verification still requires the running node to prove possession.")) return;
-            long enrollmentId = _status.enrollment.enrollment_id;
-            await MutateAsync(() => _service.IssueConfigurationAsync(_deviceId, enrollmentId,
-                "desktop-simulator-" + enrollmentId));
         }
 
         private async Task ActivateAsync()
         {
-            if (!Confirm("Activate these verified simulated credentials?")) return;
+            if (!Confirm("Activate these verified device credentials?")) return;
             long enrollmentId = _status.enrollment.enrollment_id;
-            await MutateAsync(() => _service.ActivateEnrollmentAsync(_deviceId, enrollmentId));
+            if (await MutateAsync(() => _service.ActivateEnrollmentAsync(_deviceId, enrollmentId))
+                && !IsDisposed && !Disposing)
+                MessageBox.Show(this, "Credentials activated. The Room Node will show online after its first verified heartbeat.", "Room Node Setup",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        private async Task RotateAsync()
+        private async Task CheckConnectionAsync()
         {
-            if (!Confirm("Stage new HTTP and radio keys? Current keys remain active until verification and activation.")) return;
-            var key = PendingKey("ROTATE");
-            await MutateAsync(() => _service.RotateCredentialsAsync(_deviceId, key),
-                              clearPendingOnSuccess: true);
+            if (_busy || _stale || _status?.enrollment_stage != "ACTIVE") return;
+            _busy = true;
+            _notice.Text = "Checking the Gateway and Room Node connection...";
+            UpdateButtons();
+            try
+            {
+                _connection = await _service.EnsurePhysicalGatewayAsync(_deviceId);
+                _connectionUnavailable = false;
+                if (!IsDisposed && !Disposing) RenderStatus();
+            }
+            catch (Exception error)
+            {
+                if (!IsDisposed && !Disposing) ShowError(error);
+            }
+            finally
+            {
+                _busy = false;
+                if (!IsDisposed && !Disposing) UpdateButtons();
+            }
+            await RefreshStatusAsync(false);
         }
+
 
         private async Task CancelAsync()
         {
-            string reason = PromptReason("Cancel incomplete enrollment");
+            string reason = PromptReason("Cancel Room Node setup");
             if (reason == null) return;
             long enrollmentId = _status.enrollment.enrollment_id;
             await MutateAsync(() => _service.CancelEnrollmentAsync(_deviceId, enrollmentId, reason));
@@ -227,12 +318,6 @@ namespace OccupancyMonitor.Forms
             _pendingKey = null;
         }
 
-        private async Task DeactivateAsync()
-        {
-            string reason = PromptReason("Deactivate device and revoke active credentials");
-            if (reason == null) return;
-            await MutateAsync(() => _service.RevokeCredentialsAsync(_deviceId, reason));
-        }
 
         private string PendingKey(string action)
         {
@@ -244,14 +329,16 @@ namespace OccupancyMonitor.Forms
             return _pendingKey;
         }
 
-        private async Task MutateAsync(Func<Task> operation, bool clearPendingOnSuccess = false)
+        private async Task<bool> MutateAsync(Func<Task> operation, bool clearPendingOnSuccess = false)
         {
-            if (_busy || _stale) return;
+            if (_busy || _stale) return false;
             _busy = true;
             UpdateButtons();
+            bool success = false;
             try
             {
                 await operation();
+                success = true;
                 if (clearPendingOnSuccess)
                 {
                     _pendingAction = null;
@@ -268,38 +355,22 @@ namespace OccupancyMonitor.Forms
                 if (!IsDisposed && !Disposing) UpdateButtons();
             }
             await RefreshStatusAsync(false);
+            return success;
         }
 
         private bool Confirm(string message)
         {
-            return MessageBox.Show(this, message, "Device Provisioning",
+            return MessageBox.Show(this, message, "Room Node Setup",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
         }
 
         private string PromptReason(string title)
         {
-            using (var dialog = new Form { Text = title, StartPosition = FormStartPosition.CenterParent,
-                Size = new Size(430, 190), FormBorderStyle = FormBorderStyle.FixedDialog,
-                MaximizeBox = false, MinimizeBox = false, Font = Font })
+            using (var dialog = new ActionReasonForm(title,
+                "Provide a reason for this Room Node setup change.", "Continue", true, false))
             {
-                var label = new Label { Text = "Reason or notes (required):", AutoSize = true,
-                    Location = new Point(16, 18) };
-                var input = new KryptonTextBox { Location = new Point(16, 47),
-                    Size = new Size(385, 25), MaxLength = 500 };
-                var ok = new Button { Text = "Continue", Location = new Point(214, 100),
-                    Width = 90, DialogResult = DialogResult.OK };
-                var cancel = new Button { Text = "Cancel", Location = new Point(311, 100),
-                    Width = 90, DialogResult = DialogResult.Cancel };
-                AppButtonStyle.Apply(ok, AppButtonType.Primary);
-                AppButtonStyle.Apply(cancel);
-                dialog.Controls.AddRange(new Control[] { label, input, ok, cancel });
-                dialog.AcceptButton = ok;
-                dialog.CancelButton = cancel;
                 if (dialog.ShowDialog(this) != DialogResult.OK) return null;
-                if (!string.IsNullOrWhiteSpace(input.Text)) return input.Text.Trim();
-                MessageBox.Show(this, "Enter a reason before continuing.",
-                    "Device Provisioning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return null;
+                return dialog.Reason;
             }
         }
 
@@ -310,7 +381,7 @@ namespace OccupancyMonitor.Forms
             string message = api == null ? error.Message : api.GetDisplayMessage();
             if (error is HttpRequestException && api == null)
                 message = "The request outcome is uncertain. Refresh status before deliberately retrying; enrollment retries reuse the original operation key.";
-            MessageBox.Show(this, message, "Device Provisioning",
+            MessageBox.Show(this, message, "Room Node Setup",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }

@@ -16,10 +16,6 @@ namespace OccupancyMonitor.Forms
         private System.Windows.Forms.ComboBox cboEventType;
         private System.Windows.Forms.Button btnRefresh;
         private System.Windows.Forms.DataGridView gridHistory;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colWhen;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colEventType;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colDescription;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colResult;
         private System.Windows.Forms.Panel footer;
         private System.Windows.Forms.Label lblState;
         private OccupancyMonitor.Controls.PaginationBar pager;
@@ -91,12 +87,12 @@ namespace OccupancyMonitor.Forms
             // 
             this.lblTitle.AutoSize = true;
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 17F, System.Drawing.FontStyle.Bold);
-            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(38)))), ((int)(((byte)(50)))), ((int)(((byte)(61)))));
+            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(39, 60, 78);
             this.lblTitle.Location = new System.Drawing.Point(0, 0);
             this.lblTitle.Name = "lblTitle";
             this.lblTitle.Size = new System.Drawing.Size(171, 31);
             this.lblTitle.TabIndex = 0;
-            this.lblTitle.Text = "Device History";
+            this.lblTitle.Text = "Room Node History";
             // 
             // lblDevice
             // 
@@ -106,7 +102,7 @@ namespace OccupancyMonitor.Forms
             this.lblDevice.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
             this.lblDevice.Location = new System.Drawing.Point(2, 39);
             this.lblDevice.Name = "lblDevice";
-            this.lblDevice.Size = new System.Drawing.Size(1338, 20);
+            this.lblDevice.Size = new System.Drawing.Size(778, 20);
             this.lblDevice.TabIndex = 1;
             this.lblDevice.Text = "Connectivity transitions for the selected device";
             // 
@@ -243,7 +239,7 @@ namespace OccupancyMonitor.Forms
             this.lblState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(103)))), ((int)(((byte)(118)))), ((int)(((byte)(130)))));
             this.lblState.Location = new System.Drawing.Point(0, 4);
             this.lblState.Name = "lblState";
-            this.lblState.Size = new System.Drawing.Size(1308, 20);
+            this.lblState.Size = new System.Drawing.Size(778, 20);
             this.lblState.TabIndex = 0;
             this.lblState.Text = "History loads when this dialog opens.";
             // 
@@ -252,7 +248,7 @@ namespace OccupancyMonitor.Forms
             this.pager.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.pager.BackColor = System.Drawing.Color.White;
             this.pager.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.pager.Location = new System.Drawing.Point(0, -6);
+            this.pager.Location = new System.Drawing.Point(0, 29);
             this.pager.Name = "pager";
             this.pager.Size = new System.Drawing.Size(380, 34);
             this.pager.TabIndex = 1;
@@ -260,11 +256,17 @@ namespace OccupancyMonitor.Forms
             // btnClose
             // 
             this.btnClose.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnClose.Location = new System.Drawing.Point(1252, -6);
+            this.btnClose.BackColor = System.Drawing.Color.FromArgb(240, 244, 247);
+            this.btnClose.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(190, 202, 212);
+            this.btnClose.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnClose.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnClose.ForeColor = System.Drawing.Color.FromArgb(43, 58, 71);
+            this.btnClose.Location = new System.Drawing.Point(673, 29);
             this.btnClose.Name = "btnClose";
             this.btnClose.Size = new System.Drawing.Size(105, 32);
             this.btnClose.TabIndex = 2;
             this.btnClose.Text = "Close";
+            this.btnClose.UseVisualStyleBackColor = false;
             this.btnClose.Click += new System.EventHandler(this.btnClose_Click);
             // 
             // DeviceHistoryForm
@@ -277,8 +279,10 @@ namespace OccupancyMonitor.Forms
             this.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.MinimumSize = new System.Drawing.Size(700, 440);
             this.Name = "DeviceHistoryForm";
+            this.ShowIcon = false;
+            this.ShowInTaskbar = false;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-            this.Text = "Device History";
+            this.Text = "Room Node History";
             this.Load += new System.EventHandler(this.DeviceHistoryForm_Load);
             this.layout.ResumeLayout(false);
             this.header.ResumeLayout(false);

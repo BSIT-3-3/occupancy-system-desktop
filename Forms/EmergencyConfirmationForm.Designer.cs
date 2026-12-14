@@ -57,7 +57,7 @@ namespace OccupancyMonitor.Forms
             // lblTitle
             this.lblTitle.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
-            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
+            this.lblTitle.ForeColor = System.Drawing.Color.FromArgb(39, 60, 78);
             this.lblTitle.Name = "lblTitle";
             this.lblTitle.Text = "Confirm Emergency Broadcast";
             // lblRecipientCount
@@ -108,6 +108,7 @@ namespace OccupancyMonitor.Forms
             // btnCancel
             this.btnCancel.BackColor = System.Drawing.Color.FromArgb(240, 244, 247);
             this.btnCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
+            this.btnCancel.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(190, 202, 212);
             this.btnCancel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnCancel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnCancel.ForeColor = System.Drawing.Color.FromArgb(43, 58, 71);
@@ -126,6 +127,7 @@ namespace OccupancyMonitor.Forms
             this.MaximizeBox = false;
             this.MinimizeBox = false;
             this.Name = "EmergencyConfirmationForm";
+            this.ShowIcon = false;
             this.ShowInTaskbar = false;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             this.Text = "Confirm emergency broadcast";

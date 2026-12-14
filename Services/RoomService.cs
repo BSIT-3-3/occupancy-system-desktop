@@ -37,5 +37,10 @@ namespace OccupancyMonitor.Services
         {
             return _apiClient.DeleteAsync<RoomDeactivationResponse>("rooms/" + roomId, accessToken);
         }
+
+        public Task<RoomDeactivationResponse> PermanentlyDeleteRoomAsync(int roomId, string accessToken)
+        {
+            return _apiClient.DeleteAsync<RoomDeactivationResponse>("rooms/" + roomId + "/permanent", accessToken);
+        }
     }
 }

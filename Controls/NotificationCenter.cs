@@ -38,11 +38,14 @@ namespace OccupancyMonitor.Controls
         private bool _refreshQueued;
         private TaskCompletionSource<bool> _refreshCompletion;
         private int _mutationVersion;
+        private int _clearedThroughId;
+        private bool _clearingAll;
         private readonly DateTime _sessionStartedAtUtc = DateTime.UtcNow;
         private string _statusText = "Loading notifications...";
 
         public event EventHandler UnreadCountChanged;
         public event EventHandler UnseenCountChanged;
+        public event EventHandler NotificationsCleared;
 
         public int UnreadCount => _unreadCount;
         public int UnseenCount => _initialUnseenCount + _unseenIds.Count;
@@ -271,7 +274,7 @@ namespace OccupancyMonitor.Controls
             Trace.TraceInformation("Notification-created event received for notification_id={0}; refreshing authoritative data.",
                 args.Envelope.data.notification_id);
             int notificationId = args.Envelope.data.notification_id;
-            if (notificationId <= 0 || _knownIds.Contains(notificationId) ||
+            if (notificationId <= _clearedThroughId || _knownIds.Contains(notificationId) ||
                 !_pendingEventIds.Add(notificationId)) return;
             _ = RefreshAsync();
         }
@@ -379,8 +382,63 @@ namespace OccupancyMonitor.Controls
             }
         }
 
+        private async void btnClearAll_Click(object sender, EventArgs e)
+        {
+            if (_service == null || _clearingAll ||
+                (_items.Count == 0 && _unreadCount == 0)) return;
+            if (MessageBox.Show(FindForm(),
+                "Clear all notifications for every administrator? This cannot be undone. " +
+                "Room activity, assistance requests, emergencies, and audit records remain available.",
+                "Clear notifications", MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            _clearingAll = true;
+            btnClearAll.Enabled = false;
+            try
+            {
+                NotificationClearResultDto result = await _service.ClearAllAsync(null);
+                if (IsDisposed || Disposing) return;
+                if (result == null || !result.ClearedCount.HasValue ||
+                    !result.ClearedThroughId.HasValue || result.ClearedCount.Value < 0 ||
+                    result.ClearedThroughId.Value < 0)
+                    throw new InvalidOperationException("The notification clear confirmation is incomplete.");
+                _clearedThroughId = Math.Max(_clearedThroughId, result.ClearedThroughId.Value);
+                _knownIds.RemoveWhere(id => id <= _clearedThroughId);
+                _unseenIds.RemoveWhere(id => id <= _clearedThroughId);
+                _pendingEventIds.RemoveWhere(id => id <= _clearedThroughId);
+                _deletedIds.RemoveWhere(id => id <= _clearedThroughId);
+                _initialUnseenCount = 0;
+                _cursor = Math.Max(_cursor, _clearedThroughId);
+                _initialCursor = Math.Max(_initialCursor, _clearedThroughId);
+                _initialized = true;
+                _items.Clear();
+                _unreadCount = 0;
+                _mutationVersion++;
+                if (_refreshing) _refreshQueued = true;
+                _statusText = null;
+                Render();
+                UnreadCountChanged?.Invoke(this, EventArgs.Empty);
+                UnseenCountChanged?.Invoke(this, EventArgs.Empty);
+                NotificationsCleared?.Invoke(this, EventArgs.Empty);
+                await RefreshAsync();
+            }
+            catch (Exception error)
+            {
+                if (IsDisposed || Disposing) return;
+                Trace.TraceError("Clearing notifications failed: {0}", error.GetType().Name);
+                _statusText = ErrorText(error);
+                _unreadLabel.Text = _statusText;
+            }
+            finally
+            {
+                _clearingAll = false;
+                if (!IsDisposed && !Disposing) Render();
+            }
+        }
+
         private void Render()
         {
+            btnClearAll.Enabled = !_clearingAll && _service != null &&
+                (_items.Count > 0 || _unreadCount > 0);
             _unreadLabel.Text = _statusText ??
                 (_unreadCount == 0 ? "You're all caught up" : _unreadCount + " unread");
             _list.SuspendLayout();

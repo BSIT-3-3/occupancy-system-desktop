@@ -75,6 +75,29 @@ namespace OccupancyMonitor.Services
             return _apiClient.GetAsync<DeviceProvisioningStatus>(ProvisioningPath(deviceId) + "/provisioning");
         }
 
+        public Task<PhysicalUsbPortsResponse> GetPhysicalUsbPortsAsync()
+        {
+            return _apiClient.GetAsync<PhysicalUsbPortsResponse>("devices/physical-usb-ports");
+        }
+
+        public Task<PhysicalUsbInstallResponse> InstallPhysicalUsbAsync(string deviceId, string port)
+        {
+            return _apiClient.PostAsync<object, PhysicalUsbInstallResponse>(
+                ProvisioningPath(deviceId) + "/physical-usb-install", new { port });
+        }
+
+        public Task<PhysicalConnectionStatus> GetPhysicalConnectionAsync(string deviceId)
+        {
+            return _apiClient.GetAsync<PhysicalConnectionStatus>(
+                ProvisioningPath(deviceId) + "/physical-connection");
+        }
+
+        public Task<PhysicalConnectionStatus> EnsurePhysicalGatewayAsync(string deviceId)
+        {
+            return _apiClient.PostAsync<object, PhysicalConnectionStatus>(
+                ProvisioningPath(deviceId) + "/physical-gateway/ensure", new { });
+        }
+
         public Task<DeviceEnrollmentModel> StartEnrollmentAsync(string deviceId, string kind, string key)
         {
             return _apiClient.PostIdempotentAsync<DeviceEnrollmentRequest, DeviceEnrollmentModel>(

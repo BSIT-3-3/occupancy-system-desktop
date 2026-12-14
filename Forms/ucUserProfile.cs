@@ -15,6 +15,7 @@ namespace OccupancyMonitor.Forms
 {
     public partial class ucUserProfile : UserControl
     {
+        private static readonly Font StatusFont = new Font("Segoe UI", 9F, FontStyle.Bold);
         private readonly UserService _service;
         private readonly Dictionary<int, User> _usersById = new Dictionary<int, User>();
         private readonly Dictionary<int, UserProfile> _profilesById = new Dictionary<int, UserProfile>();
@@ -63,8 +64,8 @@ namespace OccupancyMonitor.Forms
             txtMiddleName.MaxLength = 50;
             txtLastName.MaxLength = 50;
             txtContactNumber.MaxLength = 20;
-            cbStatus.Items.AddRange(new object[] { "ACTIVE", "INACTIVE" });
-            cbStatus.SelectedItem = "ACTIVE";
+            cbStatus.Items.AddRange(new object[] { "Active", "Inactive", "Pending approval", "Rejected" });
+            cbStatus.SelectedItem = "Active";
             txtFirstName.TextChanged += UpdateNewFullName;
             txtMiddleName.TextChanged += UpdateNewFullName;
             txtLastName.TextChanged += UpdateNewFullName;
@@ -136,7 +137,7 @@ namespace OccupancyMonitor.Forms
                         //MiddleName = profile == null ? string.Empty : profile.middle_name,
                         //LastName = profile == null ? string.Empty : profile.last_name,
                         ContactNumber = profile == null ? string.Empty : profile.contact_number,
-                        //Role = roleName ?? user.role_id.ToString(),
+                        Role = roleName ?? "Unknown",
                         Status = user.status,
                         //CreatedAt = user.created_at
                     };
@@ -166,9 +167,6 @@ namespace OccupancyMonitor.Forms
             _bindingFilters = true;
             try
             {
-            var roleNames = roles.Select(role => role.role_name).Where(name => !string.IsNullOrWhiteSpace(name))
-                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => name).ToList();
-
             cbRole.DataSource = null;
             cbRole.DisplayMember = "role_name";
             cbRole.ValueMember = "role_id";
@@ -181,9 +179,9 @@ namespace OccupancyMonitor.Forms
             // Selecting the filter raises SelectedIndexChanged and clears the editor.
             // Bind the editor's role list first so that handler can select a valid item.
             kryptonComboBox1.Items.Clear();
-            kryptonComboBox1.Items.Add("All Roles");
-            kryptonComboBox1.Items.AddRange(roleNames.Cast<object>().ToArray());
-            kryptonComboBox1.SelectedItem = selectedFilter ?? "All Roles";
+            kryptonComboBox1.Items.AddRange(new object[] {
+                "All statuses", "Pending approval", "Active", "Inactive", "Rejected" });
+            kryptonComboBox1.SelectedItem = selectedFilter ?? "All statuses";
             if (kryptonComboBox1.SelectedIndex < 0) kryptonComboBox1.SelectedIndex = 0;
             }
             finally { _bindingFilters = false; }
@@ -199,8 +197,8 @@ namespace OccupancyMonitor.Forms
                     Contains(row.Username, search) || Contains(row.FullName, search) ||
                     Contains(row.FirstName, search) || Contains(row.MiddleName, search) ||
                     Contains(row.LastName, search) || Contains(row.ContactNumber, search)) &&
-                (string.IsNullOrWhiteSpace(roleFilter) || roleFilter == "All Roles" ||
-                    string.Equals(row.Role, roleFilter, StringComparison.OrdinalIgnoreCase)))
+                (string.IsNullOrWhiteSpace(roleFilter) || roleFilter == "All statuses" ||
+                    string.Equals(DisplayStatus(row.Status), roleFilter, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 
             rows = _sort.Sort(rows);
@@ -238,6 +236,7 @@ namespace OccupancyMonitor.Forms
                 if (dgvUserManagement.SelectedRows.Count > 0) dgvUserManagement_SelectionChanged(this, EventArgs.Empty);
                 else ClearEditorFields();
             }
+            UpdateControlStates();
         }
 
         private void ConfigureGridColumns()
@@ -249,11 +248,13 @@ namespace OccupancyMonitor.Forms
             dgvUserManagement.Columns[nameof(UserManagementRow.MiddleName)].Visible = false;
             dgvUserManagement.Columns[nameof(UserManagementRow.LastName)].Visible = false;
             dgvUserManagement.Columns[nameof(UserManagementRow.CreatedAt)].Visible = false;
-            dgvUserManagement.Columns[nameof(UserManagementRow.Role)].Visible = false;
+            dgvUserManagement.Columns[nameof(UserManagementRow.ContactNumber)].Visible = false;
 
             if (dgvUserManagement.Columns.Count == 0) return;
             dgvUserManagement.Columns[nameof(UserManagementRow.UserId)].HeaderText = "ID";
             dgvUserManagement.Columns[nameof(UserManagementRow.FullName)].HeaderText = "Full Name";
+            dgvUserManagement.Columns[nameof(UserManagementRow.Role)].HeaderText = "Role";
+            dgvUserManagement.Columns[nameof(UserManagementRow.Status)].HeaderText = "Account status";
             dgvUserManagement.Columns[nameof(UserManagementRow.FirstName)].HeaderText = "First Name";
             dgvUserManagement.Columns[nameof(UserManagementRow.MiddleName)].HeaderText = "Middle Name";
             dgvUserManagement.Columns[nameof(UserManagementRow.LastName)].HeaderText = "Last Name";
@@ -265,6 +266,34 @@ namespace OccupancyMonitor.Forms
         private static bool Contains(string value, string term)
         {
             return !string.IsNullOrEmpty(value) && value.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static string DisplayStatus(string status)
+        {
+            switch ((status ?? "").ToUpperInvariant())
+            {
+                case "PENDING_APPROVAL": return "Pending approval";
+                case "ACTIVE": return "Active";
+                case "INACTIVE": return "Inactive";
+                case "REJECTED": return "Rejected";
+                default: return "Unknown";
+            }
+        }
+
+        private void dgvUserManagement_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 ||
+                dgvUserManagement.Columns[e.ColumnIndex].DataPropertyName != nameof(UserManagementRow.Status))
+                return;
+            string status = e.Value as string;
+            e.Value = DisplayStatus(status);
+            e.FormattingApplied = true;
+            status = (status ?? "").ToUpperInvariant();
+            e.CellStyle.ForeColor = status == "ACTIVE" ? Color.FromArgb(30, 110, 78) :
+                status == "PENDING_APPROVAL" ? Color.FromArgb(143, 91, 24) :
+                status == "REJECTED" ? Color.FromArgb(164, 63, 70) :
+                Color.FromArgb(103, 118, 130);
+            e.CellStyle.Font = StatusFont;
         }
 
         private void FilterControls_Changed(object sender, EventArgs e)
@@ -298,17 +327,13 @@ namespace OccupancyMonitor.Forms
             txtLastName.Text = profile == null ? string.Empty : profile.last_name;
             txtContactNumber.Text = profile == null ? string.Empty : profile.contact_number;
             cbRole.SelectedValue = user.role_id;
-            var matchingStatus = cbStatus.Items.Cast<object>()
-                .FirstOrDefault(item => string.Equals(item.ToString(), user.status, StringComparison.OrdinalIgnoreCase));
-            if (matchingStatus == null && !string.IsNullOrWhiteSpace(user.status))
-            {
-                cbStatus.Items.Add(user.status);
-                matchingStatus = user.status;
-            }
-            cbStatus.SelectedItem = matchingStatus;
-            dtpCreatedAt.Value = user.created_at < dtpCreatedAt.MinDate || user.created_at > dtpCreatedAt.MaxDate
-                ? DateTime.Today
-                : user.created_at;
+            cbStatus.SelectedItem = DisplayStatus(user.status);
+            lblPageDescription.Text = (user.status ?? "").ToUpperInvariant() == "PENDING_APPROVAL"
+                ? "Review this registration, then approve or reject it."
+                : IsLastActiveAdministrator(user)
+                ? "At least one active administrator must remain."
+                : "Review registrations and manage administrator access.";
+            UpdateControlStates();
         }
 
 
@@ -366,7 +391,7 @@ namespace OccupancyMonitor.Forms
                 username = username,
                 full_name = fullName,
                 role_id = role.role_id,
-                status = cbStatus.SelectedItem == null ? "ACTIVE" : cbStatus.SelectedItem.ToString(),
+                status = creating ? "ACTIVE" : _usersById[_selectedUserId.Value].status,
                 created_at = creating ? DateTime.Now : DateTime.MinValue
             };
             profile = new UserProfile
@@ -382,6 +407,7 @@ namespace OccupancyMonitor.Forms
 
         private void ClearEditorFields()
         {
+            lblPageDescription.Text = "Review registrations and manage administrator access.";
             txtUsername.Clear();
             txtFullname.Clear();
             txtPassword.Clear();
@@ -390,8 +416,7 @@ namespace OccupancyMonitor.Forms
             txtLastName.Clear();
             txtContactNumber.Clear();
             if (cbRole.Items.Count > 0) cbRole.SelectedIndex = 0;
-            cbStatus.SelectedItem = "ACTIVE";
-            dtpCreatedAt.Value = DateTime.Today;
+            cbStatus.SelectedItem = "Active";
         }
 
         private void UpdateNewFullName(object sender, EventArgs e)
@@ -424,9 +449,21 @@ namespace OccupancyMonitor.Forms
         {
             var busy = _isBusy || _isSaving;
             var editing = _formMode != UserFormMode.View;
+            btnAdd.Visible = !editing;
             btnAdd.Enabled = !busy && !editing;
-            btnEdit.Enabled = !busy && !editing && _selectedUserId.HasValue;
-            btnDelete.Enabled = !busy && !editing && _selectedUserId.HasValue;
+            User selected = null;
+            if (_selectedUserId.HasValue) _usersById.TryGetValue(_selectedUserId.Value, out selected);
+            string status = selected == null ? "" : (selected.status ?? "").ToUpperInvariant();
+            btnEdit.Enabled = !busy && !editing && selected != null &&
+                (status == "ACTIVE" || status == "INACTIVE");
+            btnEdit.Visible = !editing && selected != null &&
+                (status == "ACTIVE" || status == "INACTIVE");
+            btnApprove.Visible = btnReject.Visible = status == "PENDING_APPROVAL" && !editing;
+            btnActivate.Visible = status == "INACTIVE" && !editing;
+            btnDeactivate.Visible = status == "ACTIVE" && !editing &&
+                !IsLastActiveAdministrator(selected);
+            btnApprove.Enabled = btnReject.Enabled = btnActivate.Enabled = btnDeactivate.Enabled = !busy;
+            btnSave.Visible = btnCancel.Visible = editing;
             btnSave.Enabled = !busy && editing;
             btnCancel.Enabled = !busy && editing;
             dgvUserManagement.Enabled = !busy && !editing;
@@ -442,9 +479,20 @@ namespace OccupancyMonitor.Forms
             txtLastName.Enabled = inputEnabled;
             txtContactNumber.Enabled = inputEnabled;
             cbRole.Enabled = inputEnabled;
-            cbStatus.Enabled = inputEnabled;
+            cbStatus.Enabled = false;
             txtFullname.Enabled = false;
-            dtpCreatedAt.Enabled = false;
+        }
+
+        private bool IsLastActiveAdministrator(User user)
+        {
+            if (user == null || (user.status ?? "").ToUpperInvariant() != "ACTIVE")
+                return false;
+            var row = _allRows.FirstOrDefault(item => item.UserId == user.user_id);
+            if (row == null || !string.Equals(row.Role, "ADMIN", StringComparison.OrdinalIgnoreCase))
+                return false;
+            return _allRows.Count(item =>
+                string.Equals(item.Role, "ADMIN", StringComparison.OrdinalIgnoreCase) &&
+                (item.Status ?? "").ToUpperInvariant() == "ACTIVE") <= 1;
         }
 
         private static void ShowApiError(Exception exception)
@@ -452,6 +500,58 @@ namespace OccupancyMonitor.Forms
             var apiException = exception as ApiException;
             var message = apiException == null ? exception.Message : apiException.GetDisplayMessage();
             MessageBox.Show(message, "User Management", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        private async void ApproveButton_Click(object sender, EventArgs e)
+        {
+            await PerformAccountActionAsync("approve", "Approve this registration and grant administrator access?");
+        }
+
+        private async void RejectButton_Click(object sender, EventArgs e)
+        {
+            await PerformAccountActionAsync("reject", "Reject this registration request?");
+        }
+
+        private async void ActivateButton_Click(object sender, EventArgs e)
+        {
+            await PerformAccountActionAsync("activate", "Activate this administrator account?");
+        }
+
+        private async void DeactivateButton_Click(object sender, EventArgs e)
+        {
+            await PerformAccountActionAsync("deactivate", "Deactivate this administrator account and end its sessions?");
+        }
+
+        private async Task PerformAccountActionAsync(string action, string question)
+        {
+            if (_isBusy || _isSaving || _formMode != UserFormMode.View || !_selectedUserId.HasValue)
+                return;
+            int userId = _selectedUserId.Value;
+            User selected;
+            if (!_usersById.TryGetValue(userId, out selected)) return;
+            if (MessageBox.Show(this, question + "\n\n" + selected.username,
+                "Confirm account action", MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question) != DialogResult.Yes) return;
+            SetBusy(true);
+            try
+            {
+                await _service.ChangeAccountStatusAsync(userId, action);
+                bool refreshed = await RefreshUsersAsync(showErrors: false);
+                MessageBox.Show(this, refreshed ? "Account " + action + "d." :
+                    "The account was changed, but the list could not be refreshed. Reopen this page to check its status.",
+                    "User Management", MessageBoxButtons.OK,
+                    refreshed ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            }
+            catch (AuthenticationSessionEndedException) { }
+            catch (Exception error)
+            {
+                await RefreshUsersAsync(showErrors: false);
+                ShowApiError(error);
+            }
+            finally
+            {
+                SetBusy(false);
+            }
         }
 
     
@@ -483,42 +583,6 @@ namespace OccupancyMonitor.Forms
 
             SetFormMode(UserFormMode.Edit);
             txtUsername.Focus();
-        }
-
-        private async void DeleteButton_Click(object sender, EventArgs e)
-        {
-            if (_isSaving || _isBusy || _formMode != UserFormMode.View || !_selectedUserId.HasValue)
-            {
-                MessageBox.Show("Select a user to delete.");
-                return;
-            }
-
-            var user = _usersById[_selectedUserId.Value];
-            var confirmed = MessageBox.Show(
-                "Permanently delete user '" + user.username + "'?",
-                "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-            if (confirmed != DialogResult.Yes) return;
-
-            SetBusy(true);
-            try
-            {
-                await _service.DeleteUserAsync(user.user_id, null);
-                _selectedUserId = null;
-                bool refreshed = await RefreshUsersAsync(showErrors: false);
-                MessageBox.Show(refreshed ? "User deleted successfully." :
-                    "User deleted, but the list could not be refreshed. Reopen this page to reload it.",
-                    "User Management", MessageBoxButtons.OK,
-                    refreshed ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
-            }
-            catch (AuthenticationSessionEndedException) { }
-            catch (Exception ex) when (ex is HttpRequestException || ex is JsonException || ex is InvalidOperationException)
-            {
-                ShowApiError(ex);
-            }
-            finally
-            {
-                SetBusy(false);
-            }
         }
 
         private async void SaveButton_Click(object sender, EventArgs e)

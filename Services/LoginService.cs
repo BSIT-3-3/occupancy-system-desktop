@@ -20,6 +20,13 @@ namespace OccupancyMonitor.Services
             return _apiClient.PostAsync<LoginRequest, LoginResponse>("api/auth/login", request);
         }
 
+        public Task<RegistrationResponse> RegisterAsync(RegistrationRequest request)
+        {
+            if (request == null) throw new ArgumentNullException(nameof(request));
+            return _apiClient.PostAsync<RegistrationRequest, RegistrationResponse>(
+                "api/auth/register", request);
+        }
+
         public Task<TokenPairResponse> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(refreshToken))

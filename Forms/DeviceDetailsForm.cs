@@ -24,6 +24,8 @@ namespace OccupancyMonitor.Forms
         public DeviceDetailsForm()
         {
             InitializeComponent();
+            Text = "Room Node Details";
+            lblTitle.Text = "Room Node Details";
         }
 
         public DeviceDetailsForm(DeviceMonitoringService service, string deviceId,
@@ -90,7 +92,10 @@ namespace OccupancyMonitor.Forms
                 lblRoom.Text = detail.room == null ? "Unassigned" :
                     string.Join(" - ", new[] { detail.room.room_number, detail.room.room_name }
                         .Where(part => !string.IsNullOrWhiteSpace(part)));
-                lblRegistration.Text = detail.registration_status ?? "Unknown";
+                lblRegistration.Text = detail.registration_status == "PENDING" ? "Awaiting setup"
+                    : detail.registration_status == "REGISTERED" ? "Registered"
+                    : detail.registration_status == "DEACTIVATED" ? "Deactivated"
+                    : detail.registration_status ?? "Unknown";
                 lblConnectivity.Text = status.current_status ?? "Unknown";
                 lblConnectivity.ForeColor = string.Equals(status.current_status, "ONLINE", StringComparison.OrdinalIgnoreCase)
                     ? AppUiPalette.Green : string.Equals(status.current_status, "OFFLINE", StringComparison.OrdinalIgnoreCase)
@@ -99,7 +104,7 @@ namespace OccupancyMonitor.Forms
                     ? status.last_communication_at.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") : "Never";
                 lblRegistered.Text = detail.registered_at.HasValue
                     ? detail.registered_at.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") : "Unknown";
-                lblState.Text = "Current device information";
+                lblState.Text = "Current Room Node information";
             }
             catch (Exception error)
             {

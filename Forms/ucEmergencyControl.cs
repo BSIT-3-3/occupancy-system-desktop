@@ -37,7 +37,6 @@ namespace OccupancyMonitor.Forms
         private readonly FlowLayoutPanel _actionPanel = new FlowLayoutPanel();
         private readonly ComboBox _actionTarget = new ComboBox();
         private readonly Dictionary<string, Button> _actionButtons = new Dictionary<string, Button>();
-        private readonly Button _retryMutation = new Button();
         private readonly HashSet<int> _selectedRoomIds = new HashSet<int>();
         private readonly Dictionary<int, CheckBox> _roomChecks = new Dictionary<int, CheckBox>();
         private readonly ToolTip _recipientToolTip = new ToolTip();
@@ -54,6 +53,7 @@ namespace OccupancyMonitor.Forms
         private EmergencyBroadcastModel _viewBroadcast;
         private int? _correctionSourceId;
         private Func<Task> _uncertainMutation;
+        private string _uncertainAction;
         public ucEmergencyControl()
         {
             InitializeComponent();
@@ -157,8 +157,7 @@ namespace OccupancyMonitor.Forms
             _actionTarget.DropDownStyle = ComboBoxStyle.DropDownList;
             _actionTarget.SelectedIndexChanged += (sender, args) => UpdateOperationalActions();
             _actionPanel.Controls.Add(_actionTarget);
-            foreach (string action in new[] { "HOLD", "RESUME", "CORRECTION", "RESOLVE_ALL",
-                "RESOLVE", "CANCEL", "RECOVER_STOP" })
+            foreach (string action in new[] { "RESOLVE", "RESOLVE_ALL", "CANCEL", "CANCEL_ALL" })
             {
                 var button = new Button { Text = action.Replace('_', ' '), Width = 92, Height = 28,
                     FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8F),
@@ -167,12 +166,6 @@ namespace OccupancyMonitor.Forms
                 _actionButtons[action] = button;
                 _actionPanel.Controls.Add(button);
             }
-            _retryMutation.Text = "Retry uncertain request";
-            _retryMutation.Width = 150;
-            _retryMutation.Height = 28;
-            _retryMutation.Enabled = false;
-            _retryMutation.Click += async (sender, args) => await RetryUncertainAsync();
-            _actionPanel.Controls.Add(_retryMutation);
             visual40.Controls.Add(_actionPanel, 0, 5);
             UpdateOperationalActions();
         }
@@ -550,9 +543,9 @@ namespace OccupancyMonitor.Forms
             _selectedRoomIds.IntersectWith(eligible.Select(r => r.room_id));
             _singleRoom.BeginUpdate();
             _singleRoom.Items.Clear();
-            foreach (var room in eligible)
+            foreach (var room in _rooms.Where(r => r.is_active).OrderBy(r => r.room_number))
                 _singleRoom.Items.Add(new RoomChoice { Id = room.room_id,
-                    Text = RoomName(room.room_id) + "  •  " + RoomDeviceStatus(room.room_id) });
+                    Text = RoomName(room.room_id) + "  •  " + RecipientDescription(room.room_id) });
             int selectedIndex = -1;
             for (int i = 0; i < _singleRoom.Items.Count; i++)
                 if (((RoomChoice)_singleRoom.Items[i]).Id == previousSingle) selectedIndex = i;
@@ -634,15 +627,18 @@ namespace OccupancyMonitor.Forms
             int offline = rooms.Count(r => RoomDeviceStatus(r.room_id) != "ONLINE");
             _send.Text = "Send Emergency Broadcast to " + rooms.Count + " " +
                 (rooms.Count == 1 ? "Room" : "Rooms");
+            if (_uncertainMutation != null && _uncertainAction == "SEND")
+                _send.Text = "Check previous emergency request";
             bool correctionReady = !_correctionSourceId.HasValue ||
                 (_viewBroadcast != null && _viewBroadcast.broadcast_id == _correctionSourceId.Value
                     && _viewBroadcast.correction_ready);
             int bytes = EmergencyService.MessageBytes(_message.Text.Trim());
-            _send.Enabled = _loadedRecipients && !_submitting && _uncertainMutation == null &&
-                rooms.Count > 0 &&
-                bytes >= 1 && bytes <= 60 && correctionReady;
+            _send.Enabled = !_submitting && (_uncertainMutation != null
+                ? _uncertainAction == "SEND"
+                : _loadedRecipients && rooms.Count > 0 &&
+                  bytes >= 1 && bytes <= 60 && correctionReady);
             _selectionNote.Text = !correctionReady ? "Waiting for verified termination before correction." :
-                rooms.Count == 0 ? "No eligible room. Check provisioning and legacy blockers." :
+                rooms.Count == 0 ? "No eligible room. Check device provisioning and unresolved emergencies." :
                 offline > 0 ? offline + " offline/unknown; delivery unconfirmed" :
                 rooms.Count + " online " + (rooms.Count == 1 ? "room" : "rooms") + " selected";
             _selectionNote.ForeColor = offline > 0 ? AppUiPalette.Amber : AppUiPalette.Muted;
@@ -651,6 +647,11 @@ namespace OccupancyMonitor.Forms
         private async Task SendAsync()
         {
             if (_submitting || !_send.Enabled) return;
+            if (_uncertainMutation != null)
+            {
+                if (_uncertainAction == "SEND") await RetryUncertainAsync();
+                return;
+            }
             var rooms = SelectedRooms();
             string message = _message.Text.Trim();
             if (rooms.Count == 0 || message.Length == 0) return;
@@ -691,10 +692,14 @@ namespace OccupancyMonitor.Forms
             catch (Exception error)
             {
                 if (IsDisposed || Disposing) return;
-                if (IsUncertain(error)) _uncertainMutation = submit;
+                if (IsUncertain(error))
+                {
+                    _uncertainMutation = submit;
+                    _uncertainAction = "SEND";
+                }
                 completion = ErrorText(error) + (_uncertainMutation == null
                     ? " Review the current state." :
-                    " Outcome uncertain. Check history, then use Retry uncertain request with the same key.");
+                    " Outcome uncertain. Retrying once with the same request key.");
             }
             finally
             {
@@ -706,6 +711,8 @@ namespace OccupancyMonitor.Forms
                     if (!IsDisposed && !Disposing && completion != null) _status.Text = completion;
                 }
             }
+            if (_uncertainMutation != null && !IsDisposed && !Disposing)
+                await RetryUncertainAsync();
         }
 
         private async Task ViewBroadcastAsync(int id)
@@ -737,8 +744,9 @@ namespace OccupancyMonitor.Forms
                 int row = _history.Rows.Add("#" + item.broadcast_id, roomText,
                     FormatTime(item.created_at),
                     acknowledged + " / " + item.target_count,
-                    item.termination_pending_count > 0 ? "Termination pending" :
-                    item.unresolved_count > 0 ? item.schedule_state : "Resolved", "View details");
+                    LifecycleStatus(_viewBroadcast != null &&
+                        _viewBroadcast.broadcast_id == item.broadcast_id ? _viewBroadcast : item),
+                    "View details");
                 _history.Rows[row].Tag = item;
                 if (_viewBroadcastId.HasValue && item.broadcast_id == _viewBroadcastId.Value)
                     selectedRowIndex = row;
@@ -768,7 +776,9 @@ namespace OccupancyMonitor.Forms
             var targets = item.targets ?? new List<EmergencyTargetModel>();
             int acknowledged = targets.Count(t => t.delivery_status == "ACKNOWLEDGED");
             _monitorHeadline.Text = "EM1 #" + item.broadcast_id + "  •  " +
-                (item.schedule_state ?? "ACTIVE") + "  •  " + DeliveryStatus(targets);
+                LifecycleStatus(item) + "  •  " +
+                (targets.Any(t => t.intent != null) ? "Awaiting verified Room Node stop" :
+                    DeliveryStatus(targets));
             _monitorMeta.Text = FormatTime(item.created_at) + "  •  Administrator " +
                 (item.created_by.HasValue ? "#" + item.created_by.Value : "unavailable") +
                 "  •  " + targets.Count + " targeted rooms";
@@ -780,19 +790,17 @@ namespace OccupancyMonitor.Forms
             foreach (var target in targets)
             {
                 string status = target.delivery_status ?? "UNKNOWN";
-                string detail = status == "PENDING" ? "Created; awaiting Gateway dispatch" :
-                    status == "DISPATCHED" ? "Dispatched; awaiting Room Node receipt" :
-                    status == "ACKNOWLEDGED" ? "Room Node confirmed activation" :
-                    status == "FAILED" ? "Delivery failed" : status;
-                if (target.reservation_state == "UNRESOLVED")
-                    detail += target.intent == null ? " • Emergency unresolved" :
-                        " • " + target.intent + " pending verified stop";
-                else if (target.reservation_state == "RELEASED")
-                    detail += " • " + (target.final_outcome ?? "Finalized") +
-                        " (" + (target.termination_evidence ?? "evidence unavailable") + ")";
-                if (target.commands != null && target.commands.Any(c => c.kind == "STOP" &&
-                    (c.state == "REJECTED" || c.state == "UNKNOWN")))
-                    detail += " • STOP needs review";
+                string detail = target.reservation_state == "RELEASED"
+                    ? (target.final_outcome == "CANCELLED" ? "Cancelled" : "Resolved")
+                    : target.intent != null
+                        ? (target.commands != null && target.commands.Any(c => c.kind == "STOP" &&
+                            (c.state == "REJECTED" || c.state == "UNKNOWN"))
+                            ? "Termination unconfirmed; use the same action again to request another attempt"
+                            : "Termination pending; waiting for Room Node confirmation")
+                        : status == "ACKNOWLEDGED" ? "Emergency active" :
+                            target.commands != null && target.commands.Any(c => c.kind == "ALERT" &&
+                                (c.state == "UNKNOWN" || c.state == "REJECTED"))
+                                ? "Delivery unconfirmed" : "Awaiting delivery";
                 var row = new Label { AutoSize = false, Height = 36,
                     Margin = new Padding(0, 0, 0, 3), Padding = new Padding(8, 5, 8, 5),
                     Text = RoomName(target.room_id) + "  •  " + detail,
@@ -825,97 +833,144 @@ namespace OccupancyMonitor.Forms
                 t.target_id == choice.Id);
             foreach (var pair in _actionButtons)
             {
-                string action = pair.Key == "CORRECTION" ? "PREPARE_CORRECTION" : pair.Key;
-                pair.Value.Enabled = !_submitting && _uncertainMutation == null &&
-                    (pair.Key == "RESOLVE" ||
-                    pair.Key == "CANCEL" || pair.Key == "RECOVER_STOP"
-                    ? target?.available_actions?.Contains(action) == true
-                    : broadcast?.available_actions?.Contains(action) == true);
+                string intent = pair.Key == "RESOLVE_ALL" ? "RESOLVE"
+                    : pair.Key == "CANCEL_ALL" ? "CANCEL" : pair.Key;
+                bool bulk = pair.Key == "RESOLVE_ALL" || pair.Key == "CANCEL_ALL";
+                pair.Value.Enabled = !_submitting && (_uncertainMutation != null
+                    ? pair.Key == _uncertainAction
+                    : bulk
+                        ? broadcast?.available_actions?.Contains(pair.Key) == true ||
+                          broadcast?.targets?.Any(t => CanRecoverStop(t, intent)) == true
+                        : CanTerminate(target, intent));
             }
-            _retryMutation.Enabled = !_submitting && _uncertainMutation != null;
         }
 
-        private string PromptReason(string action)
+        private static bool CanRecoverStop(EmergencyTargetModel target, string intent)
         {
-            using (var dialog = new Form { Text = action + " emergency", Width = 440, Height = 190,
-                StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
-                MinimizeBox = false, MaximizeBox = false })
+            return target != null && target.reservation_state == "UNRESOLVED" &&
+                target.intent == intent &&
+                target.available_actions?.Contains("RECOVER_STOP") == true &&
+                target.commands?.Any(c => c.kind == "STOP" &&
+                    (c.state == "UNKNOWN" || c.state == "REJECTED")) == true;
+        }
+
+        private static bool CanTerminate(EmergencyTargetModel target, string intent)
+        {
+            return target?.available_actions?.Contains(intent) == true ||
+                CanRecoverStop(target, intent);
+        }
+
+        private bool PromptReason(string action, bool recovery, out string reason)
+        {
+            reason = null;
+            using (var dialog = new ActionReasonForm(action + " emergency",
+                recovery
+                    ? "Request one more termination attempt. A system audit reason is used if left blank."
+                    : "The alarm remains pending until verified Room Node termination.",
+                "Confirm", false, action.IndexOf("Cancel", StringComparison.OrdinalIgnoreCase) >= 0))
             {
-                var note = new Label { Left = 16, Top = 14, Width = 395, Height = 35,
-                    Text = "Enter an administrator reason. The alarm remains pending until verified termination." };
-                var input = new TextBox { Left = 16, Top = 55, Width = 395, MaxLength = 500 };
-                var accept = new Button { Text = "Confirm", Left = 227, Top = 93, Width = 88,
-                    DialogResult = DialogResult.OK };
-                var cancel = new Button { Text = "Cancel", Left = 323, Top = 93, Width = 88,
-                    DialogResult = DialogResult.Cancel };
-                dialog.Controls.AddRange(new Control[] { note, input, accept, cancel });
-                dialog.AcceptButton = accept;
-                dialog.CancelButton = cancel;
-                if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return null;
-                string reason = input.Text.Trim();
-                return reason.Length > 0 ? reason : null;
+                if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return false;
+                reason = dialog.Reason;
+                return true;
             }
         }
 
         private async Task RunActionAsync(string action)
         {
-            if (_submitting || _viewBroadcast == null) return;
-            var choice = _actionTarget.SelectedItem as TargetChoice;
-            int broadcastId = _viewBroadcast.broadcast_id;
-            int version = _viewBroadcast.version;
-            string reason = PromptReason(action.Replace('_', ' '));
-            if (reason == null)
+            if (_submitting) return;
+            if (_uncertainMutation != null)
             {
-                _status.Text = "An administrator reason is required.";
+                if (action == _uncertainAction) await RetryUncertainAsync();
                 return;
             }
+            if (_viewBroadcast == null) return;
+            var choice = _actionTarget.SelectedItem as TargetChoice;
+            int broadcastId = _viewBroadcast.broadcast_id;
+            int? targetId = choice?.Id;
+            var targets = _viewBroadcast.targets ?? new List<EmergencyTargetModel>();
+            var selectedTarget = targets.FirstOrDefault(t => targetId.HasValue && t.target_id == targetId.Value);
+            bool bulk = action == "RESOLVE_ALL" || action == "CANCEL_ALL";
+            string intent = action == "RESOLVE_ALL" ? "RESOLVE"
+                : action == "CANCEL_ALL" ? "CANCEL" : action;
+            var recoveryTargets = bulk
+                ? targets.Where(t => CanRecoverStop(t, intent)).ToList()
+                : CanRecoverStop(selectedTarget, intent)
+                    ? new List<EmergencyTargetModel> { selectedTarget }
+                    : new List<EmergencyTargetModel>();
+            bool normalTermination = bulk
+                ? _viewBroadcast.available_actions?.Contains(action) == true
+                : selectedTarget?.available_actions?.Contains(intent) == true;
+            if (!normalTermination && recoveryTargets.Count == 0)
+            {
+                _status.Text = "This action is no longer available. Refreshing the current emergency state.";
+                await RefreshDataAsync(false, true);
+                return;
+            }
+            string reason;
+            if (!PromptReason(action.Replace('_', ' '), recoveryTargets.Count > 0,
+                              out reason)) return;
+            string recoveryReason = reason.Length == 0
+                ? EmergencyService.SystemGeneratedStopRecoveryReason : reason;
             _submitting = true;
             UpdateOperationalActions();
-            int? targetId = choice?.Id;
-            var targetForStop = _viewBroadcast.targets?.FirstOrDefault(t =>
-                targetId.HasValue && t.target_id == targetId.Value);
-            var stopForRecovery = targetForStop?.commands?.FirstOrDefault(c => c.kind == "STOP" &&
-                (c.state == "REJECTED" || c.state == "UNKNOWN"));
-            long? stopId = stopForRecovery?.command_id;
             string requestKey = Guid.NewGuid().ToString("N");
+            int requestedRecoveries = 0;
+            int recoveryConflicts = 0;
             Func<Task> submit = async () =>
             {
-                switch (action)
+                requestedRecoveries = 0;
+                recoveryConflicts = 0;
+                if (normalTermination)
                 {
-                    case "HOLD": await _service.HoldAsync(broadcastId, version, reason, requestKey); break;
-                    case "RESUME": await _service.ResumeAsync(broadcastId, version, reason, requestKey); break;
-                    case "CORRECTION":
-                        await _service.PrepareCorrectionAsync(broadcastId, version, reason, requestKey);
-                        _correctionSourceId = broadcastId;
-                        break;
-                    case "RESOLVE_ALL":
-                        await _service.ResolveAllAsync(broadcastId, reason, requestKey); break;
-                    case "RESOLVE":
+                    if (action == "RESOLVE_ALL")
+                        await _service.ResolveAllAsync(broadcastId, reason, requestKey);
+                    else if (action == "CANCEL_ALL")
+                        await _service.CancelAllAsync(broadcastId, reason, requestKey);
+                    else
+                    {
                         if (!targetId.HasValue) throw new InvalidOperationException("Select a target.");
-                        await _service.ResolveAsync(broadcastId, targetId.Value, reason, requestKey);
-                        break;
-                    case "CANCEL":
-                        if (!targetId.HasValue) throw new InvalidOperationException("Select a target.");
-                        await _service.CancelAsync(broadcastId, targetId.Value, reason, requestKey);
-                        break;
-                    case "RECOVER_STOP":
-                        if (!stopId.HasValue) throw new InvalidOperationException("Select a rejected STOP.");
-                        await _service.RecoverStopAsync(stopId.Value, reason, requestKey);
-                        break;
+                        if (action == "RESOLVE")
+                            await _service.ResolveAsync(broadcastId, targetId.Value, reason, requestKey);
+                        else if (action == "CANCEL")
+                            await _service.CancelAsync(broadcastId, targetId.Value, reason, requestKey);
+                    }
+                }
+                foreach (var target in recoveryTargets)
+                {
+                    var stop = target.commands.First(c => c.kind == "STOP");
+                    try
+                    {
+                        await _service.RecoverStopAsync(stop.command_id, recoveryReason,
+                            requestKey + "-stop-" + target.target_id);
+                        requestedRecoveries++;
+                    }
+                    catch (ApiException error) when (error.StatusCode == HttpStatusCode.Conflict)
+                    {
+                        recoveryConflicts++;
+                    }
                 }
             };
             string completion;
+            Exception failure = null;
             try
             {
                 await submit();
-                completion = action.Replace('_', ' ') + " accepted; verifying current target state.";
+                completion = recoveryTargets.Count > 0
+                    ? requestedRecoveries + " termination attempt(s) requested; " +
+                      recoveryConflicts + " no longer eligible. Waiting for verified Room Node confirmation."
+                    : action.Replace('_', ' ') + " accepted; verifying current target state.";
             }
             catch (Exception error)
             {
-                if (IsUncertain(error)) _uncertainMutation = submit;
+                failure = error;
+                if (IsUncertain(error))
+                {
+                    _uncertainMutation = submit;
+                    _uncertainAction = action;
+                }
                 completion = ErrorText(error) + (_uncertainMutation == null
                     ? " Current state will be refreshed." :
-                    " Outcome uncertain. Check history, then use Retry uncertain request with the same key.");
+                    " Outcome uncertain. Retrying once with the same request key.");
             }
             finally
             {
@@ -924,6 +979,11 @@ namespace OccupancyMonitor.Forms
                 UpdateOperationalActions();
             }
             if (!IsDisposed && !Disposing) _status.Text = completion;
+            if (failure != null && !IsUncertain(failure) && !IsDisposed && !Disposing)
+                MessageBox.Show(FindForm(), completion, "Emergency action was not accepted",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (_uncertainMutation != null && !IsDisposed && !Disposing)
+                await RetryUncertainAsync();
         }
 
         private async Task RetryUncertainAsync()
@@ -937,13 +997,19 @@ namespace OccupancyMonitor.Forms
             {
                 await retry();
                 _uncertainMutation = null;
+                _uncertainAction = null;
                 completion = "Original operation confirmed. Refreshing authoritative state.";
             }
             catch (Exception error)
             {
-                if (!IsUncertain(error)) _uncertainMutation = null;
+                if (!IsUncertain(error))
+                {
+                    _uncertainMutation = null;
+                    _uncertainAction = null;
+                }
                 completion = ErrorText(error) + (_uncertainMutation == null
-                    ? " Review the current state." : " Outcome still uncertain; the original key is retained.");
+                    ? " Review the current state." :
+                    " Outcome still uncertain. Use the same action again to check the original request.");
             }
             finally
             {
@@ -959,6 +1025,32 @@ namespace OccupancyMonitor.Forms
             var api = error as ApiException;
             if (api != null) return (int)api.StatusCode >= 500;
             return error is HttpRequestException || error is TaskCanceledException;
+        }
+
+        private static string LifecycleStatus(EmergencyBroadcastModel item)
+        {
+            if (item.targets == null && !string.IsNullOrWhiteSpace(item.lifecycle_status))
+                return item.lifecycle_status;
+            var targets = item.targets;
+            if (targets != null && targets.Count > 0)
+            {
+                if (targets.All(t => t.reservation_state == "RELEASED"))
+                    return targets.All(t => t.final_outcome == "CANCELLED") ? "Cancelled"
+                        : targets.All(t => t.final_outcome == "RESOLVED") ? "Resolved" : "Completed";
+                if (targets.Any(t => t.intent != null && t.commands != null &&
+                    t.commands.Any(c => c.kind == "STOP" &&
+                        (c.state == "UNKNOWN" || c.state == "REJECTED"))))
+                    return "Termination unconfirmed";
+                if (targets.Any(t => t.intent != null)) return "Termination pending";
+                if (targets.Any(t => t.commands != null && t.commands.Any(c => c.kind == "ALERT" &&
+                    (c.state == "UNKNOWN" || c.state == "REJECTED"))))
+                    return "Delivery unconfirmed";
+                if (targets.Any(t => t.delivery_status == "ACKNOWLEDGED"))
+                    return "Emergency active";
+            }
+            if (item.termination_pending_count > 0) return "Termination pending";
+            if (item.unresolved_count == 0) return "Resolved";
+            return "Awaiting delivery";
         }
 
         private static string DeliveryStatus(List<EmergencyTargetModel> targets)

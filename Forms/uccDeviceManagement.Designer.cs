@@ -36,6 +36,8 @@ namespace OccupancyMonitor.Forms
             this.btnCancel = new System.Windows.Forms.Button();
             this.btnSave = new System.Windows.Forms.Button();
             this.btnDelete = new System.Windows.Forms.Button();
+            this._detailsButton = new System.Windows.Forms.Button();
+            this._provisioningButton = new System.Windows.Forms.Button();
             this.btnEdit = new System.Windows.Forms.Button();
             this.btnAdd = new System.Windows.Forms.Button();
             this.dgvDevices = new Krypton.Toolkit.KryptonDataGridView();
@@ -134,13 +136,35 @@ namespace OccupancyMonitor.Forms
             // 
             // btnDelete
             // 
-            this.btnDelete.Location = new System.Drawing.Point(757, 462);
+            this.btnDelete.Location = new System.Drawing.Point(757, 558);
             this.btnDelete.Name = "btnDelete";
             this.btnDelete.Size = new System.Drawing.Size(276, 36);
             this.btnDelete.TabIndex = 28;
             this.btnDelete.Text = "Delete";
             this.btnDelete.UseVisualStyleBackColor = true;
             this.btnDelete.Click += new System.EventHandler(this.btnDelete_Click_1);
+            // _detailsButton
+            this._detailsButton.BackColor = System.Drawing.Color.FromArgb(240, 244, 247);
+            this._detailsButton.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(190, 202, 212);
+            this._detailsButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this._detailsButton.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this._detailsButton.ForeColor = System.Drawing.Color.FromArgb(43, 58, 71);
+            this._detailsButton.Location = new System.Drawing.Point(757, 462);
+            this._detailsButton.Name = "_detailsButton";
+            this._detailsButton.Size = new System.Drawing.Size(276, 36);
+            this._detailsButton.Text = "View Details";
+            this._detailsButton.UseVisualStyleBackColor = false;
+            // _provisioningButton
+            this._provisioningButton.BackColor = System.Drawing.Color.FromArgb(240, 244, 247);
+            this._provisioningButton.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(190, 202, 212);
+            this._provisioningButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this._provisioningButton.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this._provisioningButton.ForeColor = System.Drawing.Color.FromArgb(43, 58, 71);
+            this._provisioningButton.Location = new System.Drawing.Point(757, 510);
+            this._provisioningButton.Name = "_provisioningButton";
+            this._provisioningButton.Size = new System.Drawing.Size(276, 36);
+            this._provisioningButton.Text = "Set Up Device";
+            this._provisioningButton.UseVisualStyleBackColor = false;
             // 
             // btnEdit
             // 
@@ -421,6 +445,8 @@ namespace OccupancyMonitor.Forms
             this.Controls.Add(this.btnCancel);
             this.Controls.Add(this.btnSave);
             this.Controls.Add(this.btnDelete);
+            this.Controls.Add(this._detailsButton);
+            this.Controls.Add(this._provisioningButton);
             this.Controls.Add(this.btnEdit);
             this.Controls.Add(this.btnAdd);
             this.Name = "uccDeviceManagement";
@@ -445,6 +471,8 @@ namespace OccupancyMonitor.Forms
         private System.Windows.Forms.Button btnCancel;
         private System.Windows.Forms.Button btnSave;
         private System.Windows.Forms.Button btnDelete;
+        private System.Windows.Forms.Button _detailsButton;
+        private System.Windows.Forms.Button _provisioningButton;
         private System.Windows.Forms.Button btnEdit;
         private System.Windows.Forms.Button btnAdd;
         private Krypton.Toolkit.KryptonDataGridView dgvDevices;

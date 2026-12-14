@@ -20,6 +20,9 @@ namespace OccupancyMonitor.Models
 
         [JsonPropertyName("generated_at")]
         public DateTimeOffset? GeneratedAt { get; set; }
+
+        [JsonPropertyName("heartbeat_timeout_seconds")]
+        public int? HeartbeatTimeoutSeconds { get; set; }
     }
 
     public sealed class DashboardRoomCountsDto

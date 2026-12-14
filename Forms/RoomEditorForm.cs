@@ -15,12 +15,14 @@ namespace OccupancyMonitor.Forms
         {
             InitializeComponent();
             Text = "Add Room";
+            lblTitle.Text = Text;
             FormClosing += RoomEditorForm_FormClosing;
         }
 
         public RoomEditorForm(RoomModel room) : this()
         {
             Text = room == null ? "Add Room" : "Edit Room";
+            lblTitle.Text = Text;
             _originalRoom = room;
             _isActive.Checked = room == null || room.is_active;
             if (room != null) { _roomNumber.Text = room.room_number; _roomName.Text = room.room_name; }

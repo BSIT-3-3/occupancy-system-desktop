@@ -59,8 +59,7 @@ namespace OccupancyMonitor.Forms
             _refreshTimer = new Timer { Interval = 30000 };
             _refreshTimer.Tick += async (sender, args) =>
             {
-                if (Visible && (_realtimeService == null || !_realtimeService.IsConnected))
-                    await RefreshDataAsync();
+                if (Visible) await RefreshDataAsync();
             };
             VisibleChanged += (sender, args) =>
             {
@@ -72,6 +71,7 @@ namespace OccupancyMonitor.Forms
                 _realtimeService.AssistanceCreated += RealtimeService_AssistanceChanged;
                 _realtimeService.AssistanceUpdated += RealtimeService_AssistanceChanged;
                 _realtimeService.NotificationCreated += RealtimeService_NotificationCreated;
+                _realtimeService.DeviceStatusChanged += RealtimeService_DeviceStatusChanged;
                 _realtimeService.ConnectionRestored += RealtimeService_ConnectionRestored;
                 _realtimeService.StateChanged += RealtimeService_StateChanged;
             }
@@ -86,6 +86,7 @@ namespace OccupancyMonitor.Forms
                     _realtimeService.AssistanceCreated -= RealtimeService_AssistanceChanged;
                     _realtimeService.AssistanceUpdated -= RealtimeService_AssistanceChanged;
                     _realtimeService.NotificationCreated -= RealtimeService_NotificationCreated;
+                    _realtimeService.DeviceStatusChanged -= RealtimeService_DeviceStatusChanged;
                     _realtimeService.ConnectionRestored -= RealtimeService_ConnectionRestored;
                     _realtimeService.StateChanged -= RealtimeService_StateChanged;
                 }
@@ -136,14 +137,18 @@ namespace OccupancyMonitor.Forms
                         !summary.RoomCounts.TotalCount.HasValue ||
                         !summary.RoomCounts.AvailableCount.HasValue ||
                         !summary.RoomCounts.OccupiedCount.HasValue ||
-                        !summary.AssistanceCounts.ActiveCount.HasValue)
+                        !summary.AssistanceCounts.ActiveCount.HasValue ||
+                        !summary.GeneratedAt.HasValue ||
+                        !summary.HeartbeatTimeoutSeconds.HasValue ||
+                        summary.HeartbeatTimeoutSeconds.Value <= 0)
                         throw new InvalidOperationException("The dashboard summary response is incomplete.");
 
                     cardTotal.MetricValue = summary.RoomCounts.TotalCount.Value.ToString();
                     cardAvailable.MetricValue = summary.RoomCounts.AvailableCount.Value.ToString();
                     cardOccupied.MetricValue = summary.RoomCounts.OccupiedCount.Value.ToString();
                     cardAssistance.MetricValue = summary.AssistanceCounts.ActiveCount.Value.ToString();
-                    RenderRooms(summary.Rooms);
+                    RenderRooms(summary.Rooms, summary.GeneratedAt.Value,
+                        TimeSpan.FromSeconds(summary.HeartbeatTimeoutSeconds.Value));
                     lblPageDescription.Text = "Current room occupancy and system activity";
                     _hasSummaryData = true;
                     Trace.TraceInformation("Dashboard summary REST refresh completed.");
@@ -157,6 +162,13 @@ namespace OccupancyMonitor.Forms
                         ShowSummaryUnavailable();
                         ShowRoomMessage("Rooms unavailable");
                         lblPageDescription.Text = "Dashboard summary unavailable. Open this page again to retry.";
+                    }
+                    else
+                    {
+                        foreach (DashboardRoomCard card in new[] {
+                            roomCard1, roomCard2, roomCard3, roomCard4, roomCard5 })
+                            if (card.Visible) card.SetConnectivityUnavailable();
+                        lblPageDescription.Text = "Room Node connection status is temporarily unavailable";
                     }
                 }
 
@@ -204,6 +216,12 @@ namespace OccupancyMonitor.Forms
             QueueRealtimeRefresh();
         }
 
+        private void RealtimeService_DeviceStatusChanged(object sender,
+            RealtimeEventReceivedEventArgs<DeviceStatusChangedData> args)
+        {
+            QueueRealtimeRefresh();
+        }
+
         private void RealtimeService_ConnectionRestored(object sender,
             RealtimeConnectionRestoredEventArgs args)
         {
@@ -212,7 +230,11 @@ namespace OccupancyMonitor.Forms
         }
 
         private void RealtimeService_StateChanged(object sender,
-            RealtimeConnectionStateChangedEventArgs args) { UpdateFallbackTimer(); }
+            RealtimeConnectionStateChangedEventArgs args)
+        {
+            UpdateFallbackTimer();
+            QueueRealtimeRefresh();
+        }
 
         private void QueueRealtimeRefresh()
         {
@@ -249,7 +271,7 @@ namespace OccupancyMonitor.Forms
                 catch (InvalidOperationException) { }
                 return;
             }
-            if (Visible && (_realtimeService == null || !_realtimeService.IsConnected))
+            if (Visible)
                 _refreshTimer.Start();
             else
                 _refreshTimer.Stop();
@@ -263,7 +285,8 @@ namespace OccupancyMonitor.Forms
             cardAssistance.MetricValue = "--";
         }
 
-        private void RenderRooms(IEnumerable<RoomModel> rooms)
+        private void RenderRooms(IEnumerable<RoomModel> rooms,
+            DateTimeOffset serverNow, TimeSpan heartbeatTimeout)
         {
             DashboardRoomCard[] cards = { roomCard1, roomCard2, roomCard3, roomCard4, roomCard5 };
             RoomModel[] visibleRooms = rooms
@@ -274,7 +297,8 @@ namespace OccupancyMonitor.Forms
             for (int index = 0; index < cards.Length; index++)
             {
                 cards[index].Visible = index < visibleRooms.Length;
-                if (index < visibleRooms.Length) cards[index].SetRoom(visibleRooms[index]);
+                if (index < visibleRooms.Length)
+                    cards[index].SetRoom(visibleRooms[index], serverNow, heartbeatTimeout);
             }
             if (visibleRooms.Length == 0) ShowRoomMessage("No active rooms");
         }

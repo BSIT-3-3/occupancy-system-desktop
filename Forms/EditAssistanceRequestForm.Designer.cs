@@ -80,7 +80,9 @@ namespace OccupancyMonitor.Forms
             this.actions.Name = "actions";
             // btnSave
             this.btnSave.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
+            this.btnSave.FlatAppearance.BorderSize = 0;
             this.btnSave.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSave.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnSave.ForeColor = System.Drawing.Color.White;
             this.btnSave.Name = "btnSave";
             this.btnSave.Size = new System.Drawing.Size(105, 32);
@@ -88,6 +90,11 @@ namespace OccupancyMonitor.Forms
             this.btnSave.UseVisualStyleBackColor = false;
             this.btnSave.Click += new System.EventHandler(this.btnSave_Click);
             // btnCancel
+            this.btnCancel.BackColor = System.Drawing.Color.FromArgb(240, 244, 247);
+            this.btnCancel.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(190, 202, 212);
+            this.btnCancel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnCancel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnCancel.ForeColor = System.Drawing.Color.FromArgb(43, 58, 71);
             this.btnCancel.Name = "btnCancel";
             this.btnCancel.Size = new System.Drawing.Size(90, 32);
             this.btnCancel.Text = "Cancel";
@@ -103,8 +110,10 @@ namespace OccupancyMonitor.Forms
             this.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.MinimumSize = new System.Drawing.Size(480, 320);
             this.Name = "EditAssistanceRequestForm";
+            this.ShowIcon = false;
+            this.ShowInTaskbar = false;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-            this.Text = "Edit Assistance Request";
+            this.Text = "Edit Assistance Notes";
             this.layout.ResumeLayout(false);
             this.layout.PerformLayout();
             this.actions.ResumeLayout(false);
