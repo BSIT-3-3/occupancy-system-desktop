@@ -40,7 +40,7 @@
             this.kbtnEmergency = new Krypton.Toolkit.KryptonButton();
             this.kbtnUserManagement = new Krypton.Toolkit.KryptonButton();
             this.kpl = new Krypton.Toolkit.KryptonPanel();
-            this.lblBrand = new System.Windows.Forms.Label();
+            this.navLogo = new System.Windows.Forms.PictureBox();
             this.tsTop = new System.Windows.Forms.ToolStrip();
             this._breadcrumb = new System.Windows.Forms.ToolStripLabel();
             this._notificationCountLabel = new System.Windows.Forms.ToolStripLabel();
@@ -65,6 +65,7 @@
             this.flpNavigation.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pnlThingsSubmenu)).BeginInit();
             this.pnlThingsSubmenu.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.navLogo)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.kpl)).BeginInit();
             this.tsTop.SuspendLayout();
             this._notificationPopup.SuspendLayout();
@@ -426,19 +427,20 @@
             // kpl
             // 
             this.kpl.Dock = System.Windows.Forms.DockStyle.Top;
-            this.kpl.Controls.Add(this.lblBrand);
+            this.kpl.Controls.Add(this.navLogo);
             this.kpl.Location = new System.Drawing.Point(0, 0);
             this.kpl.Name = "kpl";
-            this.kpl.StateCommon.Color1 = System.Drawing.Color.FromArgb(39, 60, 78);
+            this.kpl.StateCommon.Color1 = System.Drawing.Color.White;
             this.kpl.Size = new System.Drawing.Size(187, 124);
             this.kpl.TabIndex = 0;
-            // lblBrand
-            this.lblBrand.Font = new System.Drawing.Font("Segoe UI", 13F, System.Drawing.FontStyle.Bold);
-            this.lblBrand.ForeColor = System.Drawing.Color.White;
-            this.lblBrand.Location = new System.Drawing.Point(18, 27);
-            this.lblBrand.Name = "lblBrand";
-            this.lblBrand.Size = new System.Drawing.Size(154, 66);
-            this.lblBrand.Text = "ROOM OCCUPANCY\r\nMONITORING";
+            // navLogo
+            this.navLogo.BackColor = System.Drawing.Color.White;
+            this.navLogo.Image = global::OccupancyMonitor.Properties.Resources.OccupancyMonitorLogo;
+            this.navLogo.Location = new System.Drawing.Point(8, 18);
+            this.navLogo.Name = "navLogo";
+            this.navLogo.Size = new System.Drawing.Size(171, 88);
+            this.navLogo.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.navLogo.TabStop = false;
             // 
             // tsTop
             // 
@@ -628,6 +630,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.pnlThingsSubmenu)).EndInit();
             this.pnlThingsSubmenu.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.kpl)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.navLogo)).EndInit();
             this.tsTop.ResumeLayout(false);
             this.tsTop.PerformLayout();
             this._notificationPopup.ResumeLayout(false);
@@ -642,7 +645,7 @@
         #endregion
         private Krypton.Toolkit.KryptonPanel kplNavBar;
         private Krypton.Toolkit.KryptonPanel kpl;
-        private System.Windows.Forms.Label lblBrand;
+        private System.Windows.Forms.PictureBox navLogo;
         private System.Windows.Forms.ToolStrip tsTop;
         private System.Windows.Forms.ToolStripLabel _breadcrumb;
         private System.Windows.Forms.ToolStripButton _notificationBell;

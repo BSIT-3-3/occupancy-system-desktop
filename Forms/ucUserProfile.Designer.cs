@@ -40,6 +40,7 @@ namespace OccupancyMonitor.Forms
             this.btnReject = new System.Windows.Forms.Button();
             this.btnActivate = new System.Windows.Forms.Button();
             this.btnDeactivate = new System.Windows.Forms.Button();
+            this.btnDelete = new System.Windows.Forms.Button();
             this.btnCancel = new System.Windows.Forms.Button();
             this.btnSave = new System.Windows.Forms.Button();
             this.txtContactNumber = new Krypton.Toolkit.KryptonTextBox();
@@ -133,6 +134,7 @@ namespace OccupancyMonitor.Forms
             this.groupBox1.Controls.Add(this.btnReject);
             this.groupBox1.Controls.Add(this.btnActivate);
             this.groupBox1.Controls.Add(this.btnDeactivate);
+            this.groupBox1.Controls.Add(this.btnDelete);
             this.groupBox1.Controls.Add(this.txtContactNumber);
             this.groupBox1.Controls.Add(this.txtLastName);
             this.groupBox1.Controls.Add(this.txtMiddleName);
@@ -181,6 +183,12 @@ namespace OccupancyMonitor.Forms
             this.btnDeactivate.Size = new System.Drawing.Size(132, 36);
             this.btnDeactivate.Text = "Deactivate";
             this.btnDeactivate.Click += new System.EventHandler(this.DeactivateButton_Click);
+            this.btnDelete.Location = new System.Drawing.Point(18, 554);
+            this.btnDelete.Name = "btnDelete";
+            this.btnDelete.Size = new System.Drawing.Size(276, 36);
+            this.btnDelete.TabIndex = 12;
+            this.btnDelete.Text = "Delete User";
+            this.btnDelete.Click += new System.EventHandler(this.DeleteButton_Click);
             // 
             // btnCancel
             // 
@@ -519,6 +527,13 @@ namespace OccupancyMonitor.Forms
             this.btnDeactivate.FlatAppearance.BorderSize = 0;
             this.btnDeactivate.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnDeactivate.UseVisualStyleBackColor = false;
+            this.btnDelete.BackColor = System.Drawing.Color.FromArgb(164, 63, 70);
+            this.btnDelete.ForeColor = System.Drawing.Color.White;
+            this.btnDelete.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnDelete.FlatAppearance.BorderSize = 0;
+            this.btnDelete.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnDelete.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnDelete.UseVisualStyleBackColor = false;
             this.btnEdit.BackColor = System.Drawing.Color.FromArgb(45, 96, 126);
             this.btnEdit.ForeColor = System.Drawing.Color.FromArgb(255, 255, 255);
             this.btnEdit.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
@@ -590,6 +605,7 @@ namespace OccupancyMonitor.Forms
         private System.Windows.Forms.Button btnReject;
         private System.Windows.Forms.Button btnActivate;
         private System.Windows.Forms.Button btnDeactivate;
+        private System.Windows.Forms.Button btnDelete;
         private Krypton.Toolkit.KryptonTextBox txtContactNumber;
         private Krypton.Toolkit.KryptonTextBox txtLastName;
         private Krypton.Toolkit.KryptonTextBox txtMiddleName;

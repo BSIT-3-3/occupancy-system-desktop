@@ -15,11 +15,10 @@ namespace OccupancyMonitor.Forms
         private void InitializeComponent()
         {
             this.brandPanel = new System.Windows.Forms.Panel();
-            this.brandEyebrow = new System.Windows.Forms.Label();
-            this.brandTitle = new System.Windows.Forms.Label();
             this.brandSubtitle = new System.Windows.Forms.Label();
             this.brandFooter = new System.Windows.Forms.Label();
             this.formPanel = new System.Windows.Forms.Panel();
+            this.brandLogo = new System.Windows.Forms.PictureBox();
             this.headingLabel = new System.Windows.Forms.Label();
             this.subtitleLabel = new System.Windows.Forms.Label();
             this.firstNameLabel = new System.Windows.Forms.Label();
@@ -44,43 +43,24 @@ namespace OccupancyMonitor.Forms
             this.loginLink = new System.Windows.Forms.LinkLabel();
             this.brandPanel.SuspendLayout();
             this.formPanel.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.brandLogo)).BeginInit();
             this.SuspendLayout();
             //
             // brandPanel
             //
             this.brandPanel.BackColor = System.Drawing.Color.FromArgb(39, 60, 78);
-            this.brandPanel.Controls.Add(this.brandEyebrow);
-            this.brandPanel.Controls.Add(this.brandTitle);
             this.brandPanel.Controls.Add(this.brandSubtitle);
             this.brandPanel.Controls.Add(this.brandFooter);
             this.brandPanel.Location = new System.Drawing.Point(0, 0);
             this.brandPanel.Name = "brandPanel";
-            this.brandPanel.Size = new System.Drawing.Size(300, 600);
+            this.brandPanel.Size = new System.Drawing.Size(300, 680);
             this.brandPanel.TabIndex = 0;
-            //
-            // brandEyebrow
-            //
-            this.brandEyebrow.AutoSize = true;
-            this.brandEyebrow.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.brandEyebrow.ForeColor = System.Drawing.Color.FromArgb(199, 220, 232);
-            this.brandEyebrow.Location = new System.Drawing.Point(34, 120);
-            this.brandEyebrow.Name = "brandEyebrow";
-            this.brandEyebrow.Text = "ROOM OCCUPANCY";
-            //
-            // brandTitle
-            //
-            this.brandTitle.Font = new System.Drawing.Font("Segoe UI", 22F, System.Drawing.FontStyle.Bold);
-            this.brandTitle.ForeColor = System.Drawing.Color.White;
-            this.brandTitle.Location = new System.Drawing.Point(31, 154);
-            this.brandTitle.Name = "brandTitle";
-            this.brandTitle.Size = new System.Drawing.Size(238, 104);
-            this.brandTitle.Text = "Monitoring\r\nSystem";
             //
             // brandSubtitle
             //
             this.brandSubtitle.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.brandSubtitle.ForeColor = System.Drawing.Color.FromArgb(220, 232, 239);
-            this.brandSubtitle.Location = new System.Drawing.Point(34, 278);
+            this.brandSubtitle.Location = new System.Drawing.Point(34, 230);
             this.brandSubtitle.Name = "brandSubtitle";
             this.brandSubtitle.Size = new System.Drawing.Size(228, 78);
             this.brandSubtitle.Text = "Create your account for a clear view of rooms, devices, and requests.";
@@ -90,13 +70,14 @@ namespace OccupancyMonitor.Forms
             this.brandFooter.AutoSize = true;
             this.brandFooter.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
             this.brandFooter.ForeColor = System.Drawing.Color.FromArgb(199, 220, 232);
-            this.brandFooter.Location = new System.Drawing.Point(34, 555);
+            this.brandFooter.Location = new System.Drawing.Point(34, 635);
             this.brandFooter.Name = "brandFooter";
             this.brandFooter.Text = "ADMINISTRATOR APPROVAL REQUIRED";
             //
             // formPanel
             //
             this.formPanel.BackColor = System.Drawing.Color.White;
+            this.formPanel.Controls.Add(this.brandLogo);
             this.formPanel.Controls.Add(this.headingLabel);
             this.formPanel.Controls.Add(this.subtitleLabel);
             this.formPanel.Controls.Add(this.firstNameLabel);
@@ -121,15 +102,25 @@ namespace OccupancyMonitor.Forms
             this.formPanel.Controls.Add(this.loginLink);
             this.formPanel.Location = new System.Drawing.Point(300, 0);
             this.formPanel.Name = "formPanel";
-            this.formPanel.Size = new System.Drawing.Size(660, 600);
+            this.formPanel.Size = new System.Drawing.Size(660, 680);
             this.formPanel.TabIndex = 1;
+            //
+            // brandLogo
+            //
+            this.brandLogo.BackColor = System.Drawing.Color.White;
+            this.brandLogo.Image = global::OccupancyMonitor.Properties.Resources.OccupancyMonitorLogo;
+            this.brandLogo.Location = new System.Drawing.Point(58, 8);
+            this.brandLogo.Name = "brandLogo";
+            this.brandLogo.Size = new System.Drawing.Size(538, 76);
+            this.brandLogo.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.brandLogo.TabStop = false;
             //
             // headingLabel
             //
             this.headingLabel.AutoSize = true;
             this.headingLabel.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
             this.headingLabel.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
-            this.headingLabel.Location = new System.Drawing.Point(54, 43);
+            this.headingLabel.Location = new System.Drawing.Point(54, 123);
             this.headingLabel.Name = "headingLabel";
             this.headingLabel.Text = "Create your account";
             //
@@ -138,7 +129,7 @@ namespace OccupancyMonitor.Forms
             this.subtitleLabel.AutoSize = true;
             this.subtitleLabel.Font = new System.Drawing.Font("Segoe UI", 9.5F);
             this.subtitleLabel.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
-            this.subtitleLabel.Location = new System.Drawing.Point(57, 87);
+            this.subtitleLabel.Location = new System.Drawing.Point(57, 167);
             this.subtitleLabel.Name = "subtitleLabel";
             this.subtitleLabel.Text = "Submit your details for administrator approval.";
             //
@@ -147,14 +138,14 @@ namespace OccupancyMonitor.Forms
             this.firstNameLabel.AutoSize = true;
             this.firstNameLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.firstNameLabel.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
-            this.firstNameLabel.Location = new System.Drawing.Point(58, 127);
+            this.firstNameLabel.Location = new System.Drawing.Point(58, 207);
             this.firstNameLabel.Name = "firstNameLabel";
             this.firstNameLabel.Text = "First name";
             //
             // txtFirstName
             //
             this.txtFirstName.AccessibleName = "First name";
-            this.txtFirstName.Location = new System.Drawing.Point(58, 149);
+            this.txtFirstName.Location = new System.Drawing.Point(58, 229);
             this.txtFirstName.MaxLength = 50;
             this.txtFirstName.Name = "txtFirstName";
             this.txtFirstName.Size = new System.Drawing.Size(259, 35);
@@ -166,14 +157,14 @@ namespace OccupancyMonitor.Forms
             this.lastNameLabel.AutoSize = true;
             this.lastNameLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.lastNameLabel.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
-            this.lastNameLabel.Location = new System.Drawing.Point(337, 127);
+            this.lastNameLabel.Location = new System.Drawing.Point(337, 207);
             this.lastNameLabel.Name = "lastNameLabel";
             this.lastNameLabel.Text = "Last name";
             //
             // txtLastName
             //
             this.txtLastName.AccessibleName = "Last name";
-            this.txtLastName.Location = new System.Drawing.Point(337, 149);
+            this.txtLastName.Location = new System.Drawing.Point(337, 229);
             this.txtLastName.MaxLength = 50;
             this.txtLastName.Name = "txtLastName";
             this.txtLastName.Size = new System.Drawing.Size(259, 35);
@@ -185,14 +176,14 @@ namespace OccupancyMonitor.Forms
             this.middleNameLabel.AutoSize = true;
             this.middleNameLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.middleNameLabel.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
-            this.middleNameLabel.Location = new System.Drawing.Point(58, 205);
+            this.middleNameLabel.Location = new System.Drawing.Point(58, 285);
             this.middleNameLabel.Name = "middleNameLabel";
             this.middleNameLabel.Text = "Middle name (optional)";
             //
             // txtMiddleName
             //
             this.txtMiddleName.AccessibleName = "Middle name optional";
-            this.txtMiddleName.Location = new System.Drawing.Point(58, 227);
+            this.txtMiddleName.Location = new System.Drawing.Point(58, 307);
             this.txtMiddleName.MaxLength = 50;
             this.txtMiddleName.Name = "txtMiddleName";
             this.txtMiddleName.Size = new System.Drawing.Size(259, 35);
@@ -204,14 +195,14 @@ namespace OccupancyMonitor.Forms
             this.contactLabel.AutoSize = true;
             this.contactLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.contactLabel.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
-            this.contactLabel.Location = new System.Drawing.Point(337, 205);
+            this.contactLabel.Location = new System.Drawing.Point(337, 285);
             this.contactLabel.Name = "contactLabel";
             this.contactLabel.Text = "Contact number (optional)";
             //
             // txtContact
             //
             this.txtContact.AccessibleName = "Contact number optional";
-            this.txtContact.Location = new System.Drawing.Point(337, 227);
+            this.txtContact.Location = new System.Drawing.Point(337, 307);
             this.txtContact.MaxLength = 20;
             this.txtContact.Name = "txtContact";
             this.txtContact.Size = new System.Drawing.Size(259, 35);
@@ -223,14 +214,14 @@ namespace OccupancyMonitor.Forms
             this.usernameLabel.AutoSize = true;
             this.usernameLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.usernameLabel.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
-            this.usernameLabel.Location = new System.Drawing.Point(58, 283);
+            this.usernameLabel.Location = new System.Drawing.Point(58, 363);
             this.usernameLabel.Name = "usernameLabel";
             this.usernameLabel.Text = "Username";
             //
             // txtUsername
             //
             this.txtUsername.AccessibleName = "Username";
-            this.txtUsername.Location = new System.Drawing.Point(58, 305);
+            this.txtUsername.Location = new System.Drawing.Point(58, 385);
             this.txtUsername.MaxLength = 50;
             this.txtUsername.Name = "txtUsername";
             this.txtUsername.Size = new System.Drawing.Size(538, 35);
@@ -242,14 +233,14 @@ namespace OccupancyMonitor.Forms
             this.passwordLabel.AutoSize = true;
             this.passwordLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.passwordLabel.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
-            this.passwordLabel.Location = new System.Drawing.Point(58, 361);
+            this.passwordLabel.Location = new System.Drawing.Point(58, 441);
             this.passwordLabel.Name = "passwordLabel";
             this.passwordLabel.Text = "Password";
             //
             // txtPassword
             //
             this.txtPassword.AccessibleName = "Password";
-            this.txtPassword.Location = new System.Drawing.Point(58, 383);
+            this.txtPassword.Location = new System.Drawing.Point(58, 463);
             this.txtPassword.Name = "txtPassword";
             this.txtPassword.Size = new System.Drawing.Size(190, 35);
             this.txtPassword.StateCommon.Border.Rounding = 3F;
@@ -264,7 +255,7 @@ namespace OccupancyMonitor.Forms
             this.btnShowPassword.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnShowPassword.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnShowPassword.ForeColor = System.Drawing.Color.FromArgb(45, 96, 126);
-            this.btnShowPassword.Location = new System.Drawing.Point(254, 383);
+            this.btnShowPassword.Location = new System.Drawing.Point(254, 463);
             this.btnShowPassword.Name = "btnShowPassword";
             this.btnShowPassword.Size = new System.Drawing.Size(63, 35);
             this.btnShowPassword.TabIndex = 6;
@@ -277,14 +268,14 @@ namespace OccupancyMonitor.Forms
             this.confirmLabel.AutoSize = true;
             this.confirmLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.confirmLabel.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
-            this.confirmLabel.Location = new System.Drawing.Point(337, 361);
+            this.confirmLabel.Location = new System.Drawing.Point(337, 441);
             this.confirmLabel.Name = "confirmLabel";
             this.confirmLabel.Text = "Confirm password";
             //
             // txtConfirmPassword
             //
             this.txtConfirmPassword.AccessibleName = "Confirm password";
-            this.txtConfirmPassword.Location = new System.Drawing.Point(337, 383);
+            this.txtConfirmPassword.Location = new System.Drawing.Point(337, 463);
             this.txtConfirmPassword.Name = "txtConfirmPassword";
             this.txtConfirmPassword.Size = new System.Drawing.Size(190, 35);
             this.txtConfirmPassword.StateCommon.Border.Rounding = 3F;
@@ -299,7 +290,7 @@ namespace OccupancyMonitor.Forms
             this.btnShowConfirm.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnShowConfirm.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnShowConfirm.ForeColor = System.Drawing.Color.FromArgb(45, 96, 126);
-            this.btnShowConfirm.Location = new System.Drawing.Point(533, 383);
+            this.btnShowConfirm.Location = new System.Drawing.Point(533, 463);
             this.btnShowConfirm.Name = "btnShowConfirm";
             this.btnShowConfirm.Size = new System.Drawing.Size(63, 35);
             this.btnShowConfirm.TabIndex = 8;
@@ -312,7 +303,7 @@ namespace OccupancyMonitor.Forms
             this.passwordHint.AutoSize = true;
             this.passwordHint.Font = new System.Drawing.Font("Segoe UI", 8.5F);
             this.passwordHint.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
-            this.passwordHint.Location = new System.Drawing.Point(58, 425);
+            this.passwordHint.Location = new System.Drawing.Point(58, 505);
             this.passwordHint.Name = "passwordHint";
             this.passwordHint.Text = "Use at least 8 characters.";
             //
@@ -320,7 +311,7 @@ namespace OccupancyMonitor.Forms
             //
             this.feedbackLabel.Font = new System.Drawing.Font("Segoe UI", 8.5F);
             this.feedbackLabel.ForeColor = System.Drawing.Color.FromArgb(164, 63, 70);
-            this.feedbackLabel.Location = new System.Drawing.Point(58, 447);
+            this.feedbackLabel.Location = new System.Drawing.Point(58, 527);
             this.feedbackLabel.Name = "feedbackLabel";
             this.feedbackLabel.Size = new System.Drawing.Size(538, 21);
             this.feedbackLabel.Text = "";
@@ -335,7 +326,7 @@ namespace OccupancyMonitor.Forms
             this.btnRegister.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRegister.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnRegister.ForeColor = System.Drawing.Color.White;
-            this.btnRegister.Location = new System.Drawing.Point(58, 480);
+            this.btnRegister.Location = new System.Drawing.Point(58, 560);
             this.btnRegister.Name = "btnRegister";
             this.btnRegister.Size = new System.Drawing.Size(538, 42);
             this.btnRegister.TabIndex = 9;
@@ -351,7 +342,7 @@ namespace OccupancyMonitor.Forms
             this.loginLink.LinkArea = new System.Windows.Forms.LinkArea(25, 5);
             this.loginLink.LinkBehavior = System.Windows.Forms.LinkBehavior.HoverUnderline;
             this.loginLink.LinkColor = System.Drawing.Color.FromArgb(45, 96, 126);
-            this.loginLink.Location = new System.Drawing.Point(214, 548);
+            this.loginLink.Location = new System.Drawing.Point(214, 628);
             this.loginLink.Name = "loginLink";
             this.loginLink.TabIndex = 10;
             this.loginLink.Text = "Already have an account? Login";
@@ -364,7 +355,7 @@ namespace OccupancyMonitor.Forms
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.White;
-            this.ClientSize = new System.Drawing.Size(960, 600);
+            this.ClientSize = new System.Drawing.Size(960, 680);
             this.Controls.Add(this.formPanel);
             this.Controls.Add(this.brandPanel);
             this.Font = new System.Drawing.Font("Segoe UI", 9F);
@@ -379,17 +370,17 @@ namespace OccupancyMonitor.Forms
             this.brandPanel.PerformLayout();
             this.formPanel.ResumeLayout(false);
             this.formPanel.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.brandLogo)).EndInit();
             this.ResumeLayout(false);
         }
 
         #endregion
 
         private System.Windows.Forms.Panel brandPanel;
-        private System.Windows.Forms.Label brandEyebrow;
-        private System.Windows.Forms.Label brandTitle;
         private System.Windows.Forms.Label brandSubtitle;
         private System.Windows.Forms.Label brandFooter;
         private System.Windows.Forms.Panel formPanel;
+        private System.Windows.Forms.PictureBox brandLogo;
         private System.Windows.Forms.Label headingLabel;
         private System.Windows.Forms.Label subtitleLabel;
         private System.Windows.Forms.Label firstNameLabel;

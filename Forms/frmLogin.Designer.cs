@@ -15,11 +15,10 @@ namespace WindowsFormsApp1
         private void InitializeComponent()
         {
             this.brandPanel = new System.Windows.Forms.Panel();
-            this.brandEyebrow = new System.Windows.Forms.Label();
-            this.brandTitle = new System.Windows.Forms.Label();
             this.brandSubtitle = new System.Windows.Forms.Label();
             this.brandFooter = new System.Windows.Forms.Label();
             this.signInPanel = new System.Windows.Forms.Panel();
+            this.brandLogo = new System.Windows.Forms.PictureBox();
             this.welcomeTitle = new System.Windows.Forms.Label();
             this.welcomeSubtitle = new System.Windows.Forms.Label();
             this.usernameLabel = new System.Windows.Forms.Label();
@@ -31,43 +30,24 @@ namespace WindowsFormsApp1
             this.registerLink = new System.Windows.Forms.LinkLabel();
             this.brandPanel.SuspendLayout();
             this.signInPanel.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.brandLogo)).BeginInit();
             this.SuspendLayout();
             //
             // brandPanel
             //
             this.brandPanel.BackColor = System.Drawing.Color.FromArgb(39, 60, 78);
-            this.brandPanel.Controls.Add(this.brandEyebrow);
-            this.brandPanel.Controls.Add(this.brandTitle);
             this.brandPanel.Controls.Add(this.brandSubtitle);
             this.brandPanel.Controls.Add(this.brandFooter);
             this.brandPanel.Location = new System.Drawing.Point(0, 0);
             this.brandPanel.Name = "brandPanel";
-            this.brandPanel.Size = new System.Drawing.Size(290, 470);
+            this.brandPanel.Size = new System.Drawing.Size(290, 535);
             this.brandPanel.TabIndex = 0;
-            //
-            // brandEyebrow
-            //
-            this.brandEyebrow.AutoSize = true;
-            this.brandEyebrow.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.brandEyebrow.ForeColor = System.Drawing.Color.FromArgb(199, 220, 232);
-            this.brandEyebrow.Location = new System.Drawing.Point(33, 85);
-            this.brandEyebrow.Name = "brandEyebrow";
-            this.brandEyebrow.Text = "ROOM OCCUPANCY";
-            //
-            // brandTitle
-            //
-            this.brandTitle.Font = new System.Drawing.Font("Segoe UI", 22F, System.Drawing.FontStyle.Bold);
-            this.brandTitle.ForeColor = System.Drawing.Color.White;
-            this.brandTitle.Location = new System.Drawing.Point(30, 119);
-            this.brandTitle.Name = "brandTitle";
-            this.brandTitle.Size = new System.Drawing.Size(234, 104);
-            this.brandTitle.Text = "Monitoring\r\nSystem";
             //
             // brandSubtitle
             //
             this.brandSubtitle.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.brandSubtitle.ForeColor = System.Drawing.Color.FromArgb(220, 232, 239);
-            this.brandSubtitle.Location = new System.Drawing.Point(33, 241);
+            this.brandSubtitle.Location = new System.Drawing.Point(33, 205);
             this.brandSubtitle.Name = "brandSubtitle";
             this.brandSubtitle.Size = new System.Drawing.Size(218, 69);
             this.brandSubtitle.Text = "Room status, assistance, and emergency control in one place.";
@@ -78,13 +58,14 @@ namespace WindowsFormsApp1
             this.brandFooter.AutoSize = true;
             this.brandFooter.Font = new System.Drawing.Font("Segoe UI", 8F, System.Drawing.FontStyle.Bold);
             this.brandFooter.ForeColor = System.Drawing.Color.FromArgb(199, 220, 232);
-            this.brandFooter.Location = new System.Drawing.Point(33, 425);
+            this.brandFooter.Location = new System.Drawing.Point(33, 490);
             this.brandFooter.Name = "brandFooter";
             this.brandFooter.Text = "AUTHORIZED ACCESS";
             //
             // signInPanel
             //
             this.signInPanel.BackColor = System.Drawing.Color.White;
+            this.signInPanel.Controls.Add(this.brandLogo);
             this.signInPanel.Controls.Add(this.welcomeTitle);
             this.signInPanel.Controls.Add(this.welcomeSubtitle);
             this.signInPanel.Controls.Add(this.usernameLabel);
@@ -96,15 +77,25 @@ namespace WindowsFormsApp1
             this.signInPanel.Controls.Add(this.registerLink);
             this.signInPanel.Location = new System.Drawing.Point(290, 0);
             this.signInPanel.Name = "signInPanel";
-            this.signInPanel.Size = new System.Drawing.Size(490, 470);
+            this.signInPanel.Size = new System.Drawing.Size(490, 535);
             this.signInPanel.TabIndex = 1;
+            //
+            // brandLogo
+            //
+            this.brandLogo.BackColor = System.Drawing.Color.White;
+            this.brandLogo.Image = global::OccupancyMonitor.Properties.Resources.OccupancyMonitorLogo;
+            this.brandLogo.Location = new System.Drawing.Point(72, 15);
+            this.brandLogo.Name = "brandLogo";
+            this.brandLogo.Size = new System.Drawing.Size(340, 105);
+            this.brandLogo.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.brandLogo.TabStop = false;
             //
             // welcomeTitle
             //
             this.welcomeTitle.AutoSize = true;
             this.welcomeTitle.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
             this.welcomeTitle.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
-            this.welcomeTitle.Location = new System.Drawing.Point(68, 74);
+            this.welcomeTitle.Location = new System.Drawing.Point(68, 135);
             this.welcomeTitle.Name = "welcomeTitle";
             this.welcomeTitle.Text = "Welcome back";
             //
@@ -113,7 +104,7 @@ namespace WindowsFormsApp1
             this.welcomeSubtitle.AutoSize = true;
             this.welcomeSubtitle.Font = new System.Drawing.Font("Segoe UI", 9.5F);
             this.welcomeSubtitle.ForeColor = System.Drawing.Color.FromArgb(103, 118, 130);
-            this.welcomeSubtitle.Location = new System.Drawing.Point(71, 118);
+            this.welcomeSubtitle.Location = new System.Drawing.Point(71, 179);
             this.welcomeSubtitle.Name = "welcomeSubtitle";
             this.welcomeSubtitle.Text = "Sign in to continue to your workspace.";
             //
@@ -122,14 +113,14 @@ namespace WindowsFormsApp1
             this.usernameLabel.AutoSize = true;
             this.usernameLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.usernameLabel.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
-            this.usernameLabel.Location = new System.Drawing.Point(72, 169);
+            this.usernameLabel.Location = new System.Drawing.Point(72, 230);
             this.usernameLabel.Name = "usernameLabel";
             this.usernameLabel.Text = "Username";
             //
             // txtUser
             //
             this.txtUser.AccessibleName = "Username";
-            this.txtUser.Location = new System.Drawing.Point(72, 191);
+            this.txtUser.Location = new System.Drawing.Point(72, 252);
             this.txtUser.Name = "txtUser";
             this.txtUser.Size = new System.Drawing.Size(340, 35);
             this.txtUser.StateCommon.Border.Rounding = 3F;
@@ -140,14 +131,14 @@ namespace WindowsFormsApp1
             this.passwordLabel.AutoSize = true;
             this.passwordLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.passwordLabel.ForeColor = System.Drawing.Color.FromArgb(38, 50, 61);
-            this.passwordLabel.Location = new System.Drawing.Point(72, 247);
+            this.passwordLabel.Location = new System.Drawing.Point(72, 308);
             this.passwordLabel.Name = "passwordLabel";
             this.passwordLabel.Text = "Password";
             //
             // txtPass
             //
             this.txtPass.AccessibleName = "Password";
-            this.txtPass.Location = new System.Drawing.Point(72, 269);
+            this.txtPass.Location = new System.Drawing.Point(72, 330);
             this.txtPass.Name = "txtPass";
             this.txtPass.Size = new System.Drawing.Size(267, 35);
             this.txtPass.StateCommon.Border.Rounding = 3F;
@@ -164,7 +155,7 @@ namespace WindowsFormsApp1
             this.btnShow.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.btnShow.ForeColor = System.Drawing.Color.FromArgb(45, 96, 126);
             this.btnShow.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnShow.Location = new System.Drawing.Point(347, 269);
+            this.btnShow.Location = new System.Drawing.Point(347, 330);
             this.btnShow.Name = "btnShow";
             this.btnShow.Size = new System.Drawing.Size(65, 35);
             this.btnShow.TabIndex = 2;
@@ -182,7 +173,7 @@ namespace WindowsFormsApp1
             this.btnLogin.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnLogin.ForeColor = System.Drawing.Color.White;
             this.btnLogin.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnLogin.Location = new System.Drawing.Point(72, 326);
+            this.btnLogin.Location = new System.Drawing.Point(72, 387);
             this.btnLogin.Name = "btnLogin";
             this.btnLogin.Size = new System.Drawing.Size(340, 42);
             this.btnLogin.TabIndex = 3;
@@ -198,7 +189,7 @@ namespace WindowsFormsApp1
             this.registerLink.LinkArea = new System.Windows.Forms.LinkArea(23, 8);
             this.registerLink.LinkBehavior = System.Windows.Forms.LinkBehavior.HoverUnderline;
             this.registerLink.LinkColor = System.Drawing.Color.FromArgb(45, 96, 126);
-            this.registerLink.Location = new System.Drawing.Point(138, 398);
+            this.registerLink.Location = new System.Drawing.Point(138, 459);
             this.registerLink.Name = "registerLink";
             this.registerLink.TabIndex = 4;
             this.registerLink.Text = "Don't have an account? Register";
@@ -211,7 +202,7 @@ namespace WindowsFormsApp1
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.White;
-            this.ClientSize = new System.Drawing.Size(780, 470);
+            this.ClientSize = new System.Drawing.Size(780, 535);
             this.Controls.Add(this.signInPanel);
             this.Controls.Add(this.brandPanel);
             this.Font = new System.Drawing.Font("Segoe UI", 9F);
@@ -225,17 +216,17 @@ namespace WindowsFormsApp1
             this.brandPanel.PerformLayout();
             this.signInPanel.ResumeLayout(false);
             this.signInPanel.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.brandLogo)).EndInit();
             this.ResumeLayout(false);
         }
 
         #endregion
 
         private System.Windows.Forms.Panel brandPanel;
-        private System.Windows.Forms.Label brandEyebrow;
-        private System.Windows.Forms.Label brandTitle;
         private System.Windows.Forms.Label brandSubtitle;
         private System.Windows.Forms.Label brandFooter;
         private System.Windows.Forms.Panel signInPanel;
+        private System.Windows.Forms.PictureBox brandLogo;
         private System.Windows.Forms.Label welcomeTitle;
         private System.Windows.Forms.Label welcomeSubtitle;
         private System.Windows.Forms.Label usernameLabel;

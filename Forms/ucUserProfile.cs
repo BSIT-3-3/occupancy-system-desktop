@@ -65,7 +65,8 @@ namespace OccupancyMonitor.Forms
             txtLastName.MaxLength = 50;
             txtContactNumber.MaxLength = 20;
             cbStatus.Items.AddRange(new object[] { "Active", "Inactive", "Pending approval", "Rejected" });
-            cbStatus.SelectedItem = "Active";
+            if (_formMode == UserFormMode.View) cbStatus.SelectedIndex = -1;
+            else cbStatus.SelectedItem = "Active";
             txtFirstName.TextChanged += UpdateNewFullName;
             txtMiddleName.TextChanged += UpdateNewFullName;
             txtLastName.TextChanged += UpdateNewFullName;
@@ -213,23 +214,37 @@ namespace OccupancyMonitor.Forms
                 .Take(_pager.PageSize).ToList();
 
             dgvUserManagement.SelectionChanged -= dgvUserManagement_SelectionChanged;
-            dgvUserManagement.DataSource = null;
-            dgvUserManagement.DataSource = rows;
-            ConfigureGridColumns();
-            _sort.ApplySortGlyph();
-            dgvUserManagement.ClearSelection();
-            if (selectedId.HasValue)
+            try
             {
-                foreach (DataGridViewRow row in dgvUserManagement.Rows)
+                dgvUserManagement.DataSource = null;
+                dgvUserManagement.DataSource = rows;
+                ConfigureGridColumns();
+                _sort.ApplySortGlyph();
+                dgvUserManagement.ClearSelection();
+
+                DataGridViewRow selectedRow = null;
+                if (selectedId.HasValue)
+                    selectedRow = dgvUserManagement.Rows.Cast<DataGridViewRow>()
+                        .FirstOrDefault(row => (row.DataBoundItem as UserManagementRow)?.UserId == selectedId.Value);
+                // A changed status may remove the previous user from the active filter.
+                // Show the first remaining account, or clear the details if none remain.
+                if (selectedRow == null && _formMode == UserFormMode.View && dgvUserManagement.Rows.Count > 0)
+                    selectedRow = dgvUserManagement.Rows[0];
+                if (selectedRow != null)
                 {
-                    var item = row.DataBoundItem as UserManagementRow;
-                    if (item == null || item.UserId != selectedId.Value) continue;
-                    row.Selected = true;
-                    if (row.Cells.Count > 0) dgvUserManagement.CurrentCell = row.Cells[0];
-                    break;
+                    var visibleCell = selectedRow.Cells.Cast<DataGridViewCell>()
+                        .FirstOrDefault(cell => cell.OwningColumn.Visible);
+                    if (visibleCell != null)
+                    {
+                        dgvUserManagement.CurrentCell = visibleCell;
+                        selectedRow.Selected = true;
+                    }
                 }
             }
-            dgvUserManagement.SelectionChanged += dgvUserManagement_SelectionChanged;
+            finally
+            {
+                dgvUserManagement.SelectionChanged += dgvUserManagement_SelectionChanged;
+            }
             if (_formMode == UserFormMode.View)
             {
                 _selectedUserId = null;
@@ -242,6 +257,7 @@ namespace OccupancyMonitor.Forms
         private void ConfigureGridColumns()
         {
             dgvUserManagement.CurrentCell = null;
+            if (dgvUserManagement.Columns.Count == 0) return;
 
             dgvUserManagement.Columns[nameof(UserManagementRow.UserId)].Visible = false;
             dgvUserManagement.Columns[nameof(UserManagementRow.FirstName)].Visible = false;
@@ -250,7 +266,6 @@ namespace OccupancyMonitor.Forms
             dgvUserManagement.Columns[nameof(UserManagementRow.CreatedAt)].Visible = false;
             dgvUserManagement.Columns[nameof(UserManagementRow.ContactNumber)].Visible = false;
 
-            if (dgvUserManagement.Columns.Count == 0) return;
             dgvUserManagement.Columns[nameof(UserManagementRow.UserId)].HeaderText = "ID";
             dgvUserManagement.Columns[nameof(UserManagementRow.FullName)].HeaderText = "Full Name";
             dgvUserManagement.Columns[nameof(UserManagementRow.Role)].HeaderText = "Role";
@@ -416,7 +431,8 @@ namespace OccupancyMonitor.Forms
             txtLastName.Clear();
             txtContactNumber.Clear();
             if (cbRole.Items.Count > 0) cbRole.SelectedIndex = 0;
-            cbStatus.SelectedItem = "Active";
+            if (_formMode == UserFormMode.View) cbStatus.SelectedIndex = -1;
+            else cbStatus.SelectedItem = "Active";
         }
 
         private void UpdateNewFullName(object sender, EventArgs e)
@@ -463,6 +479,9 @@ namespace OccupancyMonitor.Forms
             btnDeactivate.Visible = status == "ACTIVE" && !editing &&
                 !IsLastActiveAdministrator(selected);
             btnApprove.Enabled = btnReject.Enabled = btnActivate.Enabled = btnDeactivate.Enabled = !busy;
+            btnDelete.Visible = selected != null && status != "ARCHIVED" && !editing &&
+                !IsLastActiveAdministrator(selected);
+            btnDelete.Enabled = !busy && btnDelete.Visible;
             btnSave.Visible = btnCancel.Visible = editing;
             btnSave.Enabled = !busy && editing;
             btnCancel.Enabled = !busy && editing;
@@ -522,6 +541,41 @@ namespace OccupancyMonitor.Forms
             await PerformAccountActionAsync("deactivate", "Deactivate this administrator account and end its sessions?");
         }
 
+        private async void DeleteButton_Click(object sender, EventArgs e)
+        {
+            if (_isBusy || _isSaving || _formMode != UserFormMode.View || !_selectedUserId.HasValue)
+                return;
+            int userId = _selectedUserId.Value;
+            User selected;
+            if (!_usersById.TryGetValue(userId, out selected)) return;
+            if (MessageBox.Show(this,
+                "Delete this account? Access will end immediately. Historical records will be retained.\n\n" +
+                selected.username,
+                "Confirm user deletion", MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            SetBusy(true);
+            try
+            {
+                await _service.DeleteUserAsync(userId, null);
+                _selectedUserId = null;
+                bool refreshed = await RefreshUsersAsync(showErrors: false);
+                MessageBox.Show(this, refreshed ? "User account deleted." :
+                    "The account was deleted, but the list could not be refreshed. Reopen this page to check its status.",
+                    "User Management", MessageBoxButtons.OK,
+                    refreshed ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            }
+            catch (AuthenticationSessionEndedException) { }
+            catch (Exception error)
+            {
+                await RefreshUsersAsync(showErrors: false);
+                ShowApiError(error);
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+        }
+
         private async Task PerformAccountActionAsync(string action, string question)
         {
             if (_isBusy || _isSaving || _formMode != UserFormMode.View || !_selectedUserId.HasValue)
@@ -567,8 +621,8 @@ namespace OccupancyMonitor.Forms
             if (_formMode != UserFormMode.View || _isBusy || _isSaving) return;
             _selectionBeforeAdd = _selectedUserId;
             _selectedUserId = null;
-            ClearEditorFields();
             SetFormMode(UserFormMode.Add);
+            ClearEditorFields();
             txtUsername.Focus();
         }
 

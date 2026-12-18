@@ -69,6 +69,16 @@ namespace OccupancyMonitor.Properties {
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
+
+        /// <summary>
+        ///   Looks up the transparent Occupancy Monitor logo lockup.
+        /// </summary>
+        internal static System.Drawing.Bitmap OccupancyMonitorLogo {
+            get {
+                object obj = ResourceManager.GetObject("OccupancyMonitorLogo", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
